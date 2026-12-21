@@ -1,12 +1,9 @@
 package com.example.sportstv
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
-import android.text.InputType
 import android.view.*
 import android.widget.*
 import androidx.media3.common.*
@@ -35,22 +32,15 @@ class MainActivity : Activity() {
     private var autoplay = true
     private var failed = false
     private var refreshed = false
-    private val mint = Color.rgb(99, 244, 193)
-    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private var menu: SportsMenu? = null
 
     private fun action(label: String, run: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
+        textSize = 16f
         setTextColor(Color.BLACK)
-        fun pill(color: Int) = GradientDrawable().apply {
-            cornerRadius = dp(24).toFloat()
-            setColor(color)
-        }
-        background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), pill(Color.WHITE))
-            addState(intArrayOf(android.R.attr.state_pressed), pill(Color.WHITE))
-            addState(intArrayOf(), pill(mint))
-        }
+        background = surface(lime, Color.WHITE, 24)
+        stateListAnimator = null
         setOnClickListener { run() }
     }
 
@@ -62,12 +52,24 @@ class MainActivity : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         video = PlayerView(this).apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+            setShowNextButton(false)
+            setShowPreviousButton(false)
+            findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
+                setPlayedColor(lime)
+                setScrubberColor(lime)
+            }
+            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_play_pause)?.apply {
+                background = surface(0xcc13171c.toInt(), lime, 48)
+                setOnFocusChangeListener { _, focused ->
+                    setColorFilter(if (focused) Color.BLACK else Color.WHITE)
+                }
+            }
         }
         root.addView(video)
         bar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setBackground(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xee081522.toInt(), Color.TRANSPARENT)))
+                intArrayOf(0xef0c1015.toInt(), Color.TRANSPARENT)))
             setPadding(dp(24), dp(20), dp(24), dp(30))
         }
         title = TextView(this).apply {
@@ -76,18 +78,24 @@ class MainActivity : Activity() {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val channelButton = action("Channels") { showChannels() }
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(caption("SPORTS TV", 12, lime, true).apply { letterSpacing = .16f })
+            addView(title)
+            setPadding(0, 0, dp(10), 0)
+        }
+        bar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        val channelButton = action("Browse") { showChannels() }
         channelButton.setOnFocusChangeListener { _, focused ->
             video.controllerShowTimeoutMs = if (focused) 0 else 5000
         }
-        bar.addView(channelButton, dp(120), dp(48))
+        bar.addView(channelButton, dp(102), dp(48))
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        spinner = ProgressBar(this)
+        spinner = ProgressBar(this).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(lime) }
         panel.addView(spinner)
         status = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -99,111 +107,44 @@ class MainActivity : Activity() {
         retry = action("Retry") { start() }
         panel.addView(retry, dp(128), dp(48))
         alternatives = action("Match feeds") {
-            loadGuide(true, Channel("Match feeds", source.substringBefore('#')))
+            showMenu(2, Channel("Match feeds", source.substringBefore('#')))
         }
         panel.addView(alternatives, LinearLayout.LayoutParams(dp(160), dp(48)).apply {
             topMargin = dp(12)
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
-            bar.visibility = if (player == null || failed) View.VISIBLE else it
+            bar.visibility = when {
+                menu?.isShowing == true -> View.GONE
+                player == null || failed -> View.VISIBLE
+                else -> it
+            }
         })
         setContentView(root)
     }
 
-    private fun showChannels() {
-        val active = channels.indexOfFirst { it.url == source }
-        val menu = AlertDialog.Builder(this)
-            .setTitle("${getString(R.string.app_name)}  ·  Channels")
-            .setSingleChoiceItems(channels.map { it.name }.toTypedArray(), active) { dialog, index ->
-                dialog.dismiss()
-                val url = channels[index].url
-                if (url != source || failed) select(url)
-            }
-            .setNeutralButton("Enter URL") { _, _ -> showUrlEntry() }
-            .setNegativeButton("Match guide") { _, _ -> openGuide() }
-            .show()
-        menu.listView.requestFocus()
-        menu.listView.setSelection(active.coerceAtLeast(0))
-    }
+    private fun showChannels() = showMenu(0)
 
-    private fun openGuide() {
-        AlertDialog.Builder(this)
-            .setTitle("Match guide")
-            .setItems(arrayOf("Cricket", "Football")) { _, index -> loadGuide(index == 1) }
-            .setNegativeButton("Back") { _, _ -> showChannels() }.show()
-    }
-
-    private fun loadGuide(football: Boolean, page: Channel? = null) {
-        val heading = page?.name?.substringBefore('\n') ?: if (football) "Football · local time" else "Cricket · UTC"
-        val loading = AlertDialog.Builder(this)
-            .setTitle(heading).setMessage("Loading CricHD listings…")
-            .setNegativeButton("Cancel", null).show()
-        guideWorker.execute {
-            val result = runCatching {
-                val html = Sources.readPage(page?.url ?: if (football) Football.schedule else Guide.home)
-                when {
-                    football && page == null -> Football.listings(html)
-                    football -> Football.feeds(page!!.url, html).map { it.first }
-                    page == null -> Guide.listings(html)
-                    else -> Guide.streams(html)
-                }
-            }
-            runOnUiThread {
-                if (!loading.isShowing || isFinishing || isDestroyed) return@runOnUiThread
-                loading.dismiss()
-                val entries = result.getOrNull().orEmpty()
-                val dialog = AlertDialog.Builder(this).setTitle(heading)
-                    .setNegativeButton("Back") { _, _ ->
-                        if (page == null) openGuide() else loadGuide(football)
-                    }
-                if (football && page != null) {
-                    dialog.setNeutralButton("Match page") { _, _ ->
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(page.url))
-                        try {
-                            startActivity(intent)
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            Toast.makeText(this, "No browser installed", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-                if (entries.isEmpty()) {
-                    dialog.setMessage(when {
-                        result.isFailure -> "Couldn’t reach CricHD."
-                        page == null -> "No listings found."
-                        else -> "No supported links yet. Check again closer to the start."
-                    }).setPositiveButton("Retry") { _, _ -> loadGuide(football, page) }
+    private fun showMenu(index: Int, page: Channel? = null) {
+        if (menu?.isShowing == true) return
+        menu = SportsMenu(this, guideWorker, source) { url, name ->
+            if (url != source || failed) select(url, name)
+        }.also {
+            it.setOnDismissListener {
+                menu = null
+                if (failed || player == null) {
+                    bar.visibility = View.VISIBLE
+                    if (failed) retry.requestFocus()
                 } else {
-                    dialog.setItems(entries.map { it.name }.toTypedArray()) { _, index ->
-                        val entry = entries[index]
-                        if (page == null) loadGuide(football, entry) else select(entry.url, entry.name)
-                    }
+                    video.useController = true
+                    video.requestFocus()
+                    if (!video.isControllerFullyVisible) video.showController()
+                    bar.visibility = View.VISIBLE
                 }
-                dialog.show()
             }
-        }
-    }
-
-    private fun showUrlEntry() {
-        val input = EditText(this).apply {
-            hint = "https://…"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setSingleLine()
-            if (channelFor(source) == null && !source.startsWith(Football.matches)) setText(source)
-            selectAll()
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Enter stream URL")
-            .setMessage("Enter an HTTPS link to HLS, DASH or a media file.")
-            .setView(FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), dp(8)); addView(input) })
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Play", null).show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val url = input.text.toString().trim()
-            if (validSource(url)) {
-                dialog.dismiss()
-                select(url)
-            } else input.error = "Enter a valid HTTPS URL"
+            video.useController = false
+            bar.visibility = View.GONE
+            it.display(index, page)
         }
     }
 
@@ -222,8 +163,8 @@ class MainActivity : Activity() {
         val url = source
         failed = false
         title.text = channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
-        bar.visibility = View.VISIBLE
-        status.text = "Connecting…"
+        bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
+        status.setText(R.string.connecting)
         spinner.visibility = View.VISIBLE
         retry.visibility = View.GONE
         alternatives.visibility = View.GONE
@@ -243,7 +184,7 @@ class MainActivity : Activity() {
         val factory = DefaultMediaSourceFactory(this).setDataSourceFactory(http)
         val engine = ExoPlayer.Builder(this).setMediaSourceFactory(factory).build()
         player = engine
-        video.useController = true
+        video.useController = menu?.isShowing != true
         video.visibility = View.VISIBLE
         video.player = engine
         video.requestFocus()
@@ -259,8 +200,11 @@ class MainActivity : Activity() {
                     video.post { if (player === engine) start(refresh = true) }
                     return
                 }
-                fail("Playback failed · " + error.errorCodeName.removePrefix("ERROR_CODE_")
-                    .replace('_', ' ').lowercase())
+                fail(when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "This feed is unavailable right now."
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Check your internet connection."
+                    else -> "Couldn’t play this stream."
+                })
             }
         })
         engine.setMediaItem(MediaItem.fromUri(stream.url))
@@ -273,7 +217,7 @@ class MainActivity : Activity() {
         failed = true
         video.useController = false
         video.visibility = View.INVISIBLE
-        bar.visibility = View.VISIBLE
+        bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         status.text = message
         retry.visibility = View.VISIBLE
         if (source.startsWith(Football.matches) && '#' in source) {
@@ -317,6 +261,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        menu?.setOnDismissListener(null)
+        menu?.dismiss()
         guideWorker.shutdownNow()
         worker.shutdownNow()
         super.onDestroy()
@@ -325,7 +271,7 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                if (event.keyCode == KeyEvent.KEYCODE_INFO) openGuide() else showChannels()
+                if (event.keyCode == KeyEvent.KEYCODE_INFO) showMenu(if (source.startsWith(Football.matches)) 2 else 1) else showChannels()
             }
             return true
         }

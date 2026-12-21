@@ -4,21 +4,23 @@ Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this dire
 
 ## Watching
 
-Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Channels. Menu opens the picker directly. Info opens the match guide. Down returns focus from Channels to playback controls.
+Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Browse. Menu opens the picker directly. Info opens the guide for the current sport. Down returns focus from Browse to playback controls.
 
-Choose a channel from the list. For a custom source, select **Enter URL** at the bottom of the menu. Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
+On a channel or fixture, press Left to jump to the tabs or Right to reach Enter URL. Back returns from a feed list to its fixtures.
+
+Choose a channel from the list. For a custom source, select **Enter URL** at the bottom of the menu. Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play stream to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
 
 ## CricHD match guide
 
-Choose **Channels → Match guide → Cricket** to load the current match schedule (UTC) and channel pages from [CricHD](https://crichd.mobile/). Select a match or station to see the available feeds and languages. Select a feed to start native playback. Upcoming games may have no links yet. Retry checks the page again.
+Choose **Browse → Cricket** to load the current match schedule (UTC) and channel pages from [CricHD](https://crichd.mobile/). Select a match or station to see the available feeds and languages. Select a feed to start native playback. Upcoming games may have no links yet. Retry checks the page again.
 
 The main picker includes 23 bundled feeds from 21 channel pages, including the alternate Willow feeds. It works independently of the guide. The guide fetches the homepage and then just the selected listing. It recognizes Playsza watch links and ignores unrelated scripts, pop-ups and chat. Changes to the site markup may require updates to Guide.kt. Availability depends on the broadcaster and your network.
 
 ## Football
 
-Select **Channels → Match guide → Football** or press Info and choose Football. Sports TV reads the [football schedule](https://crichd.sbs/schedule/football/) when opened and displays league names and kickoff times in the device time zone. Select a fixture to load its current HLS options. The player refreshes the selected feed from the match page on retry.
+Select **Browse → Football** or press Info and choose the Football tab. Sports TV reads the [football schedule](https://crichd.sbs/schedule/football/) when opened and displays league names and kickoff times in the device time zone. Select a fixture to load its current HLS options. The player refreshes the selected feed from the match page on retry.
 
-A listed server may reject playback or be offline before kickoff. Use **Match feeds** after a playback error to select another server. **Match page** opens the provider in an external browser if installed, including for embeds with no direct HLS link. The native player does not execute website scripts.
+A listed server may reject playback or be offline before kickoff. Use **Match feeds** after a playback error to select another server. Only native feeds appear in this list. The native player does not execute website scripts.
 
 ## Adding channels
 

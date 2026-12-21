@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Sports TV</string>
+    <string name="connecting">Connecting…</string>
+    <string name="invalid_url">Enter a valid HTTPS address</string>
 </resources>
