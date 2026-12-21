@@ -1,11 +1,14 @@
 package com.example.sportstv
 
-import androidx.media3.common.MediaItem
+import androidx.media3.common.C
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import java.io.IOException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.video.PlaceholderSurface
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -51,10 +54,28 @@ class PlaybackTest {
         var player: ExoPlayer? = null
         try {
             instrumentation.runOnMainSync {
-                val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-                val factory = DefaultMediaSourceFactory(context).setDataSourceFactory(http)
-                val engine = ExoPlayer.Builder(context).setMediaSourceFactory(factory).build()
+                val engine = Playback.local(context, stream)
                 player = engine
+                // Record only the failed request type and status, never signed addresses.
+                var loadError: String? = null
+                engine.addAnalyticsListener(object : AnalyticsListener {
+                    override fun onLoadError(
+                        eventTime: AnalyticsListener.EventTime,
+                        loadEventInfo: LoadEventInfo,
+                        mediaLoadData: MediaLoadData,
+                        error: IOException,
+                        wasCanceled: Boolean
+                    ) {
+                        val stage = when (mediaLoadData.dataType) {
+                            C.DATA_TYPE_MANIFEST -> "playlist"
+                            C.DATA_TYPE_MEDIA -> "segment"
+                            C.DATA_TYPE_DRM -> "key"
+                            else -> "other"
+                        }
+                        val code = (error as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+                        loadError = "$stage ${code ?: error.javaClass.simpleName}"
+                    }
+                })
                 engine.volume = 0f
                 engine.setVideoSurface(surface)
                 engine.addListener(object : Player.Listener {
@@ -63,11 +84,11 @@ class PlaybackTest {
                         done.countDown()
                     }
                     override fun onPlayerError(error: PlaybackException) {
-                        result = error.errorCodeName
+                        result = loadError ?: error.errorCodeName
                         done.countDown()
                     }
                 })
-                engine.setMediaItem(MediaItem.fromUri(stream.url))
+                engine.setMediaItem(Playback.item(stream))
                 engine.prepare()
                 engine.play()
             }

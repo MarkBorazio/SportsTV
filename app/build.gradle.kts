@@ -26,6 +26,8 @@ android {
 }
 
 dependencies {
+    implementation("androidx.media3:media3-cast:1.8.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     listOf("exoplayer", "exoplayer-hls", "exoplayer-dash", "ui").forEach {

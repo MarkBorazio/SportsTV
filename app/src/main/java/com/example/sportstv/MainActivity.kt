@@ -1,21 +1,21 @@
 package com.example.sportstv
 
-import android.app.Activity
+import androidx.appcompat.app.AppCompatActivity
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.*
 import android.widget.*
 import androidx.media3.common.*
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import java.net.URI
 import java.util.concurrent.Executors
 
 @androidx.media3.common.util.UnstableApi
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var video: PlayerView
     private lateinit var bar: LinearLayout
     private lateinit var title: TextView
@@ -26,13 +26,22 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val guideWorker = Executors.newFixedThreadPool(2)
     private var generation = 0
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
+    private var listener: Player.Listener? = null
+    private var started = false
+    private val cast = CastSender(this) {
+        if (started) {
+            remember()
+            start()
+        }
+    }
     private var source = channels.first().url
     private var fixture: Channel? = null
     private var position = 0L
     private var autoplay = true
     private var failed = false
     private var refreshed = false
+    private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
 
     private fun action(label: String, run: () -> Unit) = Button(this).apply {
@@ -85,18 +94,14 @@ class MainActivity : Activity() {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        val heading = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(caption("SPORTS TV", 12, lime, true).apply { letterSpacing = .16f })
-            addView(title)
-            setPadding(0, 0, dp(10), 0)
-        }
-        bar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        title.setPadding(0, 0, dp(8), 0)
+        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         val channelButton = action("Browse") { showChannels() }
         channelButton.setOnFocusChangeListener { _, focused ->
             video.controllerShowTimeoutMs = if (focused) 0 else 5000
         }
         bar.addView(channelButton, dp(102), dp(48))
+        cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -130,14 +135,24 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun resizeVideo(panelWidth: Int) {
+        val params = video.layoutParams as FrameLayout.LayoutParams
+        if (params.marginEnd != panelWidth) {
+            params.marginEnd = panelWidth
+            video.layoutParams = params
+        }
+    }
+
     private fun showChannels() = showMenu(0)
 
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return
-        menu = SportsMenu(this, guideWorker, source) { url, name, match ->
+        menu = SportsMenu(this, guideWorker, source, menuMemory) { url, name, match ->
             select(url, name, match)
         }.also {
+            it.onPanelWidthChanged = ::resizeVideo
             it.setOnDismissListener {
+                resizeVideo(0)
                 menu = null
                 if (failed || player == null) {
                     bar.visibility = View.VISIBLE
@@ -157,7 +172,7 @@ class MainActivity : Activity() {
 
     private fun select(url: String, name: String?, match: Channel?) {
         fixture = match
-        val savedUrl = if (match?.url?.startsWith("https://www.footystreams.pk/") == true &&
+        val savedUrl = if (match?.url?.let(Website::forUrl) == Website.FOOTY &&
             channelFor(url) == null) null else url
         getPreferences(0).edit().putString("url", savedUrl)
             .putString("name", name.takeIf { savedUrl != null })
@@ -194,18 +209,21 @@ class MainActivity : Activity() {
     }
 
     private fun play(stream: Stream) {
-        status.text = ""
-        val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-        val factory = DefaultMediaSourceFactory(this).setDataSourceFactory(http)
-        val engine = ExoPlayer.Builder(this).setMediaSourceFactory(factory).build()
+        val engine = cast.connected ?: Playback.local(this, stream)
+        status.text = if (engine is ExoPlayer) "" else "Casting"
         player = engine
         video.useController = menu?.isShowing != true
         video.visibility = View.VISIBLE
         video.player = engine
         video.requestFocus()
-        engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
-        engine.setHandleAudioBecomingNoisy(true)
-        engine.addListener(object : Player.Listener {
+        if (engine is ExoPlayer) {
+            engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
+            engine.setHandleAudioBecomingNoisy(true)
+        }
+        val callbacks = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                Availability.record(source, true)
+            }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 video.keepScreenOn = isPlaying
             }
@@ -215,14 +233,21 @@ class MainActivity : Activity() {
                     video.post { if (player === engine) start(refresh = true) }
                     return
                 }
+                val response = generateSequence<Throwable>(error) { it.cause }
+                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                if (engine is ExoPlayer && response != null) Availability.record(source, false)
                 fail(when (error.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "This feed is unavailable right now."
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                        if (response?.responseCode == 404) "The broadcaster’s stream is offline (404)."
+                        else "This feed is unavailable right now."
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Check your internet connection."
                     else -> "Couldn’t play this stream."
                 })
             }
-        })
-        engine.setMediaItem(MediaItem.fromUri(stream.url))
+        }
+        listener = callbacks
+        engine.addListener(callbacks)
+        engine.setMediaItem(Playback.item(stream, title.text.toString()))
         if (position > 0) engine.seekTo(position)
         engine.playWhenReady = autoplay
         engine.prepare()
@@ -251,14 +276,23 @@ class MainActivity : Activity() {
     private fun release() {
         generation++
         video.player = null
-        player?.release()
+        listener?.let { player?.removeListener(it) }
+        listener = null
+        (player as? ExoPlayer)?.release()
         player = null
         video.keepScreenOn = false
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // PlayerView resizes with its parent. Keep the same player and live window.
+        menu?.resize(newConfig)
+    }
+
     override fun onStart() {
         super.onStart()
-        start()
+        started = true
+        if (player == null || player !== cast.connected) start()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -272,14 +306,17 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        started = false
         remember()
-        release()
+        if (player == null || player !== cast.connected) release()
         super.onStop()
     }
 
     override fun onDestroy() {
         menu?.setOnDismissListener(null)
         menu?.dismiss()
+        release()
+        cast.release()
         guideWorker.shutdownNow()
         worker.shutdownNow()
         super.onDestroy()

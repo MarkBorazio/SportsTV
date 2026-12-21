@@ -48,4 +48,28 @@ class GuideTest {
         assertEquals(channels.size, channels.distinctBy { it.url }.size)
         assertTrue(channels.all { validSource(it.url) })
     }
+
+    @Test fun websitesAndPlaybackRoutes() {
+        assertEquals(channels.size, Website.entries.sumOf { it.channels.size })
+        channels.forEach { channel ->
+            val site = requireNotNull(Website.forUrl(channel.url))
+            assertTrue(channel in site.channels)
+            assertTrue(site.sports.isNotEmpty())
+        }
+        assertEquals(Website.CRICGO, Website.forUrl("https://cricgo.pro/events/game"))
+        assertEquals(Website.SBS, Website.forUrl("https://crichd.sbs/live/game/#key"))
+        assertEquals(Website.FOOTY, Website.forUrl("https://www.footystreams.pk/events/game"))
+        val direct = "https://media.example/test.mpd"
+        assertEquals(Stream(direct), Sources.resolve(direct))
+        assertTrue(channels.single { it.name == "Willow" }.videoOnly)
+        assertFalse(channels.single { it.name == "Willow Cricket" }.videoOnly)
+    }
+
+    @Test fun liveFirstKeepsUnknownAndOfflineSelectable() {
+        val (unavailable, unknown, live) = channels.take(3)
+        Availability.record(unavailable.url, false)
+        Availability.record(live.url, true)
+        assertEquals(listOf(live, unknown, unavailable),
+            Availability.sorted(listOf(unavailable, unknown, live)))
+    }
 }

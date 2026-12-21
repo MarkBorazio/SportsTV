@@ -1,0 +1,37 @@
+package com.example.sportstv
+
+import android.content.Context
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import java.net.URI
+
+@androidx.media3.common.util.UnstableApi
+object Playback {
+    fun item(stream: Stream, name: String? = null): MediaItem {
+        val type = when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
+            "m3u8" -> MimeTypes.APPLICATION_M3U8
+            "mpd" -> MimeTypes.APPLICATION_MPD
+            "mp4" -> MimeTypes.VIDEO_MP4
+            else -> null
+        }
+        return MediaItem.Builder().setUri(stream.url).setMimeType(type)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build()).build()
+    }
+
+    fun local(context: Context, stream: Stream): ExoPlayer {
+        val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
+        val factory = if (stream.videoOnly) {
+            // Some MPEG-TS feeds signal AAC in their PMT but never send audio packets.
+            val flags = DefaultTsPayloadReaderFactory.FLAG_IGNORE_AAC_STREAM
+            HlsMediaSource.Factory(http).setExtractorFactory(DefaultHlsExtractorFactory(flags, true))
+        } else DefaultMediaSourceFactory(context).setDataSourceFactory(http)
+        return ExoPlayer.Builder(context).setMediaSourceFactory(factory).build()
+    }
+}

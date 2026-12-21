@@ -4,14 +4,14 @@ One Kotlin app module targets Android phones and TV. The manifest exposes the sa
 
 ## From selection to playback
 
-1. [SportsMenu](../app/src/main/java/com/example/sportstv/SportsMenu.kt) displays bundled channels immediately. Sports loads fixtures on the guide executor. Guide normalizes provider timestamps to epoch milliseconds. FixtureTimes formats both date and time using the same device zone. Search filters locally. A request counter prevents a late result from replacing a newer tab. Returning from a fixture restores the cached list, scroll offset and focus.
+1. [SportsMenu](../app/src/main/java/com/example/sportstv/SportsMenu.kt) displays bundled channels immediately. Sports loads fixtures on the guide executor. Website selects the listing, feed and resolver functions. Guide normalizes provider timestamps to epoch milliseconds. FixtureTimes formats both date and time using the same device zone. Search filters locally. A request counter prevents a late result from replacing a newer tab. Returning from a fixture restores the cached list, scroll offset and focus.
 2. [MainActivity](../app/src/main/java/com/example/sportstv/MainActivity.kt) saves the selected address and optional name in activity preferences. An explicit selection resets position and requests autoplay. The first bundled channel is the fresh-install default.
 3. The playback worker calls [Sources.resolve](../app/src/main/java/com/example/sportstv/Sources.kt). A Stream carries a media URL and per-source HTTP headers. The activity checks the playback generation before attaching a result on the UI thread.
-4. MainActivity builds a DefaultHttpDataSource factory, connects Media3 to PlayerView and requests audio focus. A bad HTTP status on a stream with headers permits one automatic refresh. Manual Retry starts another attempt. Preserve this bound.
+4. Playback.local builds the Media3 player for both production and instrumentation. MainActivity connects the local player or a connected CastPlayer to PlayerView and requests audio focus. A bad HTTP status on a stream with headers permits one automatic refresh. Manual Retry starts another attempt. Preserve this bound.
 5. The failure screen hides PlayerView and disables controls. Browse remains available. Selections with a fixture reference also offer Match feeds. Temporary FootyStreams media URLs are excluded from preferences. Restoring playback reattaches the player and controller.
 
 ## Lifecycle
 
-On stop, remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
+Rotation and size changes resize the existing PlayerView and menu without restarting playback. On stop, keep an active Cast session. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
 
 Keep parsing in the [provider layer](STREAM_PROVIDERS.md). Keep UI, focus and lifecycle work on the main thread. The player and guide have independent request lifetimes.

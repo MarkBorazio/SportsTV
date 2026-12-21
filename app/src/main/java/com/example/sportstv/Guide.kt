@@ -17,9 +17,9 @@ data class Fixture(
 
 object Guide {
     const val home = "https://crichd.mobile/"
-    private const val cricGoHome = "https://cricgo.pro/"
-    private const val footyHome = "https://www.footystreams.pk/"
-    private val routes = linkedMapOf(
+    const val cricGoHome = "https://cricgo.pro/"
+    const val footyHome = "https://www.footystreams.pk/"
+    val routes = linkedMapOf(
         "Football" to "soccer-streams",
         "Basketball" to "nba-streams",
         "NFL" to "american-football",
@@ -30,34 +30,6 @@ object Guide {
         "Darts" to "crichd-free-sports",
         "Other" to "crichd-free-sports"
     )
-    val sports = listOf("Cricket") + routes.keys
-
-    // Each mirror can be unavailable independently. Keep a successful empty schedule
-    // distinct from a total network failure so the UI can offer the right recovery.
-    fun fixtures(sport: String): List<Fixture> {
-        val providers = when (sport) {
-            "Cricket" -> listOf(
-                { cricket(Sources.readPage(home)) },
-                { cricGo(Sources.readPage(cricGoHome)) }
-            )
-            else -> listOf<() -> List<Fixture>>({
-                footy(Sources.readPage(footyHome + routes.getValue(sport)), sport)
-            }) + if (sport == "Football") listOf({ Football.listings(Sources.readPage(Football.schedule)) })
-                else emptyList()
-        }
-        val results = providers.map { runCatching(it) }
-        if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
-        return results.flatMap { it.getOrNull().orEmpty() }
-            .distinctBy { it.url }.sortedBy { it.startMillis ?: Long.MAX_VALUE }
-    }
-
-    fun feeds(page: String): List<Channel> = when {
-        page.startsWith(footyHome + "events/") -> FootyStreams.feeds(page)
-        page.startsWith(Football.matches) -> Football.feeds(page, Sources.readPage(page)).map { it.first }
-        page.startsWith(home) || page.startsWith(cricGoHome + "events/") -> streams(Sources.readPage(page))
-        else -> emptyList()
-    }
-
     @Suppress("DEPRECATION")
     fun label(value: String) = Html.fromHtml(value).toString().trim()
 

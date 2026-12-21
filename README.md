@@ -12,21 +12,23 @@ Choose a channel from the list. For a custom source, select **Enter URL** at the
 
 ## Browse
 
-- **Channels** lists 41 feed URLs for 23 channels. The 18 CricGo alternatives are marked separately and can share an upstream server with the original.
-- **Sports** lists cricket, football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and Other. Pick a sport, fixture and available broadcaster. All fixture clocks and dates use the device time zone. A dash means the provider supplied no usable start time.
-- **Search** filters bundled channel names, including mirrors. Enter URL stays at the bottom.
+Choose **Browse → Websites**. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events. Use Search at the root for all 41 feed URLs or within a site for just that site.
+
+The channel list checks playlist availability without starting video decoders. Live entries sort first, unknowns next and unavailable entries last. Status is a snapshot. Retry remains available. Fixture dates and times use the device zone.
+
+Browse remembers the last page, query and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
 
 The [CricHD directory](https://crichd.lc/) points to CricHD, CricGo and FootyStreams. The crichd.pk link leads to the same FootyStreams site. The existing CricHD SBS football guide remains available. Listings refresh when opened. Some sports have no events between rounds. A schedule listing does not guarantee a playable feed. Some links only appear near kickoff or require a browser. Sports TV only offers native sources.
 
 See [provider notes](docs/STREAM_PROVIDERS.md) for formats and [device testing](docs/TESTING.md) for playback results.
 
-## Adding channels
+## Cast and rotation
 
-Append a `Channel("Display name", "https://…")` entry to `channels` in [Sources.kt](app/src/main/java/com/example/sportstv/Sources.kt). The first entry is the default. Use stable public URLs only. Never commit private tokens or signed playback links. New player websites may need their own resolver.
+On compatible Android phones, tap the Cast icon next to Browse to choose a Google Cast receiver on your network. The receiver fetches the URL directly. Some feeds require headers or codecs the standard receiver cannot use. Local playback stays available without Play Services. Turning the phone keeps the current player, pause state and position.
 
-## Source maintenance
+## Adding channels and providers
 
-Sources.kt passes direct links through and handles playsza.st/player.php links separately. It reads the channel ID and the embed's literal HLS URL on each start or retry. It never runs page scripts. If the provider changes its HTML or requires additional session data, update Sources.resolve and verify with a fresh launch. Keep temporary playlist URLs out of source control.
+Edit [CricHD](app/src/main/assets/channels/crichd.json) or [CricGo](app/src/main/assets/channels/cricgo.json) using stable channel IDs. The first CricHD entry is the default. See [provider maintenance](docs/STREAM_PROVIDERS.md) for the website registry, parsing and playback contracts.
 
 ## Smoke test
 

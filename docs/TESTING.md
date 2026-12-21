@@ -67,10 +67,17 @@ adb -s "$serial" shell am instrument -w -e live yes -e class com.example.sportst
 adb -s "$serial" logcat -d -s SportsTVTest:I
 ```
 
-The phone API 35 and TV API 34 emulator sweep produced the following snapshot on both devices. Provider availability changes over time.
+## Device snapshot
 
-| Result | Original feeds | Additional CricGo feeds |
+The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 first frames and 23 playlist HTTP 404 responses. These are observations from one run. Recheck when availability matters. Willow now produced video on both emulators using its video-only profile. Audio was absent in the inspected segments.
+
+| Website | First frame | Playlist HTTP 404 |
 | --- | --- | --- |
-| First frame | Fox 501, A Sports HD, Astro Cricket, CricLife 1, PTV Sports, Sky Cricket, Star Sports 1, Ten Sports, Willow Cricket, Willow HD, Willow Xtra | Same list except CricLife 1 and Willow HD |
-| HTTP error | CricLife 2 and 3, Geo Super, Sony Sports Ten 1, 2, 3 and 5, Star Sports 2 and Hindi, SuperSport Cricket, T Sports HD | Same list except CricLife 2 and 3 |
-| Timeout | Willow | None |
+| CricHD | Fox 501 · Fox Cricket, A Sports HD, Astro Cricket, PTV Sports, Sky Cricket, Star Sports 1, Willow, Willow Cricket, Willow HD, Willow Xtra | CricLife 1, CricLife 2, CricLife 3 · Hindi, Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, Star Sports Hindi, SuperSport Cricket, T Sports HD, Ten Sports |
+| CricGo | A Sports HD, Astro Cricket, Fox 501 · Fox Cricket, PTV Sports, Sky Cricket, Star Sports 1, Willow Cricket, Willow Xtra | Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, Star Sports Hindi, SuperSport Cricket, T Sports HD, Ten Sports |
+
+## Rotation, menu and Cast
+
+- Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
+- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture, global search and the URL draft separately.
+- On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
