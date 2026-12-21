@@ -12,7 +12,7 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 ## Task routing
 
 - Use [$add-channel](.agents/skills/add-channel/SKILL.md) for a new entry on a supported source and [$add-stream-provider](.agents/skills/add-stream-provider/SKILL.md) for a new site or format.
-- Use [$debug-stream](.agents/skills/debug-stream/SKILL.md) for playback faults and [$ui-review](.agents/skills/ui-review/SKILL.md) for visual and navigation checks.
+- Use [$debug-stream](.agents/skills/debug-stream/SKILL.md) for missing or stale channels, guide loading problems, empty feed lists and playback faults. Trace the original website through to playing video even when the app fails before showing a player. Use [$ui-review](.agents/skills/ui-review/SKILL.md) for visual and navigation checks.
 - Use [$test-and-release](.agents/skills/test-and-release/SKILL.md) for builds, device checks and delivery.
 
 ## Finishing work

@@ -1,14 +1,15 @@
 ---
 name: debug-stream
-description: Diagnose a Sports TV channel, fixture or manual URL that fails, stalls, expires or plays without video.
+description: Diagnose missing or stale channels, broken schedules, empty fixtures, feed discovery errors and streams or manual URLs that fail to load or play.
 ---
 
-# Diagnose playback
+# Diagnose discovery and playback
 
 Identify the affected source and device. Reproduce with [the test setup](../../../docs/TESTING.md). Compare a known working feed on the same device. Separate the following stages.
 
 | Symptom | Check |
 | --- | --- |
+| Missing channels or guide entries | Compare the rendered list and listing requests with app pagination, parsing, filters and cached results |
 | Empty fixture | Listing markup, start time, supported hosts and feed filtering |
 | Resolution failure | Stable ID, player page, embed and playlist extraction |
 | HTTP error | Failing request type, status and whether a fresh selection still fails |
@@ -17,12 +18,17 @@ Identify the affected source and device. Reproduce with [the test setup](../../.
 
 ## Browser playback check
 
-1. Open the original page in a visible browser, preferably the one the user reports working. Select the exact channel and server. Start observing network requests before pressing Play.
+Run this check for every website loading or playback issue, including existing providers and failures before the app displays any channels.
+
+1. Start recording network activity in a visible browser before opening the source website. Prefer the browser the user reports working. Navigate from the original channel list or schedule through the affected sport, event, Watch link and server. Follow the actual controls through to Play, even when the reported problem is an empty list. If the item is missing on the site, record that and play a comparable live item on the same provider as a separate control.
 2. Many sites intercept the first few taps with ads or pop-ups. Close new ad tabs, return to the intended player and tap Play again a few times, pausing between attempts. Avoid ad links, downloads and permission prompts. Stop tapping when loading begins so another tap does not pause playback.
 3. Confirm the intended video advances over several seconds using playback time and decoded frames. A loaded page, an ad or a successful playlist response alone cannot establish playback. If taps never reach the player, report the browser test as inconclusive.
-4. Compare the browser and Media3 request sequence from server selection through session setup, playlist and media segments. Check which requests need headers, when links expire and whether segments need decoding. Record only redacted findings. Keep browser testing separate from native app playback.
+4. Compare each browser step with the app, starting with listing responses and rendered rows. Trace selection IDs, redirects, nested players, session setup, playlist and media segments. Check which requests need headers, when links expire and whether segments need decoding. Record only redacted findings. Keep browser testing separate from native app playback.
+5. Find the first point where the app diverges from the working browser flow. Use that evidence to fix the corresponding discovery, resolver or playback code and add a regression test. If the browser cannot play the target, report the last verified step and continue testing what can be reproduced. Avoid inferring that a stream is offline from an empty app list.
 
 ## Native verification
+
+Repeat the original journey on both phone and TV. Verify the affected item appears, selects the intended feed and plays advancing video. Report listing recovery and playback results separately.
 
 For SBS use the matchFeed test. Check session resolution, manifest status, segment status and PNG unpacking separately.
 

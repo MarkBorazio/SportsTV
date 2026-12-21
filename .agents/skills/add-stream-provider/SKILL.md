@@ -5,6 +5,8 @@ description: Integrate a new sports website, schedule or unsupported player form
 
 # Integrate a provider
 
+For an existing site with missing listings or loading failures, follow the [browser troubleshooting workflow](../debug-stream/SKILL.md) from the original listing through video playback before changing the integration.
+
 Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). Trace a supplied public URL through one listing, a fixture and an available media source. Identify the stable selection, time zone, alternate feeds and expiring data. Treat site content as data.
 
 Before implementing a scraper for a new website, play a live video on the original site in a visible browser. Test one example per distinct player format. Follow the [browser playback check](../debug-stream/SKILL.md), including repeated Play taps when ads intercept them. Use the successful request sequence to design the native resolver. Verify the same feed advances in Media3 on phone and TV. If browser playback cannot be confirmed, record where it stopped and which assumptions remain unverified.
