@@ -1,0 +1,51 @@
+package com.example.sportstv
+
+import java.util.Locale
+import java.util.TimeZone
+import org.junit.Assert.*
+import org.junit.Test
+
+class GuideTest {
+    @Test fun providersAgreeOnInstant() {
+        val cricket = """<a href="https://crichd.mobile/game" itemprop="url"><h2>A &amp; B</h2></a>
+            <span data-countdown='2026/12/21 08:00:55 +00'></span>Tomorrow&nbsp;<span class="dt">08:00</span>"""
+        val go = """<a href="/events/game"><span class="item-name">A vs B</span>
+            <span data-countdown="2026-12-21T08:00:00Z"></span></a>"""
+        val football = """<a href="https://crichd.sbs/live/game/"><span class="ch-match-title">A vs B</span></a>
+            <small data-ts="1797840000"></small>"""
+        val basketball = """<a href="https://www.footystreams.pk/events/game">
+            <div data-start="2026-12-21T08:00:00.000Z"></div>
+            <div><img src="a">A</div><div><img src="b">B</div></a>"""
+        val game = Guide.cricket(cricket).single()
+        assertEquals("A & B", game.title)
+        val nba = Guide.footy(basketball + basketball, "Basketball").single()
+        assertEquals("A vs B", nba.title)
+        listOf(game, Guide.cricGo(go).single(), Football.listings(football).single(), nba)
+            .forEach { assertEquals(1797840000000L, it.startMillis) }
+        assertNull(Guide.cricGo(go.replace("08:00", "28:00")).single().startMillis)
+    }
+
+    @Test fun localDayAndSeasonalOffsets() {
+        val melbourne = FixtureTimes(TimeZone.getTimeZone("Australia/Melbourne"), Locale.US)
+        val honolulu = FixtureTimes(TimeZone.getTimeZone("Pacific/Honolulu"), Locale.US)
+        val start = 1797840000000L
+        assertEquals("19:00", melbourne.time(start))
+        assertEquals("Mon 21 Dec", melbourne.date(start))
+        assertEquals("22:00", honolulu.time(start))
+        assertEquals("Sun 20 Dec", honolulu.date(start))
+        assertEquals("18:00", melbourne.time(start - 150L * 86400000))
+        assertEquals("—", melbourne.time(null))
+        assertNull(melbourne.date(null))
+    }
+
+    @Test fun nativeLinksOnly() {
+        val sample = """<a href="https://playeraio.top/player.php?url=https%3A%2F%2Fstreamer.st%2Ftest.m3u8">Watch</a>
+            <a href="https://streamer.st/test.m3u8">Repeat</a>
+            <a href="https://streamer.st/embed/test">Browser</a>
+            <a href="https://unrelated.invalid/ad.m3u8">Ad</a>"""
+        assertEquals(listOf("https://streamer.st/test.m3u8"), FootyStreams.nativeLinks(sample))
+        assertTrue(FootyStreams.nativeLinks("Coming soon").isEmpty())
+        assertEquals(channels.size, channels.distinctBy { it.url }.size)
+        assertTrue(channels.all { validSource(it.url) })
+    }
+}

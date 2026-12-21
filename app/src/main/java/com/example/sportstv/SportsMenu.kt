@@ -9,9 +9,26 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import android.view.*
 import android.widget.*
 import java.util.concurrent.ExecutorService
+
+internal class FixtureTimes(
+    zone: TimeZone = TimeZone.getDefault(),
+    locale: Locale = Locale.getDefault()
+) {
+    val zoneLabel = zone.id.substringAfterLast('/').replace('_', ' ')
+    private val clock = SimpleDateFormat("HH:mm", locale).apply { timeZone = zone }
+    private val day = SimpleDateFormat("EEE d MMM", locale).apply { timeZone = zone }
+    fun time(millis: Long?) = millis?.let { clock.format(Date(it)) } ?: "—"
+    fun date(millis: Long?) = millis?.let { day.format(Date(it)) }
+}
 
 internal val lime = 0xffc3fa66.toInt()
 private val ink = 0xff101319.toInt()
@@ -43,7 +60,7 @@ internal class SportsMenu(
     private val host: Activity,
     private val worker: ExecutorService,
     private val current: String,
-    private val select: (String, String?) -> Unit
+    private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
     private val config = host.resources.configuration
     private val wide = config.screenWidthDp > config.screenHeightDp
@@ -55,10 +72,12 @@ internal class SportsMenu(
     private val footer = chip("＋   Enter URL") { manual() }
     private var request = 0
     private var section = 0
-    private var nested = false
-    private var previousScroll = 0
-    private var previousIndex = 0
-    private var cached = emptyList<Channel>()
+    private var sport: String? = null
+    private var page: Channel? = null
+    private var cached = emptyList<Fixture>()
+    private var fixtureScroll = 0
+    private var sportScroll = 0
+    private var fixtureIndex = 0
 
     private fun Int.px() = host.dp(this)
     private fun pad(view: View, x: Int, y: Int) = view.setPadding(x.px(), y.px(), x.px(), y.px())
@@ -120,140 +139,224 @@ internal class SportsMenu(
 
     fun display(index: Int, page: Channel? = null) {
         show()
-        browse(index, page)
+        if (page != null) feeds(page)
+        else if (index == 0) channelList() else sports()
     }
 
-    private fun reset() {
+    private fun reset(tab: Int) {
+        section = tab
         request++
         lastRow = null
         body.removeAllViews()
         scroll.scrollTo(0, 0)
         footer.visibility = if (section < 0) View.GONE else View.VISIBLE
         tabs.removeAllViews()
-        listOf("Channels", "Cricket", "Football").forEachIndexed { index, text ->
-            tabs.addView(chip(text, section == index) { browse(index) },
-                LinearLayout.LayoutParams(0, -1, 1f))
+        listOf("Channels", "Sports", "Search").forEachIndexed { index, text ->
+            tabs.addView(chip(text, section == index) {
+                when (index) {
+                    0 -> channelList()
+                    1 -> sports()
+                    else -> search()
+                }
+            }, LinearLayout.LayoutParams(0, -1, 1f))
         }
     }
 
-    private fun browse(index: Int, page: Channel? = null, restore: Boolean = false) {
-        section = index
-        nested = page != null
-        reset()
-        if (index == 0) return rows(channels, false)
-        if (restore && cached.isNotEmpty()) return rows(cached, false, true)
-        if (page == null) cached = emptyList()
-        val football = index == 2
-        val id = request
-        body.addView(host.caption("Loading…", 16, muted).apply { pad(this, 12, 22) })
-        tabs.getChildAt(index).requestFocus()
-        worker.execute {
-            val result = runCatching {
-                val html = Sources.readPage(page?.url ?: if (football) Football.schedule else Guide.home)
-                when {
-                    football && page == null -> Football.listings(html)
-                    football -> Football.feeds(page!!.url, html).map { it.first }
-                    page == null -> Guide.listings(html)
-                    else -> Guide.streams(html)
-                }
-            }
-            host.runOnUiThread {
-                if (!isShowing || request != id || host.isDestroyed) return@runOnUiThread
-                body.removeAllViews()
-                if (page != null) {
-                    body.addView(chip("‹   All fixtures") { backToList() }, -1, 48.px())
-                    body.addView(host.caption(page.name.substringBefore('\n'), 20, Color.WHITE, true)
-                        .apply { pad(this, 12, 12) })
-                }
-                val items = result.getOrNull().orEmpty()
-                if (items.isEmpty()) {
-                    val message = when {
-                        result.isFailure -> "Couldn’t load the guide. Check your connection."
-                        page == null -> "No fixtures available."
-                        else -> "No feeds available yet. Check again closer to the start."
-                    }
-                    body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
-                    val retry = chip("Try again", true) { browse(index, page) }
-                    body.addView(retry, -1, 48.px())
-                    retry.requestFocus()
-                } else {
-                    if (page == null) cached = items
-                    rows(items, page != null)
-                }
-            }
-        }
+    private fun heading(text: String) {
+        body.addView(host.caption(text, 11, muted, true).apply {
+            letterSpacing = .10f
+            pad(this, 12, 6)
+        })
     }
 
-    private fun rows(items: List<Channel>, feeds: Boolean, restore: Boolean = false) {
-        if (section == 2 && !feeds) {
-            body.addView(host.caption("LOCAL TIME", 11, muted, true).apply {
-                letterSpacing = .12f
-                pad(this, 12, 6)
-            })
-        }
-        val offset = body.childCount
-        val active = items.indexOfFirst { it.url == current }
-        items.forEachIndexed { index, entry ->
-            val selected = index == active
-            val row = LinearLayout(host).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = 58.px()
-                pad(this, 12, 10)
-                background = host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
-                isFocusable = true
-            }
-            val details = entry.name.substringAfter('\n', "")
-            val matchTime = if (!feeds && section == 2) details.substringAfterLast(", ", "") else ""
-            val marker = host.caption(if (matchTime.isNotEmpty()) matchTime else if (selected) "●" else (index + 1).toString().padStart(2, '0'),
-                13, if (selected) lime else muted, true)
-            val name = host.caption(entry.name.substringBefore('\n'), 17, if (selected) lime else Color.WHITE, true)
-            val sub = host.caption(if (matchTime.isEmpty()) details else details.substringBeforeLast(", "), 14, muted)
-            val end = host.caption(if (section == 0 || feeds) "▶" else "›", if (section == 0 || feeds) 12 else 24, muted)
-            if (matchTime.isNotEmpty()) {
-                marker.setTextColor(lime)
-                marker.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            }
-            row.addView(marker, (if (matchTime.isEmpty()) 36 else 54).px(), -2)
-            end.setPadding(8.px(), 0, 0, 0)
-            val labels = LinearLayout(host).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(name)
-                if (sub.text.isNotEmpty()) addView(sub)
-            }
-            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(end)
-            row.setOnFocusChangeListener { _, focused ->
-                name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
-                marker.setTextColor(if (focused) ink else if (selected || matchTime.isNotEmpty()) lime else muted)
-                sub.setTextColor(if (focused) ink else muted)
-                end.setTextColor(if (focused) ink else muted)
-            }
-            row.setOnClickListener {
-                if (section == 0 || feeds) {
-                    dismiss()
-                    select(entry.url, entry.name)
-                } else {
-                    previousScroll = scroll.scrollY
-                    previousIndex = index
-                    browse(section, entry)
-                }
-            }
-            body.addView(row)
-        }
-        val target = body.getChildAt(offset + if (restore) previousIndex else maxOf(0, active))
+    private fun focus(target: View?, scrollY: Int? = null) {
         val id = request
         scroll.post {
-            if (request == id && isShowing) {
-                scroll.scrollTo(0, if (restore) previousScroll else if (feeds || active <= 0) 0 else target.top)
+            if (request == id && isShowing && target != null && target.parent === body) {
+                scroll.scrollTo(0, scrollY ?: target.top)
                 target.requestFocus()
             }
         }
     }
 
+    private fun channelList() {
+        reset(0)
+        heading("CHANNEL FEEDS   ·   ${channels.size}")
+        val active = channels.indexOfFirst { it.url == current }
+        channels.forEachIndexed { index, item -> channel(item, index) }
+        focus(body.getChildAt(1 + maxOf(active, 0)), if (active <= 0) 0 else null)
+    }
+
+    private fun channel(item: Channel, index: Int, from: Channel? = null) {
+        val selected = item.url == current
+        val marker = if (selected) "●" else (index + 1).toString().padStart(2, '0')
+        val alternate = item.name.endsWith(" · CricGo")
+        val title = item.name.removeSuffix(" · CricGo")
+        val detail = if (alternate) "CricGo · Alternate feed" else ""
+        row(title, detail, marker = marker, selected = selected, playable = true) {
+            dismiss()
+            select(item.url, item.name, from)
+        }
+    }
+
+    private fun search() {
+        reset(2)
+        val field = EditText(host).apply {
+            hint = "Find a channel"
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine()
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
+            background = host.surface(0xff20242d.toInt(), 0xff344054.toInt())
+            pad(this, 14, 14)
+        }
+        body.addView(field)
+        fun filter(query: String) {
+            body.removeViews(1, body.childCount - 1)
+            val matches = channels.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            if (matches.isEmpty()) heading("NO CHANNELS FOUND")
+            matches.forEachIndexed { index, item -> channel(item, index) }
+        }
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) { filter(s.toString()) }
+        })
+        filter("")
+        focus(field, 0)
+    }
+
+    private fun sports(restore: Boolean = false) {
+        val selected = sport.takeIf { restore }
+        sport = null
+        page = null
+        cached = emptyList()
+        reset(1)
+        heading("MATCH GUIDES   ·   ${Guide.sports.size}")
+        Guide.sports.forEachIndexed { index, label ->
+            row(label, marker = (index + 1).toString().padStart(2, '0')) {
+                sportScroll = scroll.scrollY
+                fixtures(label)
+            }
+        }
+        val offset = Guide.sports.indexOfFirst { it == selected }.coerceAtLeast(0)
+        focus(body.getChildAt(1 + offset), if (restore) sportScroll else 0)
+    }
+
+    private fun fixtures(label: String, restore: Boolean = false) {
+        sport = label
+        page = null
+        reset(1)
+        if (restore && cached.isNotEmpty()) {
+            backButton()
+            return showFixtures(cached, true)
+        }
+        cached = emptyList()
+        load({ Guide.fixtures(label) }, { fixtures(label) }) { items ->
+            cached = items
+            showFixtures(items, false)
+        }
+    }
+
+    private fun showFixtures(items: List<Fixture>, restore: Boolean) {
+        val times = FixtureTimes()
+        heading("LOCAL TIME   ·   ${times.zoneLabel}")
+        val offset = body.childCount
+        items.forEachIndexed { index, fixture ->
+            val description = listOfNotNull(
+                fixture.league.takeIf { it.isNotBlank() },
+                times.date(fixture.startMillis)
+            ).joinToString(" · ")
+            row(fixture.title, description, times.time(fixture.startMillis), timed = true) {
+                fixtureScroll = scroll.scrollY
+                fixtureIndex = index
+                feeds(Channel(fixture.title, fixture.url))
+            }
+        }
+        focus(body.getChildAt(offset + if (restore) fixtureIndex else 0), if (restore) fixtureScroll else 0)
+    }
+
+    private fun feeds(match: Channel) {
+        page = match
+        reset(1)
+        load({ Guide.feeds(match.url) }, { feeds(match) }) { items ->
+            val offset = body.childCount
+            items.forEachIndexed { index, item -> channel(item, index, match) }
+            focus(body.getChildAt(offset), 0)
+        }
+    }
+
+    private fun backButton() {
+        val label = if (page == null || sport == null) "‹   All sports" else "‹   $sport"
+        body.addView(chip(label) { backToList() }, -1, 48.px())
+        body.addView(host.caption(page?.name ?: sport.orEmpty(), if (page == null) 22 else 20, Color.WHITE, true)
+            .apply { pad(this, 12, 4) })
+    }
+
+    private fun <T> load(fetch: () -> List<T>, retry: () -> Unit, render: (List<T>) -> Unit) {
+        val id = request
+        backButton()
+        val loading = host.caption("Loading…", 16, muted).apply { pad(this, 12, 22) }
+        body.addView(loading)
+        tabs.getChildAt(section).requestFocus()
+        worker.execute {
+            val result = runCatching { fetch() }
+            host.runOnUiThread {
+                if (!isShowing || request != id || host.isDestroyed) return@runOnUiThread
+                body.removeView(loading)
+                val items = result.getOrNull().orEmpty()
+                if (items.isNotEmpty()) render(items)
+                else {
+                    val message = when {
+                        result.isFailure -> "Couldn’t load the guide. Check your connection."
+                        page == null -> "No fixtures available."
+                        else -> "No native feeds available. Check again closer to the start or try another source."
+                    }
+                    body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
+                    val button = chip("Try again", true, retry)
+                    body.addView(button, -1, 48.px())
+                    button.requestFocus()
+                }
+            }
+        }
+    }
+
+    private fun row(
+        title: String, description: String = "", marker: String, timed: Boolean = false,
+        selected: Boolean = false, playable: Boolean = false, click: () -> Unit
+    ) {
+        val row = LinearLayout(host).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = 58.px()
+            pad(this, 12, 10)
+            background = host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
+            isFocusable = true
+        }
+        val mark = host.caption(marker, 13, if (selected || timed) lime else muted, true)
+        val name = host.caption(title, 17, if (selected) lime else Color.WHITE, true)
+        val sub = host.caption(description, 14, muted)
+        val end = host.caption(if (playable) "▶" else "›", if (playable) 12 else 24, muted)
+        row.addView(mark, (if (timed) 54 else 36).px(), -2)
+        end.setPadding(8.px(), 0, 0, 0)
+        val labels = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(name)
+            if (description.isNotBlank()) addView(sub)
+        }
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(end)
+        row.setOnFocusChangeListener { _, focused ->
+            name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
+            mark.setTextColor(if (focused) ink else if (selected || timed) lime else muted)
+            sub.setTextColor(if (focused) ink else muted)
+            end.setTextColor(if (focused) ink else muted)
+        }
+        row.setOnClickListener { click() }
+        body.addView(row)
+    }
+
     private fun manual() {
-        section = -1
-        nested = true
-        reset()
+        reset(-1)
         val input = EditText(host).apply {
             hint = "https://"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -262,7 +365,7 @@ internal class SportsMenu(
             setHintTextColor(muted)
             background = host.surface(0xff20242d.toInt(), 0xff344054.toInt())
             pad(this, 14, 14)
-            if (channelFor(current) == null && !current.startsWith(Football.matches)) setText(current)
+            if (channelFor(current) == null && !current.contains("#")) setText(current)
             selectAll()
         }
         body.addView(input)
@@ -273,7 +376,7 @@ internal class SportsMenu(
             val value = input.text.toString().trim()
             if (validSource(value)) {
                 dismiss()
-                select(value, null)
+                select(value, null, null)
             } else note.setText(R.string.invalid_url)
         }, -1, 48.px())
         input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO or
@@ -294,7 +397,7 @@ internal class SportsMenu(
         if (event.action == KeyEvent.ACTION_DOWN && section >= 0) {
             val row = currentFocus
             val key = event.keyCode
-            if (row != null && row.parent === body) {
+            if (row != null && row.parent === body && row !is EditText) {
                 lastRow = row
                 val first = (0 until body.childCount).firstOrNull { body.getChildAt(it).isFocusable }
                 if (key == KeyEvent.KEYCODE_DPAD_LEFT ||
@@ -314,10 +417,18 @@ internal class SportsMenu(
         return super.dispatchKeyEvent(event)
     }
 
-    private fun backToList() = browse(maxOf(0, section), restore = true)
+    private fun backToList() {
+        val activeSport = sport
+        when {
+            section < 0 -> channelList()
+            section == 1 && page != null && activeSport != null -> fixtures(activeSport, true)
+            section == 1 && (page != null || activeSport != null) -> sports(true)
+            else -> dismiss()
+        }
+    }
 
     @Deprecated("Dialog back navigation")
     override fun onBackPressed() {
-        if (nested) backToList() else dismiss()
+        backToList()
     }
 }

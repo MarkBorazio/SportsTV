@@ -1,9 +1,6 @@
 package com.example.sportstv
 
 import android.net.Uri
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 object Football {
     const val schedule = "https://crichd.sbs/schedule/football/"
@@ -13,17 +10,13 @@ object Football {
     private val timestamp = Regex("""data-ts="(\d+)"""")
     private val server = Regex("""data-embed="(https://ondemand\.st/player/hls/\?[^"]+)"""")
 
-    fun listings(html: String): List<Channel> {
-        val format = SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault())
-        return html.split("</tr>").mapNotNull { row ->
-            val (url, title) = fixture.find(row)?.destructured ?: return@mapNotNull null
-            val competition = league.find(row)?.groupValues?.get(1)?.let(Guide::label)
-            val time = timestamp.find(row)?.groupValues?.get(1)?.toLongOrNull()
-                ?.let { format.format(Date(it * 1000)) }
-            val detail = listOfNotNull(competition, time).joinToString(" · ")
-            Channel("${Guide.label(title)}\n$detail", url)
-        }.distinctBy { it.url }
-    }
+    fun listings(html: String): List<Fixture> = html.split("</tr>").mapNotNull { row ->
+        val (url, title) = fixture.find(row)?.destructured ?: return@mapNotNull null
+        val competition = league.find(row)?.groupValues?.get(1)?.let(Guide::label) ?: "Football"
+        val seconds = timestamp.find(row)?.groupValues?.get(1)?.toLongOrNull()
+        Fixture(Guide.label(title), url, "$competition · CricHD",
+            seconds?.takeIf { it in 1..9999999999L }?.times(1000L), "Football")
+    }.distinctBy { it.url }
 
     // Keep the fixture and server identifier, not a temporary playlist, in preferences.
     fun feeds(page: String, html: String): List<Pair<Channel, String>> =

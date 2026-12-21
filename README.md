@@ -4,23 +4,21 @@ Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this dire
 
 ## Watching
 
-Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Browse. Menu opens the picker directly. Info opens the guide for the current sport. Down returns focus from Browse to playback controls.
+Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Browse. Menu opens the picker directly. Info opens Sports. Down returns focus from Browse to playback controls.
 
 On a channel or fixture, press Left to jump to the tabs or Right to reach Enter URL. Back returns from a feed list to its fixtures.
 
 Choose a channel from the list. For a custom source, select **Enter URL** at the bottom of the menu. Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play stream to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
 
-## CricHD match guide
+## Browse
 
-Choose **Browse → Cricket** to load the current match schedule (UTC) and channel pages from [CricHD](https://crichd.mobile/). Select a match or station to see the available feeds and languages. Select a feed to start native playback. Upcoming games may have no links yet. Retry checks the page again.
+- **Channels** lists 41 feed URLs for 23 channels. The 18 CricGo alternatives are marked separately and can share an upstream server with the original.
+- **Sports** lists cricket, football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and Other. Pick a sport, fixture and available broadcaster. All fixture clocks and dates use the device time zone. A dash means the provider supplied no usable start time.
+- **Search** filters bundled channel names, including mirrors. Enter URL stays at the bottom.
 
-The main picker includes 23 bundled feeds from 21 channel pages, including the alternate Willow feeds. It works independently of the guide. The guide fetches the homepage and then just the selected listing. It recognizes Playsza watch links and ignores unrelated scripts, pop-ups and chat. Changes to the site markup may require updates to Guide.kt. Availability depends on the broadcaster and your network.
+The [CricHD directory](https://crichd.lc/) points to CricHD, CricGo and FootyStreams. The crichd.pk link leads to the same FootyStreams site. The existing CricHD SBS football guide remains available. Listings refresh when opened. Some sports have no events between rounds. A schedule listing does not guarantee a playable feed. Some links only appear near kickoff or require a browser. Sports TV only offers native sources.
 
-## Football
-
-Select **Browse → Football** or press Info and choose the Football tab. Sports TV reads the [football schedule](https://crichd.sbs/schedule/football/) when opened and displays league names and kickoff times in the device time zone. Select a fixture to load its current HLS options. The player refreshes the selected feed from the match page on retry.
-
-A listed server may reject playback or be offline before kickoff. Use **Match feeds** after a playback error to select another server. Only native feeds appear in this list. The native player does not execute website scripts.
+See [provider notes](docs/STREAM_PROVIDERS.md) for formats and [device testing](docs/TESTING.md) for playback results.
 
 ## Adding channels
 

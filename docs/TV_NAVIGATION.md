@@ -5,11 +5,12 @@
 | Playback with controls hidden or Play focused | Up, then OK | Focus Browse, then open Channels |
 | Browse button | Down | Return to Play or Pause |
 | Playback | Menu | Open Channels directly |
-| Playback | Info | Open Football for a football selection, otherwise Cricket |
+| Playback | Info | Open the Sports list |
 | Channel or fixture row | Left | Focus the active tab |
-| Tabs | Left or Right, then OK | Choose Channels, Cricket or Football |
+| Tabs | Left or Right, then OK | Choose Channels, Sports or Search |
 | Row | Right | Jump to Enter URL |
 | Enter URL shortcut | Up | Return to the previous row |
+| Sport | OK | Load fixtures in device local time |
 | Fixture | OK | Show available native feeds |
 | Feed list | Back | Return to fixtures with position restored |
 | Top-level list | Back | Close Browse and restore controls |

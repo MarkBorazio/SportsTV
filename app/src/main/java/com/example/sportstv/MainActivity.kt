@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var generation = 0
     private var player: ExoPlayer? = null
     private var source = channels.first().url
+    private var fixture: Channel? = null
     private var position = 0L
     private var autoplay = true
     private var failed = false
@@ -47,6 +48,12 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         source = state?.getString("url") ?: getPreferences(0).getString("url", channels.first().url)!!
+        val prefs = getPreferences(0)
+        fixture = (state?.getString("fixture") ?: prefs.getString("fixture", null))?.let {
+            Channel(state?.getString("fixtureTitle") ?: prefs.getString("fixtureTitle", null) ?: "Match feeds", it)
+        } ?: if (source.startsWith(Football.matches) && '#' in source) {
+            Channel("Match feeds", source.substringBefore('#'))
+        } else null
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -107,7 +114,7 @@ class MainActivity : Activity() {
         retry = action("Retry") { start() }
         panel.addView(retry, dp(128), dp(48))
         alternatives = action("Match feeds") {
-            showMenu(2, Channel("Match feeds", source.substringBefore('#')))
+            showMenu(1, fixture)
         }
         panel.addView(alternatives, LinearLayout.LayoutParams(dp(160), dp(48)).apply {
             topMargin = dp(12)
@@ -127,8 +134,8 @@ class MainActivity : Activity() {
 
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return
-        menu = SportsMenu(this, guideWorker, source) { url, name ->
-            if (url != source || failed) select(url, name)
+        menu = SportsMenu(this, guideWorker, source) { url, name, match ->
+            select(url, name, match)
         }.also {
             it.setOnDismissListener {
                 menu = null
@@ -148,9 +155,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun select(url: String, name: String? = null) {
+    private fun select(url: String, name: String?, match: Channel?) {
+        fixture = match
+        val savedUrl = if (match?.url?.startsWith("https://www.footystreams.pk/") == true &&
+            channelFor(url) == null) null else url
+        getPreferences(0).edit().putString("url", savedUrl)
+            .putString("name", name.takeIf { savedUrl != null })
+            .putString("fixture", match?.url.takeIf { savedUrl != null })
+            .putString("fixtureTitle", match?.name.takeIf { savedUrl != null }).apply()
+        if (source == url && !failed) return
         source = url
-        getPreferences(0).edit().putString("url", url).putString("name", name).apply()
         position = 0
         autoplay = true
         start()
@@ -162,7 +176,8 @@ class MainActivity : Activity() {
         val request = generation
         val url = source
         failed = false
-        title.text = channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
+        val name = channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
+        title.text = if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         status.setText(R.string.connecting)
         spinner.visibility = View.VISIBLE
@@ -220,7 +235,7 @@ class MainActivity : Activity() {
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         status.text = message
         retry.visibility = View.VISIBLE
-        if (source.startsWith(Football.matches) && '#' in source) {
+        if (fixture != null) {
             alternatives.visibility = View.VISIBLE
         }
         retry.requestFocus()
@@ -249,6 +264,8 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(out: Bundle) {
         remember()
         out.putString("url", source)
+        out.putString("fixture", fixture?.url)
+        out.putString("fixtureTitle", fixture?.name)
         out.putLong("position", position)
         out.putBoolean("play", autoplay)
         super.onSaveInstanceState(out)
@@ -271,7 +288,7 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                if (event.keyCode == KeyEvent.KEYCODE_INFO) showMenu(if (source.startsWith(Football.matches)) 2 else 1) else showChannels()
+                if (event.keyCode == KeyEvent.KEYCODE_INFO) showMenu(1) else showChannels()
             }
             return true
         }

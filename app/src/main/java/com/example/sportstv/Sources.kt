@@ -9,6 +9,9 @@ data class Channel(val name: String, val url: String)
 
 fun feed(name: String, id: String) = Channel(name, "https://playsza.st/player.php?id=$id")
 
+private fun cricGo(name: String, id: String) =
+    Channel("$name · CricGo", "https://playsza.ru/watch.php?id=$id")
+
 val channels = listOf(
     feed("Fox 501 · Fox Cricket", "fox501"),
     feed("A Sports HD", "asports"),
@@ -33,6 +36,26 @@ val channels = listOf(
     feed("Willow Cricket", "willow"),
     feed("Willow HD", "willowhd"),
     feed("Willow Xtra", "willowextra"),
+
+    // CricGo mirrors use a different player origin and may have different availability.
+    cricGo("A Sports HD", "asports"),
+    cricGo("Astro Cricket", "astrocric"),
+    cricGo("Fox 501 · Fox Cricket", "fox501"),
+    cricGo("Geo Super", "geosuper"),
+    cricGo("PTV Sports", "ptvsp"),
+    cricGo("Sky Cricket", "crich2"),
+    cricGo("Sony Sports Ten 1", "ten1"),
+    cricGo("Sony Sports Ten 2", "ten2"),
+    cricGo("Sony Sports Ten 3 · Hindi", "ten3"),
+    cricGo("Sony Sports Ten 5", "sonysix"),
+    cricGo("Star Sports 1", "starsp1"),
+    cricGo("Star Sports 2", "starsp2"),
+    cricGo("Star Sports Hindi", "starsp3"),
+    cricGo("SuperSport Cricket", "osncric"),
+    cricGo("T Sports HD", "gtv"),
+    cricGo("Ten Sports", "tensp"),
+    cricGo("Willow Cricket", "willow"),
+    cricGo("Willow Xtra", "willowextra"),
 )
 
 fun channelFor(url: String) = channels.firstOrNull { it.url == url }
@@ -45,12 +68,14 @@ fun validSource(url: String) = runCatching {
 data class Stream(val url: String, val headers: Map<String, String> = emptyMap())
 
 object Sources {
-    private const val site = "https://playsza.st"
-
     fun resolve(url: String): Stream {
         require(validSource(url))
         if (url.startsWith(Football.matches) && "#" in url) return Football.resolve(url)
-        if (!url.startsWith("$site/player.php?")) return Stream(url)
+        val site = when {
+            url.startsWith("https://playsza.st/player.php?") -> "https://playsza.st"
+            url.startsWith("https://playsza.ru/watch.php?") -> "https://playsza.ru"
+            else -> return Stream(url)
+        }
         val channel = Regex("""\bfid\s*=\s*["']([\w-]+)["']""")
             .find(readPage(url))?.groupValues?.get(1) ?: error("Channel unavailable")
         val embed = "$site/uembed.php?v=$channel"

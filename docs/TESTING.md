@@ -49,3 +49,28 @@ For TV confirm `adb -s "$serial" shell pm list features` includes android.softwa
 | Documentation or skills only | Check local links, names, YAML and referenced commands. Device runs are only needed for affected runtime behaviour. |
 
 Restore changed device settings and selections. Stop playback and close emulators started for the test. Keep screenshots, logs and APKs outside Git. Report the build result separately from stream availability.
+
+## Guide and live checks
+
+Build and install the app as above. Install the instrumented tests on the same emulator. Run GuideTest for offline checks covering parser agreement, rollover, daylight saving, duplicates and native link filtering.
+
+```sh
+sh gradlew assembleDebugAndroidTest
+adb -s "$serial" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb -s "$serial" shell am instrument -w -e class com.example.sportstv.GuideTest com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+PlaybackTest is opt-in. It loads real streams sequentially with muted audio and waits up to 12 seconds per source for a decoded frame. Run only on a test device with suitable network access. It fails if any feed fails. First-frame success does not establish sustained playback or audio quality.
+
+```sh
+adb -s "$serial" shell am instrument -w -e live yes -e class com.example.sportstv.PlaybackTest com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
+adb -s "$serial" logcat -d -s SportsTVTest:I
+```
+
+The phone API 35 and TV API 34 emulator sweep produced the following snapshot on both devices. Provider availability changes over time.
+
+| Result | Original feeds | Additional CricGo feeds |
+| --- | --- | --- |
+| First frame | Fox 501, A Sports HD, Astro Cricket, CricLife 1, PTV Sports, Sky Cricket, Star Sports 1, Ten Sports, Willow Cricket, Willow HD, Willow Xtra | Same list except CricLife 1 and Willow HD |
+| HTTP error | CricLife 2 and 3, Geo Super, Sony Sports Ten 1, 2, 3 and 5, Star Sports 2 and Hindi, SuperSport Cricket, T Sports HD | Same list except CricLife 2 and 3 |
+| Timeout | Willow | None |
