@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var retry: Button
     private lateinit var spinner: ProgressBar
     private val worker = Executors.newSingleThreadExecutor()
+    private val guideWorker = Executors.newFixedThreadPool(2)
     private var generation = 0
     private var player: ExoPlayer? = null
     private var source = channels.first().url
@@ -113,10 +114,45 @@ class MainActivity : Activity() {
                 if (url != source || failed) select(url)
             }
             .setNeutralButton("Enter URL") { _, _ -> showUrlEntry() }
-            .setNegativeButton("Close", null)
+            .setNegativeButton("Match guide") { _, _ -> openGuide() }
             .show()
         menu.listView.requestFocus()
         menu.listView.setSelection(active.coerceAtLeast(0))
+    }
+
+    private fun openGuide(page: Channel? = null) {
+        val heading = page?.name ?: "Matches & channels"
+        val loading = AlertDialog.Builder(this)
+            .setTitle(heading).setMessage("Loading CricHD listings…")
+            .setNegativeButton("Cancel", null).show()
+        guideWorker.execute {
+            val result = runCatching {
+                val html = Sources.readPage(page?.url ?: Guide.home)
+                if (page == null) Guide.listings(html) else Guide.streams(html)
+            }
+            runOnUiThread {
+                if (!loading.isShowing || isFinishing || isDestroyed) return@runOnUiThread
+                loading.dismiss()
+                val entries = result.getOrNull().orEmpty()
+                val dialog = AlertDialog.Builder(this).setTitle(heading)
+                    .setNegativeButton("Back") { _, _ ->
+                        if (page == null) showChannels() else openGuide()
+                    }
+                if (entries.isEmpty()) {
+                    dialog.setMessage(when {
+                        result.isFailure -> "Couldn’t reach CricHD."
+                        page == null -> "No listings found."
+                        else -> "No supported links yet. Check again closer to the start."
+                    }).setPositiveButton("Retry") { _, _ -> openGuide(page) }
+                } else {
+                    dialog.setItems(entries.map { it.name }.toTypedArray()) { _, index ->
+                        val entry = entries[index]
+                        if (page == null) openGuide(entry) else select(entry.url)
+                    }
+                }
+                dialog.show()
+            }
+        }
     }
 
     private fun showUrlEntry() {
@@ -245,13 +281,16 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        guideWorker.shutdownNow()
         worker.shutdownNow()
         super.onDestroy()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showChannels()
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                if (event.keyCode == KeyEvent.KEYCODE_INFO) openGuide() else showChannels()
+            }
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {

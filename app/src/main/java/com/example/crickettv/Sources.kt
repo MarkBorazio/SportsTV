@@ -7,8 +7,32 @@ import javax.net.ssl.HttpsURLConnection
 
 data class Channel(val name: String, val url: String)
 
+fun feed(name: String, id: String) = Channel(name, "https://playsza.st/player.php?id=$id")
+
 val channels = listOf(
-    Channel("Fox 501", "https://playsza.st/player.php?id=fox501"),
+    feed("Fox 501 · Fox Cricket", "fox501"),
+    feed("A Sports HD", "asports"),
+    feed("Astro Cricket", "astrocric"),
+    feed("CricLife 1", "criclife1"),
+    feed("CricLife 2", "criclife2"),
+    feed("CricLife 3 · Hindi", "criclife3"),
+    feed("Geo Super", "geosuper"),
+    feed("PTV Sports", "ptvsp"),
+    feed("Sky Cricket", "crich2"),
+    feed("Sony Sports Ten 1", "ten1"),
+    feed("Sony Sports Ten 2", "ten2"),
+    feed("Sony Sports Ten 3 · Hindi", "ten3"),
+    feed("Sony Sports Ten 5", "sonysix"),
+    feed("Star Sports 1", "starsp"),
+    feed("Star Sports 2", "starsp2"),
+    feed("Star Sports Hindi", "starsp3"),
+    feed("SuperSport Cricket", "osncric"),
+    feed("T Sports HD", "gtv"),
+    feed("Ten Sports", "tensp"),
+    feed("Willow", "willowbuzz"),
+    feed("Willow Cricket", "willow"),
+    feed("Willow HD", "willowhd"),
+    feed("Willow Xtra", "willowextra"),
 )
 
 fun channelFor(url: String) = channels.firstOrNull { it.url == url }
@@ -39,7 +63,7 @@ object Sources {
         return Stream(playlist, mapOf("Referer" to "$site/", "Origin" to site))
     }
 
-    private fun readPage(url: String, parent: String? = null): String {
+    internal fun readPage(url: String, parent: String? = null): String {
         val connection = URL(url).openConnection() as HttpsURLConnection
         try {
             connection.connectTimeout = 8000
