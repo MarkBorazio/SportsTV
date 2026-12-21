@@ -1,0 +1,14 @@
+---
+name: ui-review
+description: Review Sports TV screens for visual quality, touch usability and D-pad navigation on Android phones and TV.
+---
+
+# Review the interface
+
+Read the [design system](../../../docs/DESIGN_SYSTEM.md) and [navigation table](../../../docs/TV_NAVIGATION.md). For a review request, report findings before making edits unless fixes were requested.
+
+Capture the same relevant state on portrait and landscape phones and a Leanback TV using [the device guide](../../../docs/TESTING.md). Inspect actual screenshots for clipping, wrapping, contrast, focus and obstruction of video. Include a long fixture title and a selected row different from the focused row.
+
+Use only remote keys for the TV pass. Traverse tabs, a deep list, a feed, Back, Enter URL and Retry. Check that returning from a feed restores position and that loading, error and Browse states never overlap transport controls.
+
+Report each reproducible issue with device, state, input sequence, impact and suggested correction. For requested fixes, compare before and after at matching dimensions and recheck both input methods.

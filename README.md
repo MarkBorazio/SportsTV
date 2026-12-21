@@ -37,3 +37,15 @@ Sources.kt passes direct links through and handles playsza.st/player.php links s
 3. On TV check Up, OK, Down, media keys and Back.
 4. Try direct HLS, DASH and MP4 links. Relaunch to check selection persistence.
 5. Try a broken link, then use Channels to restore Fox 501.
+
+## Working with Codex
+
+Start with [AGENTS.md](AGENTS.md) for repository conventions and the full skill directory. The skills live under `.agents/skills/` and travel with the project.
+
+| Example request | Reference |
+| --- | --- |
+| `$add-channel` followed by a channel name and URL | [Providers](docs/STREAM_PROVIDERS.md) |
+| `$add-stream-provider` followed by a schedule URL | [Architecture](docs/ARCHITECTURE.md) |
+| `$debug-stream SuperSport Cricket` | [Known issues and roadmap](docs/ROADMAP.md) |
+| `$ui-review` for the football feed picker | [Design](docs/DESIGN_SYSTEM.md) and [TV navigation](docs/TV_NAVIGATION.md) |
+| `$test-and-release` for completed changes | [Local testing](docs/TESTING.md) |

@@ -1,0 +1,17 @@
+# Architecture
+
+One Kotlin app module targets Android phones and TV. The manifest exposes the same activity through the standard and Leanback launchers. Touch is optional. See [build settings](../app/build.gradle.kts) for SDK and Media3 versions.
+
+## From selection to playback
+
+1. [SportsMenu](../app/src/main/java/com/example/sportstv/SportsMenu.kt) displays bundled channels immediately. Cricket and Football load listings on the guide executor. A request counter prevents a late result from replacing a newer tab. Returning from a fixture restores the cached list, scroll offset and focus.
+2. [MainActivity](../app/src/main/java/com/example/sportstv/MainActivity.kt) saves the selected address and optional name in activity preferences. An explicit selection resets position and requests autoplay. The first bundled channel is the fresh-install default.
+3. The playback worker calls [Sources.resolve](../app/src/main/java/com/example/sportstv/Sources.kt). A Stream carries a media URL and per-source HTTP headers. The activity checks the playback generation before attaching a result on the UI thread.
+4. MainActivity builds a DefaultHttpDataSource factory, connects Media3 to PlayerView and requests audio focus. A bad HTTP status on a stream with headers permits one automatic refresh. Manual Retry starts another attempt. Preserve this bound.
+5. The failure screen hides PlayerView and disables controls. Browse remains available. Football fixtures also offer Match feeds. Restoring playback reattaches the player and controller.
+
+## Lifecycle
+
+On stop, remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
+
+Keep parsing in the [provider layer](STREAM_PROVIDERS.md). Keep UI, focus and lifecycle work on the main thread. The player and guide have independent request lifetimes.

@@ -1,0 +1,24 @@
+# Working on Sports TV
+
+Sports TV is a native Android player for phones and Android TV. Start with [the architecture](docs/ARCHITECTURE.md) and the guide relevant to the change. Check the working tree before editing and preserve unrelated work.
+
+## Product decisions
+
+- Keep playback in Media3 ExoPlayer. Do not introduce WebViews, external match links or browser playback.
+- Preserve both sports, existing channels and direct HTTPS playback when adding sources. Keep Enter URL at the bottom of Browse. Persist stable provider identifiers and resolve temporary media links at playback time.
+- Follow the [design system](docs/DESIGN_SYSTEM.md) and [remote navigation](docs/TV_NAVIGATION.md). Every action must work with touch and a D-pad. Hide player controls throughout errors and browsing.
+- This is a public repository. Keep signing files, local SDK paths, credentials, signed playlists, raw provider pages and private logs out of commits.
+
+## Task routing
+
+- Use [$add-channel](.agents/skills/add-channel/SKILL.md) for a new entry on a supported source and [$add-stream-provider](.agents/skills/add-stream-provider/SKILL.md) for a new site or format.
+- Use [$debug-stream](.agents/skills/debug-stream/SKILL.md) for playback faults and [$ui-review](.agents/skills/ui-review/SKILL.md) for visual and navigation checks.
+- Use [$test-and-release](.agents/skills/test-and-release/SKILL.md) for builds, device checks and delivery.
+
+## Finishing work
+
+Update the affected guides and skills in the same change when architecture, providers, controls or procedures change. Maintain [known issues](docs/ROADMAP.md) as evidence changes.
+
+Follow [testing](docs/TESTING.md). Test relevant app changes on phone and TV. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
+
+The owner wants successful changes committed and pushed automatically to MarkBorazio/SportsTV on GitHub, normally on main. Respect later task-specific instructions. Review the staged diff, exclude unrelated changes, verify the remote and confirm the pushed SHA. Never force-push or overwrite divergent work. A review or question alone requires no commit.

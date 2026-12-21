@@ -1,0 +1,19 @@
+# Design system
+
+Keep the video dominant. Browse uses a charcoal panel with a single lime accent. Reuse the helpers in [SportsMenu.kt](../app/src/main/java/com/example/sportstv/SportsMenu.kt) and the player header in [MainActivity.kt](../app/src/main/java/com/example/sportstv/MainActivity.kt).
+
+| Role | Value |
+| --- | --- |
+| Panel and focused text | #101319 |
+| Active tab background | #28332A |
+| Selected row background | #222F26 |
+| Focus, current feed and timing accents | #C3FA66 |
+| Primary and secondary text | White and #A5ADBB |
+| Type | 22sp wordmark, 17sp rows, 14sp details, 15sp tabs |
+| Geometry | 14dp row corners, 48dp actions, 58dp minimum rows |
+
+Portrait uses a full-width sheet leaving the top tenth visible. Landscape and TV use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Leave the header, tabs and URL fallback reachable while the list scrolls.
+
+Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap, keep the league and date subordinate, and label the time zone. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
+
+Review the launcher icon and TV banner together when branding changes. Inspect both touch and [remote states](TV_NAVIGATION.md) before signing off.
