@@ -10,8 +10,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.InputType
-import android.text.Editable
-import android.text.TextWatcher
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -70,13 +68,13 @@ internal class SportsMenu(
     private var lastSite = playingSite
     private val siteHeading = chip("") { websites() }
     private val wordmark = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
-    // Activity-local only. Never write search text, a manual address or a signed URL to disk.
+    // Activity-local only. Never write a manual address or a signed URL to disk.
     class Memory {
         var tab = Tab.SITES
         var site: Website? = null
         var sport: String? = null
         var page: Channel? = null
-        var query = ""
+        var urlDraft = ""
         var key: String? = null
         var offset = 0
         var fixtureKey: String? = null
@@ -86,7 +84,7 @@ internal class SportsMenu(
     private var anchor: View? = null
     private var fixtureKey: String? = null
     enum class Tab(val title: String) {
-        SITES("Websites"), CHANNELS("Channels"), SPORTS("Sports"), SEARCH("Search"), MANUAL("Enter URL")
+        SITES("Websites"), CHANNELS("Channels"), SPORTS("Sports"), MANUAL("Enter URL")
     }
     private val panel = LinearLayout(host)
     private val body = LinearLayout(host)
@@ -198,7 +196,7 @@ internal class SportsMenu(
         memory.sport = sport
         memory.page = page
         memory.fixtureKey = fixtureKey
-        memory.query = (body.getChildAt(0) as? EditText)?.text?.toString().orEmpty()
+        memory.urlDraft = (body.getChildAt(0) as? EditText)?.text?.toString().orEmpty()
         val item = visibleAnchor()
         if (item != null || restoreKey == null) {
             memory.key = item?.tag as? String
@@ -224,8 +222,7 @@ internal class SportsMenu(
         when (memory.tab) {
             Tab.SITES -> websites()
             Tab.CHANNELS -> channelList()
-            Tab.SEARCH -> search(memory.query)
-            Tab.MANUAL -> manual(memory.query)
+            Tab.MANUAL -> manual(memory.urlDraft)
             Tab.SPORTS -> when {
                 match != null -> feeds(match)
                 category != null -> fixtures(category)
@@ -241,14 +238,7 @@ internal class SportsMenu(
         restore()
         if (section != Tab.CHANNELS) {
             val id = request
-            Availability.check(channels, { request == id }) {
-                host.runOnUiThread {
-                    if (isShowing && id == request && section == Tab.SEARCH) {
-                        rememberMenu()
-                        restore()
-                    }
-                }
-            }
+            Availability.check(channels, { request == id }) {}
         }
         Toast.makeText(host, "Refreshing menu…", Toast.LENGTH_SHORT).show()
     }
@@ -295,9 +285,8 @@ internal class SportsMenu(
         siteHeading.contentDescription = "All websites"
         val available = buildList {
             if (provider == null) add(Tab.SITES)
-            if (!provider?.channels.isNullOrEmpty()) add(Tab.CHANNELS)
+            if (provider == null || provider.channels.isNotEmpty()) add(Tab.CHANNELS)
             if (!provider?.sports.isNullOrEmpty()) add(Tab.SPORTS)
-            if (provider == null || provider.channels.isNotEmpty()) add(Tab.SEARCH)
         }
         for (item in available) {
             val button = chip(item.title, item == section) {
@@ -305,7 +294,6 @@ internal class SportsMenu(
                     Tab.SITES -> websites()
                     Tab.CHANNELS -> channelList()
                     Tab.SPORTS -> sports()
-                    Tab.SEARCH -> search()
                     Tab.MANUAL -> manual()
                 }
             }
@@ -348,7 +336,7 @@ internal class SportsMenu(
 
     private fun channelList() {
         reset(Tab.CHANNELS)
-        val items = requireNotNull(site).channels
+        val items = site?.channels ?: channels
         fun render(sorted: List<Channel>, target: String?, initial: Boolean) {
             body.removeAllViews()
             heading("CHANNEL FEEDS   ·   ${items.size}")
@@ -386,35 +374,6 @@ internal class SportsMenu(
             dismiss()
             select(item.url, item.name, from)
         }
-    }
-
-    private fun search(query: String = "") {
-        reset(Tab.SEARCH)
-        val channels = site?.channels ?: Website.entries.flatMap { it.channels }
-        val field = EditText(host).apply {
-            hint = "Find a channel"
-            inputType = InputType.TYPE_CLASS_TEXT
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(muted)
-            background = host.surface(0xff20242d.toInt(), 0xff344054.toInt())
-            pad(this, 14, 14)
-        }
-        body.addView(field)
-        fun filter(query: String) {
-            body.removeViews(1, body.childCount - 1)
-            val matches = Availability.sorted(channels.filter { it.name.contains(query.trim(), ignoreCase = true) })
-            if (matches.isEmpty()) heading("NO CHANNELS FOUND")
-            matches.forEachIndexed { index, item -> channel(item, index) }
-        }
-        field.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) { filter(s.toString()) }
-        })
-        field.setText(query)
-        field.setSelection(query.length)
-        focus(field, 0)
     }
 
     private fun sports(restore: Boolean = false) {
@@ -622,7 +581,7 @@ internal class SportsMenu(
     private fun backToList() {
         val activeSport = sport
         when {
-            section == Tab.MANUAL || section == Tab.SEARCH -> when {
+            section == Tab.MANUAL -> when {
                 site == null -> websites()
                 site?.channels.isNullOrEmpty() -> sports()
                 else -> channelList()

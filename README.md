@@ -12,11 +12,11 @@ Choose a channel from the list. For a custom source, select **Enter URL** at the
 
 ## Browse
 
-Choose **Browse → Websites**. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events. Use Search at the root for all 41 feed URLs or within a site for just that site.
+Choose **Browse → Websites**. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events. Choose **Browse → Channels** for all 41 feeds or open a website’s Channels tab for its own list.
 
 The channel list checks playlist availability without starting video decoders. Live entries sort first, unknowns next and unavailable entries last. Status is a snapshot. Retry remains available. Fixture dates and times use the device zone.
 
-Browse remembers the last page, query and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
+Browse remembers the last page, URL draft and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
 
 The [CricHD directory](https://crichd.lc/) points to CricHD, CricGo and FootyStreams. The crichd.pk link leads to the same FootyStreams site. The existing CricHD SBS football guide remains available. Listings refresh when opened. Some sports have no events between rounds. A schedule listing does not guarantee a playable feed. Some links only appear near kickoff or require a browser. Sports TV only offers native sources.
 

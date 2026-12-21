@@ -79,7 +79,7 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 ## Rotation, menu and Cast
 
 - Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
-- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture, global search and the URL draft separately.
+- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture, the top-level Channels list and the URL draft separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
 
 ### CricHD SBS match playback

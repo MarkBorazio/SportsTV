@@ -6,6 +6,7 @@
 | Browse button | Down | Return to Play or Pause |
 | Playback | Menu | Open Browse at its previous location |
 | Playback | Info | Open Sports for the current site |
+| Websites tab | Right, then OK | Browse channels across all websites |
 | Channel or fixture row | Left | Focus the active tab |
 | Tabs | Left or Right, then OK | Choose a tab available on the selected website |
 | Row | Right | Jump to Enter URL |
