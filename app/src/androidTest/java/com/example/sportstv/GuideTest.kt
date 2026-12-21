@@ -63,6 +63,23 @@ class GuideTest {
         assertNull(melbourne.date(null))
     }
 
+    @Test fun footyRelativePlayer() {
+        val event = "https://www.footystreams.pk/events/world-darts-championship"
+        val wrapper = "https://playeraio.top/bravo/world-darts-championship/142"
+        val embed = "https://streamer.st/embed/sky-sports-darts-33944_540p"
+        val pages = mutableMapOf(
+            event to """<a href="$wrapper">Watch</a>""",
+            wrapper to """<iframe src="/player.php?url=$embed#player=clappr#autoplay=true"></iframe>""",
+            embed to "<script>player()</script>"
+        )
+        fun discover() = FootyStreams.discover(event) { url, _ -> pages.getValue(url) }
+        assertThrows(FootyStreams.WebPlayerOnly::class.java) { discover() }
+        pages[embed] = """<source src="https://streamer.st/darts.m3u8">"""
+        assertEquals("https://streamer.st/darts.m3u8", discover().single().url)
+        pages[wrapper] = """<iframe src="/player.php?url=https://unrelated.invalid/embed/darts"></iframe>"""
+        assertTrue(discover().isEmpty())
+    }
+
     @Test fun nativeLinksOnly() {
         val sample = """<a href="https://playeraio.top/player.php?url=https%3A%2F%2Fstreamer.st%2Ftest.m3u8">Watch</a>
             <a href="https://streamer.st/test.m3u8">Repeat</a>

@@ -5,7 +5,7 @@
 | Bundled channels | Playsza player URL with channel ID | [Playsza.kt](../app/src/main/java/com/example/sportstv/Playsza.kt) reads the player and embed and extracts the literal HLS playlist without executing scripts. |
 | [Cricket](https://crichd.mobile/) | A Playsza link from a fixture or channel | [Guide.kt](../app/src/main/java/com/example/sportstv/Guide.kt) reads the homepage and selected page. Parse the source date and clock as UTC. Display dates and times in the device zone. |
 | [CricGo](https://cricgo.pro/) | Playsza.ru watch URL | The channel catalogue and event guide use the same resolver with separate provider origins. Parse ISO UTC countdowns. |
-| [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks for advertised media links and inspects up to four linked player pages. Script-only embeds are excluded. |
+| [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks for advertised media links and inspects up to four linked player pages. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
 | [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) converts timestamps to epoch milliseconds, reads named HLS options and reloads the fixture on retry. |
 | Enter URL | User-entered HTTPS address | Direct HLS, DASH or progressive media goes to Media3. File extensions aid format detection. The address is saved locally. |
 

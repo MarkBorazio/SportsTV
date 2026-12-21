@@ -97,3 +97,7 @@ adb shell am instrument -w -e class com.example.sportstv.PlaybackTest#matchFeed 
 This test fetches the match, resolves one feed and waits up to 60 seconds for at least
 120 video frames spanning 15 seconds of media time. A playlist 403 means the server refused the playlist request.
 It does not establish whether the website can play the same feed.
+
+### FootyStreams live event
+
+Run the same instrumentation command with `PlaybackTest#footyEvent`, `-e live yes` and `-e event` followed by the full FootyStreams event URL instead of the fixture and feed arguments. The test checks the first feed. A WebPlayerOnly result means the embed was found without a playable native link.

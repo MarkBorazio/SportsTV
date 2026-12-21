@@ -504,6 +504,8 @@ internal class SportsMenu(
                 if (items.isNotEmpty()) render(items)
                 else {
                     val message = when {
+                        result.exceptionOrNull() is FootyStreams.WebPlayerOnly ->
+                            "FootyStreams lists a web player for this event. Sports TV can’t play it yet."
                         result.isFailure -> "Couldn’t load the guide. Check your connection."
                         page == null -> "No fixtures available."
                         else -> "No native feeds available. Check again closer to the start or try another source."

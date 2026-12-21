@@ -22,6 +22,16 @@ import java.util.concurrent.TimeUnit
 class PlaybackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun footyEvent() {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("live") == "yes" && args.containsKey("event"))
+        val page = requireNotNull(args.getString("event"))
+        val feeds = Website.FOOTY.feeds(page)
+        assertTrue("No advertised feed", feeds.isNotEmpty())
+        val outcome = probe(Sources.resolve(feeds.first().url), 60L, sustained = true)
+        assertTrue(outcome, outcome == "frame")
+    }
+
     @Test fun matchFeed() {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("live") == "yes" && args.containsKey("fixture"))

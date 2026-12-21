@@ -4,6 +4,8 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 
 ## Known issues
 
+- **FootyStreams darts.** The World Darts Championship played in Brave. Its Streamer embed requires a browser session and supplied no direct media link to either emulator. Native playback remains unresolved.
+
 - **Football availability.** TNT Sports 2 UK and Sky Sport 2 NZ returned HTTP errors during initial testing. Fox Sports 2 USA and Movistar passed 15-second native playback checks on phone and TV after adding session resolution and PNG segment decoding. Recheck other servers individually. Keep alternate feed selection available when a server rejects playback.
 - **Feed identity.** Football uses a playlist filename as its feed key. Check how retries behave when the provider changes that filename. Avoid silently switching broadcasters.
 - **Provider changes.** The guide relies on HTML patterns. Extend the instrumented parser tests when a site changes its markup.
