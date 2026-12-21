@@ -6,6 +6,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuideTest {
+    @androidx.media3.common.util.UnstableApi
+    @Test fun sbsSegmentRoundTrip() {
+        val media = ByteArray(188 * 5) { if (it % 188 == 0) 71 else 0 }
+        val rgb = java.io.ByteArrayOutputStream()
+        rgb.write(ByteArray(12))
+        java.util.zip.GZIPOutputStream(rgb).use { it.write(media) }
+        val bytes = rgb.toByteArray().copyOf(192)
+        val pixels = IntArray(64) { i ->
+            fun component(n: Int) = bytes[i * 3 + n].toInt() and 255
+            android.graphics.Color.rgb(component(0), component(1), component(2))
+        }
+        val png = java.io.ByteArrayOutputStream()
+        val image = android.graphics.Bitmap.createBitmap(pixels, 8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png)
+        image.recycle()
+        assertArrayEquals(media, SbsDataSource.unpack(png.toByteArray().inputStream()).use { it.readBytes() })
+        assertArrayEquals(media, SbsDataSource.unpack(media.inputStream()).use { it.readBytes() })
+    }
+
+    @Test fun sbsRefreshReplacesExpiredParameters() {
+        val session = org.json.JSONObject().put("tk", "a+b").put("e", 42)
+        val url = Football.playbackUrl("https://example.org/game.m3u8?ct=old&e=1", session)
+        assertEquals("https://example.org/game.m3u8?ct=a%2Bb&e=42", url)
+    }
+
     @Test fun providersAgreeOnInstant() {
         val cricket = """<a href="https://crichd.mobile/game" itemprop="url"><h2>A &amp; B</h2></a>
             <span data-countdown='2026/12/21 08:00:55 +00'></span>Tomorrow&nbsp;<span class="dt">08:00</span>"""

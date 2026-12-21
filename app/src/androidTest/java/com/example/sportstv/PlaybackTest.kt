@@ -29,7 +29,7 @@ class PlaybackTest {
         require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
         val feed = requireNotNull(args.getString("feed")).also { require(it.isNotBlank()) }
         val channel = Website.SBS.feeds(page).single { it.name.contains(feed, ignoreCase = true) }
-        val outcome = probe(Sources.resolve(channel.url), 20L)
+        val outcome = probe(Sources.resolve(channel.url), 60L, sustained = true)
         assertTrue("${channel.name} | $outcome", outcome == "frame")
     }
 
@@ -57,7 +57,7 @@ class PlaybackTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
-    private fun probe(stream: Stream, timeout: Long): String {
+    private fun probe(stream: Stream, timeout: Long, sustained: Boolean = false): String {
         val context = instrumentation.targetContext
         val surface = PlaceholderSurface.newInstance(context, false)
         val done = CountDownLatch(1)
@@ -89,8 +89,20 @@ class PlaybackTest {
                 })
                 engine.volume = 0f
                 engine.setVideoSurface(surface)
+                if (sustained) {
+                    var firstUs = C.TIME_UNSET
+                    var frames = 0
+                    engine.setVideoFrameMetadataListener { timeUs, _, _, _ ->
+                        if (firstUs == C.TIME_UNSET) firstUs = timeUs
+                        if (++frames >= 120 && timeUs - firstUs >= 15_000_000L) {
+                            result = "frame"
+                            done.countDown()
+                        }
+                    }
+                }
                 engine.addListener(object : Player.Listener {
                     override fun onRenderedFirstFrame() {
+                        if (sustained) return
                         result = "frame"
                         done.countDown()
                     }

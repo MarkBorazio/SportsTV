@@ -5,6 +5,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.hls.HlsDataSourceFactory
+import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -27,7 +29,12 @@ object Playback {
 
     fun local(context: Context, stream: Stream): ExoPlayer {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-        val factory = if (stream.videoOnly) {
+        val factory = if (stream.sbsSegments) {
+            HlsMediaSource.Factory(HlsDataSourceFactory { type ->
+                if (type == C.DATA_TYPE_MEDIA) SbsDataSource(DefaultHttpDataSource.Factory().createDataSource())
+                else http.createDataSource()
+            })
+        } else if (stream.videoOnly) {
             // Some MPEG-TS feeds signal AAC in their PMT but never send audio packets.
             val flags = DefaultTsPayloadReaderFactory.FLAG_IGNORE_AAC_STREAM
             HlsMediaSource.Factory(http).setExtractorFactory(DefaultHlsExtractorFactory(flags, true))

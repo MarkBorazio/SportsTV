@@ -1,6 +1,7 @@
 package com.example.sportstv
 
 import android.net.Uri
+import org.json.JSONObject
 
 object Football {
     const val schedule = "https://crichd.sbs/schedule/football/"
@@ -35,6 +36,19 @@ object Football {
         val page = url.substringBefore('#')
         require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
         val playlist = feeds(page, Sources.readPage(page)).first { it.first.url == url }.second
-        return Stream(playlist, mapOf("Referer" to "https://ondemand.st/", "Origin" to "https://ondemand.st"))
+        val parent = "https://ondemand.st/"
+        val session = JSONObject(Sources.readPage("https://messi.damitv.st/papi/ch-token", parent))
+        return Stream(playbackUrl(playlist, session), mapOf("Referer" to parent, "Origin" to parent.dropLast(1)),
+            sbsSegments = true)
+    }
+
+    internal fun playbackUrl(playlist: String, session: JSONObject): String {
+        val token = session.getString("tk")
+        val expiry = session.getLong("e")
+        require(token.isNotBlank() && !session.isNull("tk") && expiry > 0)
+        return Uri.parse(playlist).buildUpon().clearQuery()
+            .appendQueryParameter("ct", token)
+            .appendQueryParameter("e", expiry.toString())
+            .build().toString()
     }
 }

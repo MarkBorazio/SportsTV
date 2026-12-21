@@ -94,6 +94,6 @@ adb shell am instrument -w -e class com.example.sportstv.PlaybackTest#matchFeed 
   com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-This test fetches the match, resolves one feed and waits up to 20 seconds for a
-decoded video frame. A playlist 403 means the server refused the playlist request.
+This test fetches the match, resolves one feed and waits up to 60 seconds for at least
+120 video frames spanning 15 seconds of media time. A playlist 403 means the server refused the playlist request.
 It does not establish whether the website can play the same feed.

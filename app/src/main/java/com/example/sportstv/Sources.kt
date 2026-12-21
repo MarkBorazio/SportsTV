@@ -9,7 +9,12 @@ fun validSource(url: String) = runCatching {
     uri.scheme.equals("https", true) && uri.host != null && uri.userInfo == null
 }.getOrDefault(false)
 
-data class Stream(val url: String, val headers: Map<String, String> = emptyMap(), val videoOnly: Boolean = false)
+data class Stream(
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+    val videoOnly: Boolean = false,
+    val sbsSegments: Boolean = false
+)
 
 object Sources {
     fun resolve(url: String): Stream {

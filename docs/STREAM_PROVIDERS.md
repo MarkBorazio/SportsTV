@@ -11,7 +11,7 @@
 
 ## Integration boundaries
 
-The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. Some sports servers have returned HTTP 403 even with a valid listing.
+The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. SbsDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.
 
 The URL validator checks HTTPS, host and absence of embedded user credentials. It cannot guarantee playable media. Scope provider-specific headers to that provider. Keep discovery restricted to intended listing and player URLs. Ignore advertisements and arbitrary page scripts.
 
