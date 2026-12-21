@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Fox501Shield"
+rootProject.name = "CricketTV"
 include(":app")

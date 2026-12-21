@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.fox501shield"
+    namespace = "com.example.crickettv"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.fox501shield"
+        applicationId = "com.example.crickettv"
         minSdk = 23
         targetSdk = 35
         versionCode = 1

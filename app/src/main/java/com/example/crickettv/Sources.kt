@@ -1,11 +1,17 @@
-package com.example.fox501shield
+package com.example.crickettv
 
 import org.json.JSONArray
 import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-const val FOX = "https://playsza.st/player.php?id=fox501"
+data class Channel(val name: String, val url: String)
+
+val channels = listOf(
+    Channel("Fox 501", "https://playsza.st/player.php?id=fox501"),
+)
+
+fun channelFor(url: String) = channels.firstOrNull { it.url == url }
 
 fun validSource(url: String) = runCatching {
     val uri = URI(url)

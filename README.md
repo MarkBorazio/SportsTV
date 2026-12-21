@@ -1,12 +1,16 @@
-# Fox 501 Shield
+# CricketTV
 
 Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this directory in Android Studio with SDK 35 and JDK 17 or Android Studio's bundled JDK. Run the app or build with `sh gradlew assembleDebug`. The APK is in `app/build/outputs/apk/debug/`.
 
 ## Watching
 
-Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Streams. Menu or Info opens the picker directly. Down returns focus from Streams to playback controls.
+Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Channels. Menu or Info opens the picker directly. Down returns focus from Channels to playback controls.
 
-Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
+Choose a channel from the list. For a custom source, select **Enter URL** at the bottom of the menu. Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
+
+## Adding channels
+
+Append a `Channel("Display name", "https://…")` entry to `channels` in [Sources.kt](app/src/main/java/com/example/crickettv/Sources.kt). The first entry is the default. Use stable public URLs only. Never commit private tokens or signed playback links. New player websites may need their own resolver.
 
 ## Source maintenance
 
@@ -18,4 +22,4 @@ Sources.kt passes direct links through and handles playsza.st/player.php links s
 2. Pause, rotate the phone and resume. Background the app and check that sound stops.
 3. On TV check Up, OK, Down, media keys and Back.
 4. Try direct HLS, DASH and MP4 links. Relaunch to check selection persistence.
-5. Try a broken link, then use Streams to restore Fox 501.
+5. Try a broken link, then use Channels to restore Fox 501.

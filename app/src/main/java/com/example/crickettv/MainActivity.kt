@@ -1,4 +1,4 @@
-package com.example.fox501shield
+package com.example.crickettv
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -28,7 +28,7 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var generation = 0
     private var player: ExoPlayer? = null
-    private var source = FOX
+    private var source = channels.first().url
     private var position = 0L
     private var autoplay = true
     private var failed = false
@@ -54,7 +54,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        source = state?.getString("url") ?: getPreferences(0).getString("url", FOX)!!
+        source = state?.getString("url") ?: getPreferences(0).getString("url", channels.first().url)!!
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -75,11 +75,11 @@ class MainActivity : Activity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val streams = action("Streams") { chooseSource() }
-        streams.setOnFocusChangeListener { _, focused ->
+        val channelButton = action("Channels") { showChannels() }
+        channelButton.setOnFocusChangeListener { _, focused ->
             video.controllerShowTimeoutMs = if (focused) 0 else 5000
         }
-        bar.addView(streams, dp(108), dp(48))
+        bar.addView(channelButton, dp(120), dp(48))
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -103,19 +103,34 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun chooseSource() {
+    private fun showChannels() {
+        val active = channels.indexOfFirst { it.url == source }
+        val menu = AlertDialog.Builder(this)
+            .setTitle("${getString(R.string.app_name)}  ·  Channels")
+            .setSingleChoiceItems(channels.map { it.name }.toTypedArray(), active) { dialog, index ->
+                dialog.dismiss()
+                val url = channels[index].url
+                if (url != source || failed) select(url)
+            }
+            .setNeutralButton("Enter URL") { _, _ -> showUrlEntry() }
+            .setNegativeButton("Close", null)
+            .show()
+        menu.listView.requestFocus()
+        menu.listView.setSelection(active.coerceAtLeast(0))
+    }
+
+    private fun showUrlEntry() {
         val input = EditText(this).apply {
             hint = "https://…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
-            if (source != FOX) setText(source)
+            if (channelFor(source) == null) setText(source)
             selectAll()
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Open stream")
+            .setTitle("Enter stream URL")
             .setMessage("Enter an HTTPS link to HLS, DASH or a media file.")
             .setView(FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), dp(8)); addView(input) })
-            .setNeutralButton("Fox 501") { _, _ -> select(FOX) }
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Play", null).show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -141,7 +156,7 @@ class MainActivity : Activity() {
         val request = generation
         val url = source
         failed = false
-        title.text = if (url == FOX) "Fox 501" else URI(url).host
+        title.text = channelFor(url)?.name ?: URI(url).host
         bar.visibility = View.VISIBLE
         status.text = "Connecting…"
         spinner.visibility = View.VISIBLE
@@ -236,7 +251,7 @@ class MainActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) chooseSource()
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showChannels()
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
