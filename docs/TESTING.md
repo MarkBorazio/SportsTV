@@ -81,3 +81,19 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 - Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
 - Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture, global search and the URL draft separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
+
+### CricHD SBS match playback
+
+Set `FIXTURE` to a current CricHD SBS football match URL ending in a slash.
+Set `ANDROID_SERIAL` to the target emulator. After installing both debug APKs,
+use a unique single-word substring of the server name in place of `Fox`.
+
+```sh
+adb shell am instrument -w -e class com.example.sportstv.PlaybackTest#matchFeed \
+  -e live yes -e fixture "$FIXTURE" -e feed Fox \
+  com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+This test fetches the match, resolves one feed and waits up to 20 seconds for a
+decoded video frame. A playlist 403 means the server refused the playlist request.
+It does not establish whether the website can play the same feed.

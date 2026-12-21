@@ -237,9 +237,11 @@ class MainActivity : AppCompatActivity() {
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
                 if (engine is ExoPlayer && response != null) Availability.record(source, false)
                 fail(when (error.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
-                        if (response?.responseCode == 404) "The broadcaster’s stream is offline (404)."
-                        else "This feed is unavailable right now."
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> when (response?.responseCode) {
+                        403 -> "The server denied playback (403). Try another feed."
+                        404 -> "The server couldn’t find this stream (404)."
+                        else -> "This feed is unavailable right now."
+                    }
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Check your internet connection."
                     else -> "Couldn’t play this stream."
                 })

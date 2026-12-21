@@ -22,6 +22,17 @@ import java.util.concurrent.TimeUnit
 class PlaybackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun matchFeed() {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("live") == "yes" && args.containsKey("fixture"))
+        val page = requireNotNull(args.getString("fixture"))
+        require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
+        val feed = requireNotNull(args.getString("feed")).also { require(it.isNotBlank()) }
+        val channel = Website.SBS.feeds(page).single { it.name.contains(feed, ignoreCase = true) }
+        val outcome = probe(Sources.resolve(channel.url), 20L)
+        assertTrue("${channel.name} | $outcome", outcome == "frame")
+    }
+
     @Test fun firstFrame() {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("live") == "yes")
