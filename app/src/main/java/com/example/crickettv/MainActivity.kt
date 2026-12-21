@@ -213,6 +213,8 @@ class MainActivity : Activity() {
         val factory = DefaultMediaSourceFactory(this).setDataSourceFactory(http)
         val engine = ExoPlayer.Builder(this).setMediaSourceFactory(factory).build()
         player = engine
+        video.useController = true
+        video.visibility = View.VISIBLE
         video.player = engine
         video.requestFocus()
         engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -239,7 +241,8 @@ class MainActivity : Activity() {
 
     private fun fail(message: String) {
         failed = true
-        video.hideController()
+        video.useController = false
+        video.visibility = View.INVISIBLE
         bar.visibility = View.VISIBLE
         status.text = message
         retry.visibility = View.VISIBLE
