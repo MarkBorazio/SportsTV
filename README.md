@@ -1,4 +1,4 @@
-# CricketTV
+# Sports TV
 
 Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this directory in Android Studio with SDK 35 and JDK 17 or Android Studio's bundled JDK. Run the app or build with `sh gradlew assembleDebug`. The APK is in `app/build/outputs/apk/debug/`.
 
@@ -10,13 +10,19 @@ Choose a channel from the list. For a custom source, select **Enter URL** at the
 
 ## CricHD match guide
 
-Choose **Channels → Match guide** to load the current match schedule (UTC) and channel pages from [CricHD](https://crichd.mobile/). Select a match or station to see the available feeds and languages. Select a feed to start native playback. Upcoming games may have no links yet. Retry checks the page again.
+Choose **Channels → Match guide → Cricket** to load the current match schedule (UTC) and channel pages from [CricHD](https://crichd.mobile/). Select a match or station to see the available feeds and languages. Select a feed to start native playback. Upcoming games may have no links yet. Retry checks the page again.
 
 The main picker includes 23 bundled feeds from 21 channel pages, including the alternate Willow feeds. It works independently of the guide. The guide fetches the homepage and then just the selected listing. It recognizes Playsza watch links and ignores unrelated scripts, pop-ups and chat. Changes to the site markup may require updates to Guide.kt. Availability depends on the broadcaster and your network.
 
+## Football
+
+Select **Channels → Match guide → Football** or press Info and choose Football. Sports TV reads the [football schedule](https://crichd.sbs/schedule/football/) when opened and displays league names and kickoff times in the device time zone. Select a fixture to load its current HLS options. The player refreshes the selected feed from the match page on retry.
+
+A listed server may reject playback or be offline before kickoff. Use **Match feeds** after a playback error to select another server. **Match page** opens the provider in an external browser if installed, including for embeds with no direct HLS link. The native player does not execute website scripts.
+
 ## Adding channels
 
-Append a `Channel("Display name", "https://…")` entry to `channels` in [Sources.kt](app/src/main/java/com/example/crickettv/Sources.kt). The first entry is the default. Use stable public URLs only. Never commit private tokens or signed playback links. New player websites may need their own resolver.
+Append a `Channel("Display name", "https://…")` entry to `channels` in [Sources.kt](app/src/main/java/com/example/sportstv/Sources.kt). The first entry is the default. Use stable public URLs only. Never commit private tokens or signed playback links. New player websites may need their own resolver.
 
 ## Source maintenance
 

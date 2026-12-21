@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.crickettv"
+    namespace = "com.example.sportstv"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.crickettv"
+        applicationId = "com.example.sportstv"
         minSdk = 23
         targetSdk = 35
         versionCode = 1

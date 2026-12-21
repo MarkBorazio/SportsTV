@@ -1,4 +1,4 @@
-package com.example.crickettv
+package com.example.sportstv
 
 import android.text.Html
 
@@ -12,7 +12,7 @@ object Guide {
         """<td>([^<]+)</td>\s*<td>([^<]+)</td>\s*<td>\s*<a href="https://playsza\.st/player\.php\?id=([\w-]+)"""")
 
     @Suppress("DEPRECATION")
-    private fun label(value: String) = Html.fromHtml(value).toString().trim()
+    fun label(value: String) = Html.fromHtml(value).toString().trim()
 
     fun listings(html: String): List<Channel> {
         val events = mutableListOf<Channel>()

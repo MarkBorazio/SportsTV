@@ -1,4 +1,4 @@
-package com.example.crickettv
+package com.example.sportstv
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var title: TextView
     private lateinit var status: TextView
     private lateinit var retry: Button
+    private lateinit var alternatives: Button
     private lateinit var spinner: ProgressBar
     private val worker = Executors.newSingleThreadExecutor()
     private val guideWorker = Executors.newFixedThreadPool(2)
@@ -97,6 +98,12 @@ class MainActivity : Activity() {
         panel.addView(status)
         retry = action("Retry") { start() }
         panel.addView(retry, dp(128), dp(48))
+        alternatives = action("Match feeds") {
+            loadGuide(true, Channel("Match feeds", source.substringBefore('#')))
+        }
+        panel.addView(alternatives, LinearLayout.LayoutParams(dp(160), dp(48)).apply {
+            topMargin = dp(12)
+        })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
             bar.visibility = if (player == null || failed) View.VISIBLE else it
@@ -120,15 +127,27 @@ class MainActivity : Activity() {
         menu.listView.setSelection(active.coerceAtLeast(0))
     }
 
-    private fun openGuide(page: Channel? = null) {
-        val heading = page?.name ?: "Matches & channels"
+    private fun openGuide() {
+        AlertDialog.Builder(this)
+            .setTitle("Match guide")
+            .setItems(arrayOf("Cricket", "Football")) { _, index -> loadGuide(index == 1) }
+            .setNegativeButton("Back") { _, _ -> showChannels() }.show()
+    }
+
+    private fun loadGuide(football: Boolean, page: Channel? = null) {
+        val heading = page?.name?.substringBefore('\n') ?: if (football) "Football · local time" else "Cricket · UTC"
         val loading = AlertDialog.Builder(this)
             .setTitle(heading).setMessage("Loading CricHD listings…")
             .setNegativeButton("Cancel", null).show()
         guideWorker.execute {
             val result = runCatching {
-                val html = Sources.readPage(page?.url ?: Guide.home)
-                if (page == null) Guide.listings(html) else Guide.streams(html)
+                val html = Sources.readPage(page?.url ?: if (football) Football.schedule else Guide.home)
+                when {
+                    football && page == null -> Football.listings(html)
+                    football -> Football.feeds(page!!.url, html).map { it.first }
+                    page == null -> Guide.listings(html)
+                    else -> Guide.streams(html)
+                }
             }
             runOnUiThread {
                 if (!loading.isShowing || isFinishing || isDestroyed) return@runOnUiThread
@@ -136,18 +155,28 @@ class MainActivity : Activity() {
                 val entries = result.getOrNull().orEmpty()
                 val dialog = AlertDialog.Builder(this).setTitle(heading)
                     .setNegativeButton("Back") { _, _ ->
-                        if (page == null) showChannels() else openGuide()
+                        if (page == null) openGuide() else loadGuide(football)
                     }
+                if (football && page != null) {
+                    dialog.setNeutralButton("Match page") { _, _ ->
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(page.url))
+                        try {
+                            startActivity(intent)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            Toast.makeText(this, "No browser installed", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
                 if (entries.isEmpty()) {
                     dialog.setMessage(when {
                         result.isFailure -> "Couldn’t reach CricHD."
                         page == null -> "No listings found."
                         else -> "No supported links yet. Check again closer to the start."
-                    }).setPositiveButton("Retry") { _, _ -> openGuide(page) }
+                    }).setPositiveButton("Retry") { _, _ -> loadGuide(football, page) }
                 } else {
                     dialog.setItems(entries.map { it.name }.toTypedArray()) { _, index ->
                         val entry = entries[index]
-                        if (page == null) openGuide(entry) else select(entry.url)
+                        if (page == null) loadGuide(football, entry) else select(entry.url, entry.name)
                     }
                 }
                 dialog.show()
@@ -160,7 +189,7 @@ class MainActivity : Activity() {
             hint = "https://…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
-            if (channelFor(source) == null) setText(source)
+            if (channelFor(source) == null && !source.startsWith(Football.matches)) setText(source)
             selectAll()
         }
         val dialog = AlertDialog.Builder(this)
@@ -178,9 +207,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun select(url: String) {
+    private fun select(url: String, name: String? = null) {
         source = url
-        getPreferences(0).edit().putString("url", url).apply()
+        getPreferences(0).edit().putString("url", url).putString("name", name).apply()
         position = 0
         autoplay = true
         start()
@@ -192,11 +221,12 @@ class MainActivity : Activity() {
         val request = generation
         val url = source
         failed = false
-        title.text = channelFor(url)?.name ?: URI(url).host
+        title.text = channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
         bar.visibility = View.VISIBLE
         status.text = "Connecting…"
         spinner.visibility = View.VISIBLE
         retry.visibility = View.GONE
+        alternatives.visibility = View.GONE
         worker.execute {
             val result = runCatching { Sources.resolve(url) }
             runOnUiThread {
@@ -246,6 +276,9 @@ class MainActivity : Activity() {
         bar.visibility = View.VISIBLE
         status.text = message
         retry.visibility = View.VISIBLE
+        if (source.startsWith(Football.matches) && '#' in source) {
+            alternatives.visibility = View.VISIBLE
+        }
         retry.requestFocus()
     }
 

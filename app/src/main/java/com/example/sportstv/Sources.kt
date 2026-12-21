@@ -1,4 +1,4 @@
-package com.example.crickettv
+package com.example.sportstv
 
 import org.json.JSONArray
 import java.net.URI
@@ -49,6 +49,7 @@ object Sources {
 
     fun resolve(url: String): Stream {
         require(validSource(url))
+        if (url.startsWith(Football.matches) && "#" in url) return Football.resolve(url)
         if (!url.startsWith("$site/player.php?")) return Stream(url)
         val channel = Regex("""\bfid\s*=\s*["']([\w-]+)["']""")
             .find(readPage(url))?.groupValues?.get(1) ?: error("Channel unavailable")
