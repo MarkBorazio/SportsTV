@@ -51,7 +51,13 @@ object Football {
     internal fun resolve(url: String, refresh: Boolean): Stream {
         val page = url.substringBefore('#')
         require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
-        val playlist = directPlaylist(url)?.takeUnless { refresh }
+        val direct = directPlaylist(url)
+        Resolution.record(when {
+            direct == null -> Resolution.Step.INITIAL_HTML
+            refresh -> Resolution.Step.HTML_FALLBACK
+            else -> Resolution.Step.DIRECT
+        })
+        val playlist = direct?.takeUnless { refresh }
             ?: feeds(page, Sources.readPage(page)).first { it.first.url == url }.second
         val parent = "https://ondemand.st/"
         val session = JSONObject(Sources.readPage("https://messi.damitv.st/papi/ch-token", parent))

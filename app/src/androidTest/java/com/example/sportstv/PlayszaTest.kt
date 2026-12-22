@@ -4,6 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayszaTest {
+    @Test fun distinguishColdRetryFromDirectFallback() {
+        val retry = listOf(Resolution.Step.HTML_RETRY, Resolution.Step.EMBED_HTML)
+        val cold = mutableListOf(Resolution.Step.INITIAL_HTML, Resolution.Step.EMBED_HTML)
+        Resolution.appendAttempt(cold, retry)
+        assertEquals(Resolution.Step.HTML_RETRY, cold[2])
+        for (route in listOf(Resolution.Step.DIRECT, Resolution.Step.CACHE)) {
+            val history = mutableListOf(route)
+            Resolution.appendAttempt(history, retry)
+            assertEquals(Resolution.Step.HTML_FALLBACK, history[1])
+        }
+    }
+
     @Test fun directPlaylistThenEmbedThenWatchFallback() {
         val watch = "https://playsza.st/player.php?id=test"
         var clock = 0L
@@ -17,15 +29,21 @@ class PlayszaTest {
                 else -> "missing"
             }
         }, { clock }, { clock })
-        val first = routes.playlist(watch, false)
+        fun traced(reuse: Boolean, vararg expected: String): String {
+            val steps = mutableListOf<Resolution.Step>()
+            val result = Resolution.trace(steps) { routes.playlist(watch, reuse) }
+            assertEquals(expected.toList(), steps.map { it.name })
+            return result
+        }
+        val first = traced(false, "INITIAL_HTML", "EMBED_HTML")
         assertEquals(2, calls.size)
-        assertEquals(first, routes.playlist(watch, true))
+        assertEquals(first, traced(true, "CACHE"))
         assertEquals(2, calls.size)
         clock = 45_000L
-        routes.playlist(watch, true)
+        traced(true, "DIRECT", "EMBED_HTML")
         assertEquals(3, calls.size)
         id = "two"
-        assertEquals("https://example.org/two.m3u8?expires=100", routes.playlist(watch, false))
+        assertEquals("https://example.org/two.m3u8?expires=100", traced(false, "DIRECT", "EMBED_HTML", "HTML_FALLBACK", "EMBED_HTML"))
         assertEquals(watch, calls[4])
         routes.invalidate(null)
         routes.playlist(watch, true)

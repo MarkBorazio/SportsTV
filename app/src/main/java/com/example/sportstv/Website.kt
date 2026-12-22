@@ -4,11 +4,11 @@ package com.example.sportstv
 enum class Website(
     val title: String,
     val home: String,
-    val player: String?,
-    val sports: List<String>,
-    val resolve: (String) -> Stream,
-    private val listings: (String) -> List<Fixture>,
-    private val options: (String) -> List<Channel>
+    val player: String? = null,
+    val sports: List<String> = emptyList(),
+    val resolve: (String) -> Stream = { Stream(it) },
+    private val listings: (String) -> List<Fixture> = { emptyList() },
+    private val options: (String) -> List<Channel> = { emptyList() }
 ) {
     CRICHD("CricHD", Guide.home, "https://playsza.st/player.php?", listOf("Cricket"), Playsza::resolve,
         { Guide.cricket(Sources.readPage(Guide.home)) },
@@ -21,10 +21,19 @@ enum class Website(
         { url -> Football.feeds(url, Sources.readPage(url)).map { it.first } }),
     FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { Stream(it) },
         { Guide.footy(Sources.readPage(Guide.footyHome + Guide.routes.getValue(it)), it) },
-        FootyStreams::feeds);
+        FootyStreams::feeds),
+    REDBULL("Red Bull TV", "https://www.redbull.com/int-en/"),
+    FUELTV("FUEL TV", "https://plus.fuel.tv/watch-live"),
+    BEINXTRA("beIN SPORTS XTRA", "https://www.beinsportsxtra.com/es"),
+    LACROSSE("Lacrosse TV", "https://www.klowdtv.com/"),
+    WPT("World Poker Tour", "https://www.worldpokertour.com/"),
+    SPORT1("SPORT1", "https://www.sport1.de/");
+
+    val directCatalog get() = sports.isEmpty() && player == null
 
     val channels get() = Catalog.byWebsite[this].orEmpty()
-    private fun owns(url: String) = url.startsWith(home) || player?.let(url::startsWith) == true
+    private fun owns(url: String) = if (directCatalog) channels.any { it.url == url }
+        else url.startsWith(home) || player?.let(url::startsWith) == true
 
     fun fixtures(sport: String): List<Fixture> {
         require(sport in sports)

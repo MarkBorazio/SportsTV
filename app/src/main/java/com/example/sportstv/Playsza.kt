@@ -43,18 +43,22 @@ internal class PlayszaRoutes(
         if (saved != null && time - saved.learned < 900_000L) {
             // A successful availability check can supply the exact playlist for playback.
             if (reuse && time - saved.fetched < 120_000L && saved.expiry > now() / 1000 + 60)
-                return saved.playlist
+                return saved.playlist.also { Resolution.record(Resolution.Step.CACHE) }
             try {
+                Resolution.record(Resolution.Step.DIRECT)
                 return fetch(url, saved.channel, saved.learned, generation)
             } catch (_: IOException) {
+                Resolution.record(Resolution.Step.HTML_FALLBACK)
                 // Re-read the original Watch page if an embed has moved or changed format.
             }
         }
+        Resolution.discovery()
         val channel = fid.find(read(url, null))?.groupValues?.get(1) ?: throw IOException("Channel unavailable")
         return fetch(url, channel, elapsed(), generation)
     }
 
     private fun fetch(url: String, channel: String, learned: Long, generation: Long): String {
+        Resolution.record(Resolution.Step.EMBED_HTML)
         val page = read("https://${URI(url).host}/uembed.php?v=$channel", url)
         // Read literal data only. Never evaluate site scripts.
         val data = literal.find(page)?.groupValues?.get(1) ?: throw IOException("Playlist unavailable")

@@ -37,3 +37,5 @@ For SBS use the matchFeed test. Check session resolution, manifest status, segme
 Use process-scoped logcat only as needed. Redact full URLs, tokens and cookies. Compare a different broadcaster when available. A server rejection alone does not establish a parser bug. Keep retries bounded and preserve the provider’s access requirements.
 
 If a fix is warranted, verify the original failure, manual recovery and a working control source. Report the last successful stage, confirmed cause or uncertainty, and any remaining provider dependency. Update [known issues](../../../docs/ROADMAP.md) when evidence changes.
+
+Join each device’s route report to its playback results by image. Separate initial HTML, HTML retries and direct-request fallbacks. Check timeouts again with the recheck scope. Treat a linear broadcaster outside its scheduled session as channel playback only.

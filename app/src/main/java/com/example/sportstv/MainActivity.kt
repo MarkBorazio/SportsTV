@@ -254,7 +254,10 @@ class MainActivity : AppCompatActivity() {
         start()
     }
 
+    internal val resolutionSteps = mutableListOf<Resolution.Step>()
+
     private fun start(refresh: Boolean = false) {
+        if (!refresh) resolutionSteps.clear()
         refreshed = refresh
         release()
         val request = generation
@@ -269,9 +272,11 @@ class MainActivity : AppCompatActivity() {
         retry.visibility = View.GONE
         alternatives.visibility = View.GONE
         worker.execute {
-            val result = runCatching { Sources.resolve(url, refresh) }
+            val steps = mutableListOf<Resolution.Step>()
+            val result = runCatching { Resolution.trace(steps) { Sources.resolve(url, refresh) } }
             runOnUiThread {
                 if (generation != request) return@runOnUiThread
+                Resolution.appendAttempt(resolutionSteps, steps)
                 spinner.visibility = View.GONE
                 result.fold(::play) { fail("Couldn’t load the stream link. Check the network or choose another stream.") }
             }

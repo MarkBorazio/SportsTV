@@ -8,6 +8,14 @@
 | [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
 | [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) requests the schedule table fragment with a full schedule fallback. Known playlist filenames can be resolved directly with fresh session data. Retry reads the original fixture. |
 
+## Channel-only websites
+
+Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1 use stable HTTPS HLS entries found through the [IPTV-org sports index](https://iptv-org.github.io/iptv/categories/sports.m3u). These are individual public broadcasts, not complete copies of the websites. Availability and regional programming can change. The app does not fetch the index at runtime.
+
+Register a channel-only Website with a title and home URL. Add a JSON array of name and url fields under app/src/main/assets/channels using the lowercase enum name. Only catalogue URLs belong to the website. CDN prefixes may be shared between broadcasters. Never add session queries or credentials.
+
+For the World Darts Championship event, preserve published native links first and append the labelled SPORT1 option. This is [scheduled German coverage](https://www.sport1.de/news/darts-sport/pdc-darts-wm/2026/12/darts-wm-live-hier-gehts-zum-gratis-livestream-auf-sport1). Review broadcast rights each season. Do not redirect other darts events.
+
 ## Integration boundaries
 
 The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. PngSegmentDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.

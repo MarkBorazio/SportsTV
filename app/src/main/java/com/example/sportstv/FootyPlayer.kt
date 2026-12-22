@@ -28,21 +28,26 @@ internal object FootyPlayer {
             val origin = "https://clapperlatest.universaltokenforall.st"
             val headers = mapOf("Origin" to origin, "Referer" to "$origin/")
             if (!refresh) directViv.matchEntire(url)?.let {
+                Resolution.record(Resolution.Step.DIRECT)
                 return Stream("https://hlslatest.universaltokenforall.st/live/${it.groupValues[1]}/index.m3u8",
                     headers, pngSegments = true)
             }
+            Resolution.record(if (directViv.matches(url)) Resolution.Step.HTML_FALLBACK else Resolution.Step.INITIAL_HTML)
             val player = child(url, Regex("""https://clapperlatest\.universaltokenforall\.st/frame/[\w-]+(?:\?source=\d+)?"""))
             val config = options.find(read(player, url))?.groupValues?.get(1) ?: throw IOException("Missing player settings")
             val playlist = JSONObject(config).getString("source")
             require(validSource(playlist) && URI(playlist).host == "hlslatest.universaltokenforall.st")
             return Stream(playlist, headers, pngSegments = true)
         }
+        Resolution.discovery()
         val center = child(url, Regex("""https://embedcenter\.st/embed/ch\d+\.php"""))
         val player = child(center, Regex("""https://embedcenter\.st/embed/hls_co\.php\?stream=[\w-]+"""), url)
         // Reuse the player's public renewal route. Keep the embedded bootstrap as fallback.
         val grant = if (refresh) null else runCatching {
+            Resolution.record(Resolution.Step.DIRECT)
             JSONObject(read("$player&grant=1", player)).getString("url").takeIf(grantUrl::matches)
         }.getOrNull()
+        if (grant == null) Resolution.record(Resolution.Step.HTML_FALLBACK)
         val endpoint = grant ?: cdn.find(read(player, center))?.groupValues?.get(1)
             ?: throw IOException("Missing live playlist")
         return Stream(endpoint, mapOf("Origin" to "https://embedcenter.st", "Referer" to "https://embedcenter.st/"),

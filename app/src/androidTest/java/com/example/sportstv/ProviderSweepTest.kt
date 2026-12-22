@@ -2,6 +2,7 @@ package com.example.sportstv
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -20,14 +21,24 @@ class ProviderSweepTest {
     @Test fun audit() {
         assumeTrue(args.getString("audit") == "yes")
         val scope = args.getString("scope") ?: "all"
+        require(scope in setOf("all", "channels", "events", "direct", "recheck") ||
+            Website.entries.any { it.name == scope })
+        val retry = if (scope == "recheck") {
+            val rows = File(folder, "all.tsv").readLines().drop(1).map { it.split('\t') }
+            val keys = rows.filter { it[1] == "timeout" }.map { it[2] }.toSet()
+            rows.filter { it[2] in keys }.map { it.first() }.toSet()
+        } else emptySet()
         val prefs = inst.targetContext.getSharedPreferences("MainActivity", 0)
         val original = prefs.all.filterValues { it is String }
         val pool = Executors.newFixedThreadPool(3)
         val report = File(folder, "$scope.tsv")
+        val routes = File(folder, "$scope-routes.tsv")
+        routes.writeText("image\tsteps\n")
         report.writeText("source\tstatus\timage\n")
         try {
             ActivityScenario.launch(MainActivity::class.java).use { activity ->
                 fun check(item: Channel, label: String, parent: Channel? = null) {
+                    if (scope == "recheck" && label !in retry) return
                     if (args.getString("sourceFilter")?.let { !label.contains(it, true) } == true) return
                     seen[item.url]?.let { key ->
                         report.appendText("$label\tsame stream\t$key.jpg\n")
@@ -36,32 +47,60 @@ class ProviderSweepTest {
                     val key = "$scope-${seen.size + 1}"
                     seen[item.url] = key
                     activity.onActivity { it.select(item.url, item.name, parent) }
-                    val end = SystemClock.elapsedRealtime() + 35000
+                    val end = SystemClock.elapsedRealtime() + if (scope == "recheck") 65000 else 35000
+                    fun capture(suffix: String) {
+                        val shot = inst.uiAutomation.takeScreenshot() ?: return
+                        try {
+                            File(folder, "$key$suffix.jpg").outputStream().use {
+                                shot.compress(Bitmap.CompressFormat.JPEG, 82, it)
+                            }
+                        } finally {
+                            shot.recycle()
+                        }
+                    }
+                    // CurrentPosition is relative to a sliding HLS window. Count actual output.
+                    var decoder: androidx.media3.exoplayer.DecoderCounters? = null
+                    var firstFrames = 0
+                    var lastFrames = 0
                     var start = -1L
                     var result = "timeout"
                     while (SystemClock.elapsedRealtime() < end) {
                         Thread.sleep(400)
+                        val waiting = start < 0
                         activity.onActivity {
                             val player = it.video.player
                             if (it.failed) result = "failed"
                             if (player != null && player.isPlaying && player.videoSize.width > 0) {
-                                if (start < 0) start = player.currentPosition
-                                if (player.currentPosition - start >= 2200) result = "advanced"
+                                val counters = (player as? ExoPlayer)?.videoDecoderCounters ?: return@onActivity
+                                counters.ensureUpdated()
+                                val frames = counters.renderedOutputBufferCount
+                                if (frames <= 0) return@onActivity
+                                val now = SystemClock.elapsedRealtime()
+                                if (decoder !== counters) {
+                                    decoder = counters
+                                    start = now
+                                    firstFrames = frames
+                                }
+                                if (now - start >= 2200 && frames > lastFrames && frames - firstFrames >= 12)
+                                    result = "advanced"
+                                lastFrames = frames
                             }
                         }
+                        if (waiting && start >= 0) capture("-first")
                         if (result != "timeout") break
                     }
                     Thread.sleep(250)
-                    val shot = inst.uiAutomation.takeScreenshot()
-                    if (shot != null) {
-                        File(folder, "$key.jpg").outputStream().use { shot.compress(Bitmap.CompressFormat.JPEG, 82, it) }
-                        shot.recycle()
-                    }
+                    var steps = ""
+                    activity.onActivity { steps = it.resolutionSteps.joinToString(">") }
+                    routes.appendText("$key.jpg\t$steps\n")
+                    android.util.Log.i("SportsTVAudit", "$key $result renderedDelta=${lastFrames - firstFrames}")
+                    capture("")
                     report.appendText("$label\t$result\t$key.jpg\n")
                 }
                 if (scope != "channels") for (site in Website.entries.reversed()) {
-                    if (scope != "all" && scope != "events" && scope != site.name) continue
+                    if (scope !in listOf("all", "events", "recheck", site.name)) continue
                     for (sport in site.sports) {
+                        if (scope == "recheck" && retry.none { it.startsWith("${site.name} $sport ") }) continue
                         val fixtures = try { site.fixtures(sport) } catch (_: Exception) {
                             report.appendText("${site.name} $sport\tguide error\t-\n")
                             continue
@@ -86,7 +125,10 @@ class ProviderSweepTest {
                         }
                     }
                 }
-                if (scope == "all" || scope == "channels") channels.forEach { check(it, it.name) }
+                if (scope == "direct") Website.entries.filter { it.directCatalog }.forEach { site ->
+                    site.channels.forEach { check(it, it.name) }
+                }
+                if (scope == "all" || scope == "channels" || scope == "recheck") channels.forEach { check(it, it.name) }
             }
         } finally {
             pool.shutdownNow()

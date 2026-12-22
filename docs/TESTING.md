@@ -125,4 +125,39 @@ mkdir -p app/build/reports
 adb exec-out run-as com.example.sportstv tar -cf - files/audit > "app/build/reports/${ANDROID_SERIAL}-audit.tar"
 ```
 
-Use `-e scope channels`, `-e scope events` or a Website enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and an advancing player clock for at least 2.2 seconds. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.
+Use `-e scope channels`, `-e scope events` or a Website enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and at least 12 more rendered frames over at least 2.2 seconds, including new output at the last sample. This avoids false timeouts when the HLS window slides. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.
+
+Use `-e scope direct` for the channel-only providers. After a full sweep use `-e scope recheck` to retry timeouts with a 65-second deadline. This reads the previous all.tsv on the same installation. Use the source label to match across runs because capture numbers are local to a run. Recheck only sees feeds still listed.
+
+Join each scope’s results to its `-routes.tsv` by image filename. Count each unique image once. Each step describes a resolver operation and can occur even when playback fails. Background availability, guide and fixture listing requests are excluded. The first decoded video and final result use separate captures when playback starts.
+
+| Step | Meaning |
+| --- | --- |
+| DIRECT | Direct media, API or learned player request |
+| CACHE | Reused a previously resolved playlist |
+| INITIAL_HTML | First player discovery from markup |
+| EMBED_HTML | Parsed a Playsza embed, including after a learned player request |
+| HTML_FALLBACK | Returned to markup after a direct or cached route |
+| HTML_RETRY | Repeated initial Playsza discovery after playback failed |
+
+Report how many distinct feeds attempted each route and how many advanced. Count a successful fallback only for an advancing result that used HTML_FALLBACK. Do not call a repeated cold lookup a direct-request fallback.
+
+For counts from one scope, run this inside the extracted files/audit directory. The second column counts distinct attempts that used a step and the third counts those that reached advancing playback. A feed can contribute to more than one step.
+
+```sh
+scope=all
+awk -F '\t' '
+  NR == FNR { if (FNR > 1 && $2 != "same stream") status[$3]=$2; next }
+  FNR > 1 && ($1 in status) {
+    n=split($2, steps, ">")
+    for (i=1; i<=n; i++) {
+      step=steps[i]
+      if (!seen[$1,step]++) {
+        total[step]++
+        if (status[$1]=="advanced") passed[step]++
+      }
+    }
+  }
+  END { for (step in total) print step, total[step], passed[step]+0 }
+' "$scope.tsv" "$scope-routes.tsv"
+```

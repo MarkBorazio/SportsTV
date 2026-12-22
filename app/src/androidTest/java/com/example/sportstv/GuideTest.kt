@@ -143,8 +143,12 @@ class GuideTest {
         )
         fun discover() = FootyStreams.discover(event) { url, _ -> pages.getValue(url) }
         assertThrows(FootyStreams.WebPlayerOnly::class.java) { discover() }
+        fun options() = FootyStreams.feeds(event) { url, _ -> pages.getValue(url) }
+        assertEquals(Website.SPORT1.channels.single().url, options().single().url)
         pages[embed] = """<source src="https://streamer.st/darts.m3u8">"""
         assertEquals("https://streamer.st/darts.m3u8", discover().single().url)
+        assertEquals(2, options().size)
+        assertEquals("https://streamer.st/darts.m3u8", options().first().url)
         pages[wrapper] = """<iframe src="/player.php?url=https://unrelated.invalid/embed/darts"></iframe>"""
         assertTrue(discover().isEmpty())
     }
@@ -165,7 +169,7 @@ class GuideTest {
         channels.forEach { channel ->
             val site = requireNotNull(Website.forUrl(channel.url))
             assertTrue(channel in site.channels)
-            assertTrue(site.sports.isNotEmpty())
+            assertTrue(site.sports.isNotEmpty() || site.directCatalog && Sources.resolve(channel.url).url == channel.url)
         }
         assertEquals(Website.CRICGO, Website.forUrl("https://cricgo.pro/events/game"))
         assertEquals(Website.SBS, Website.forUrl("https://crichd.sbs/live/game/#key"))
