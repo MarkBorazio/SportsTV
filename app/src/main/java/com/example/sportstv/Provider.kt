@@ -27,7 +27,17 @@ enum class Provider(
     BEINXTRA("beIN SPORTS XTRA", "https://www.beinsportsxtra.com/es"),
     LACROSSE("Lacrosse TV", "https://www.klowdtv.com/"),
     WPT("World Poker Tour", "https://www.worldpokertour.com/"),
-    SPORT1("SPORT1", "https://www.sport1.de/");
+    SPORT1("SPORT1", "https://www.sport1.de/"),
+    AFL("AFL", Afl.home, sports = listOf(Afl.sport),
+        playback = { url, _ -> Afl.resolve(url) },
+        listings = { Afl.current() },
+        options = { url, _ -> Afl.feeds(url) }),
+    FLOSPORTS("FloSports", "https://www.flosports.tv/"),
+    TENNIS("Tennis Channel", "https://www.tennischannel.com/live"),
+    RALLY("Rally.TV", "https://www.rally.tv/"),
+    HORSETV("Horse TV", "https://www.horse.tv/"),
+    MONSTERJAM("Monster Jam", "https://www.monsterjam.com/"),
+    GOLF("30A Golf Kingdom", "https://30a-tv.com/");
 
     val directCatalog get() = sports.isEmpty() && player == null
 

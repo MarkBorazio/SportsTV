@@ -106,7 +106,8 @@ class MainActivity : AppCompatActivity() {
         val prefs = getPreferences(0)
         // Discard legacy addresses entered manually, retaining provider selections.
         val saved = prefs.getString("url", null)
-        if (saved != null && Provider.forUrl(saved) == null) {
+        val provider = saved?.let(Provider::forUrl)
+        if (saved != null && (provider == null || (provider == Provider.AFL && Afl.feeds(saved).isEmpty()))) {
             prefs.edit().remove("url").remove("name").remove("fixture").remove("fixtureTitle").apply()
         }
         source = state?.getString("url") ?: prefs.getString("url", null) ?: channels.first().url

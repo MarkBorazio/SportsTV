@@ -11,7 +11,13 @@ On a channel or fixture, press Left to reach the tabs or the Back control. Back 
 
 ## Browse
 
-Open **Browse** and choose a provider. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events. Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1 open straight to channels. Select a provider to see its channels or sports.
+Open **Browse** and choose a provider. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events.
+
+**AFL → Australian Rules** shows scheduled web broadcasts from the AFL, including state league matches when available. Feeds open during the broadcast window. Coverage depends on what the AFL publishes and does not include every premiership game.
+
+**FloSports** has FloHockey and FloRacing. Tennis Channel NL, Rally.TV, Horse TV, Monster Jam and 30A Golf Kingdom are also available as live TV. These channels can air recorded programmes between events. Sports TV excludes on-demand and replay libraries.
+
+Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1 open straight to channels. Select a provider to see its channels or sports.
 
 World Darts Championship offers SPORT1’s German linear channel under FootyStreams → Darts. Check the [broadcast schedule](https://www.sport1.de/tv-programm) before watching. Other programmes air between sessions. Refresh the match feed list to look for additional native feeds on the original event page.
 

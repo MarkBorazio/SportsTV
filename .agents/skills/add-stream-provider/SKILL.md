@@ -7,6 +7,8 @@ description: Add or audit Sports TV providers, discovery hierarchies and ExoPlay
 
 Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). For existing failures also follow the [browser troubleshooting workflow](../debug-stream/SKILL.md).
 
+Only add live event streams and linear TV. Channels may air recorded programmes between events. Exclude on-demand videos and replay libraries. For linear HLS, confirm that the media sequence advances across refreshes and the playlist has no end marker. For scheduled broadcasts, verify the event window and test an active match separately from an empty guide.
+
 ## Trace the working website
 
 1. Start monitoring network requests in a visible Brave session before opening the homepage. Map the site's actual structure, which may include sports, competitions, guides, events, channels, languages or alternate servers in different orders. Record stable identifiers, pagination, refresh requests, time zones, empty states and when links appear.

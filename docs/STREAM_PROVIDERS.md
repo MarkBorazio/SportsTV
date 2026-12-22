@@ -8,9 +8,15 @@
 | [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
 | [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) requests the schedule table fragment with a full schedule fallback. Known playlist filenames can be resolved directly with fresh session data. Retry reads the original fixture. |
 
+## Australian rules
+
+[Afl.kt](../app/src/main/java/com/example/sportstv/Afl.kt) pages through the official AFL broadcasting events JSON from the previous day to include matches already in progress. Only match video entries with a web Brightcove ID and valid broadcast times appear. The fixture stores the ID and UTC window. Expired selections are discarded at startup.
+
+During that window, fetch the public player configuration and request playback metadata from Brightcove. Keep the policy in memory and disable redirects for that request. Only accept unencrypted live AFL HLS sources with zero duration on the expected CDN. No HTML fallback or replay search. Check the [official site](https://www.afl.com.au/) for a current free broadcast before testing through Browse. An empty off-season schedule is legitimate.
+
 ## Channel-only providers
 
-Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1 use stable HTTPS HLS entries found through the [IPTV-org sports index](https://iptv-org.github.io/iptv/categories/sports.m3u). These are individual public broadcasts, not complete copies of the websites. Availability and regional programming can change. The app does not fetch the index at runtime.
+Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour, SPORT1, FloSports, Tennis Channel NL, Rally.TV, Horse TV, Monster Jam and 30A Golf Kingdom use stable HTTPS HLS entries found through the [IPTV-org sports index](https://iptv-org.github.io/iptv/categories/sports.m3u). These are individual public broadcasts, not complete copies of the websites. Availability and regional programming can change. The app does not fetch the index at runtime.
 
 Register a channel-only Provider with a title and home URL. Add a JSON array of name and url fields under app/src/main/assets/channels using the lowercase enum name. Only catalogue URLs belong to the website. CDN prefixes may be shared between broadcasters. Never add session queries or credentials.
 

@@ -51,7 +51,7 @@ object Guide {
         }.parse(text)?.time
     }.getOrNull()
 
-    private fun instant(raw: String?): Long? = raw?.let { iso.matchEntire(it) }
+    internal fun instant(raw: String?): Long? = raw?.let { iso.matchEntire(it) }
         ?.groupValues?.get(1)?.let { parseUtc(it, "yyyy-MM-dd'T'HH:mm:ss") }
 
     private val cricketEvent = Regex("""href="(https://crichd\.mobile/[\w-]+)"[^>]*itemprop="url"[^>]*>\s*<h2[^>]*>([^<]+)""")

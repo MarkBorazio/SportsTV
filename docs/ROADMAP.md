@@ -4,6 +4,8 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 
 ## Known issues
 
+- **AFL.** The schedule returned zero fixtures on both emulators. Test a match through Browse during a free web broadcast. Inactive Brightcove metadata alone does not establish match playback.
+
 - **Astro Cricket.** Both providers currently advertise AAC without delivering audio packets. The video-only profile avoids a startup stall. Retest with audio if the broadcaster restores it.
 
 - **FootyStreams darts.** The original Streamer player uses a browser session. The event opens scheduled SPORT1 coverage in German. Refresh the feed list to check for newly published native links. Both emulators showed tournament footage via SPORT1. Whether the session was live or a replay was unverified. Verify the broadcast schedule each season.

@@ -34,12 +34,18 @@ object Sources {
         return provider?.resolve(url, refresh) ?: Stream(url)
     }
 
-    internal fun readPage(url: String, parent: String? = null): String {
+    internal fun readPage(url: String, parent: String? = null): String = read(url, parent, null)
+
+    internal fun read(url: String, parent: String?, accept: String?): String {
         val connection = URL(url).openConnection() as HttpsURLConnection
         try {
             connection.connectTimeout = 8000
             connection.readTimeout = 10000
             connection.useCaches = false
+            if (accept != null) {
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("Accept", accept)
+            }
             parent?.let { connection.setRequestProperty("Referer", it) }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
