@@ -100,4 +100,17 @@ It does not establish whether the website can play the same feed.
 
 ### FootyStreams live event
 
-Run the same instrumentation command with `PlaybackTest#footyEvent`, `-e live yes` and `-e event` followed by the full FootyStreams event URL instead of the fixture and feed arguments. Add `-e sport Darts` to verify the event appears in the Darts guide before checking the first feed. A WebPlayerOnly result means the embed was found without a playable native link.
+Run the same instrumentation command with `PlaybackTest#footyEvent`, `-e live yes` and `-e event` followed by the full FootyStreams event URL instead of the fixture and feed arguments. Add `-e sport Darts` to verify the event appears in the Darts guide before checking the first feed. Select a feed with `-e feedNumber 2` (one-based, defaults to 1). A WebPlayerOnly result means the embed was found without a playable native link.
+
+### Screenshot evidence
+
+For every run, record the emulator identity and save the actual app screen on each device. With ANDROID_SERIAL set, run these commands for each relevant state using a different STATE label. Include the fixture, selected feed and advancing playback or error in the evidence.
+
+```sh
+mkdir -p app/build/reports/screens
+adb emu avd name
+adb shell getprop ro.build.version.release
+adb exec-out screencap -p > "app/build/reports/screens/${ANDROID_SERIAL}-${STATE}.png"
+```
+
+Review the images and link them in the results. Keep recordings, temporary addresses and test images out of source control.

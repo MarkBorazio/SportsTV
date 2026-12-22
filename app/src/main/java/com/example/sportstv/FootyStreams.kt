@@ -8,7 +8,8 @@ object FootyStreams {
     private val wrapper = Regex("""https://playeraio\.top/[\w/-]+""")
     private val broadcaster = Regex("""https://(?:playsza\.st/player|playsza\.ru/watch)\.php\?id=[\w-]+""")
 
-    private val embed = Regex("""https://streamer\.st/embed/[\w-]+/?""")
+    private val embed = Regex("""https://streamer\.st/embed/(?:[\w-]+/)*[\w-]+/?""")
+    class NoLinksPublished : Exception()
     class WebPlayerOnly : Exception()
 
     fun feeds(page: String): List<Channel> = discover(page, Sources::readPage)
@@ -19,8 +20,18 @@ object FootyStreams {
         val links = nativeLinks(html).toMutableList()
         val embeds = linkedMapOf<String, String>()
         // Only inspect the linked player pages. Never run scripts or follow ads.
-        addresses(html).filter { wrapper.matches(it) }.distinct().take(4).forEach { url ->
-            val player = runCatching { read(url, page) }.getOrNull() ?: return@forEach
+        val players = addresses(html).filter { wrapper.matches(it) }.distinct().toList()
+        if (players.isEmpty() && links.isEmpty() && !html.contains("playeraio.top") &&
+            html.contains("data-countdown")) throw NoLinksPublished()
+        var failed = false
+        players.forEach { url ->
+            val player = try {
+                read(url, page)
+            } catch (_: java.io.IOException) {
+                failed = true
+                return@forEach
+            }
+            links += targets(player).filter(FootyPlayer::supports)
             links += nativeLinks(player)
             targets(player).filter { embed.matches(it) }.forEach { embeds[it] = url }
         }
@@ -32,8 +43,9 @@ object FootyStreams {
                 links += nativeLinks(html)
             }
             if (!loaded) throw java.io.IOException("Could not load the embedded player")
-            if (links.isEmpty()) throw WebPlayerOnly()
+            if (links.isEmpty() && !failed) throw WebPlayerOnly()
         }
+        if (links.isEmpty() && failed) throw java.io.IOException("Player lookup failed")
         return links.distinct().mapIndexed { index, url ->
             channelFor(url) ?: Channel("Feed ${index + 1}", url)
         }

@@ -32,6 +32,7 @@ object Playback {
         val factory = if (stream.pngSegments) {
             HlsMediaSource.Factory(HlsDataSourceFactory { type ->
                 if (type == C.DATA_TYPE_MEDIA) PngSegmentDataSource(DefaultHttpDataSource.Factory().createDataSource())
+                else if (type == C.DATA_TYPE_MANIFEST && stream.segmentList) SegmentListDataSource(http.createDataSource())
                 else http.createDataSource()
             })
         } else if (stream.videoOnly) {

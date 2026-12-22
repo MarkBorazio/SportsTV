@@ -191,7 +191,8 @@ class MainActivity : AppCompatActivity() {
         val request = generation
         val url = source
         failed = false
-        val name = channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
+        val name = channelFor(url)?.name ?: fixture?.name?.takeIf { FootyPlayer.supports(url) }
+            ?: getPreferences(0).getString("name", null) ?: URI(url).host
         title.text = if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         status.setText(R.string.connecting)

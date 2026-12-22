@@ -86,6 +86,52 @@ class GuideTest {
         assertNull(melbourne.date(null))
     }
 
+    @Test fun footyProviders() {
+        val event = "https://www.footystreams.pk/events/example"
+        val first = "https://playeraio.top/bravo/example/1"
+        val second = "https://playeraio.top/bravo/example/2"
+        val viv = "https://vivtops.st/frame/espn-123?source=0"
+        val clap = "https://clapperlatest.universaltokenforall.st/frame/espn-123?source=0"
+        val ec = "https://streamec.st/embed/ch3.php"
+        val center = "https://embedcenter.st/embed/ch3.php"
+        val player = "https://embedcenter.st/embed/hls_co.php?stream=example"
+        val hls = "https://hlslatest.universaltokenforall.st/live/example/index.m3u8"
+        val pages = mutableMapOf(
+            event to """<a href="$first">Watch</a><a href="$second">Watch</a>""",
+            first to """<iframe src="/player.php?url=$viv#player=clappr"></iframe>""",
+            second to """<iframe src="/player.php?url=$ec"></iframe>""",
+            viv to """<iframe src="$clap"></iframe>""",
+            clap to """<script id="player-options" type="application/json">{"source":"$hls"}</script>""",
+            ec to """<iframe src="//embedcenter.st/embed/ch3.php"></iframe>""",
+            center to """<iframe src="//embedcenter.st/embed/hls_co.php?stream=example"></iframe>""",
+            player to """const cdnUrl = "https://edgestream3.pro/sh/access/example";"""
+        )
+        fun read(url: String, parent: String?) = pages.getValue(url)
+        assertEquals(listOf(viv, ec), FootyStreams.discover(event, ::read).map { it.url })
+        assertEquals(hls, FootyPlayer.resolve(viv, ::read).url)
+        assertTrue(FootyPlayer.resolve(ec, ::read).segmentList)
+        pages[viv] = """<iframe src="https://unrelated.invalid/frame/example"></iframe>"""
+        assertThrows(java.io.IOException::class.java) { FootyPlayer.resolve(viv, ::read) }
+        pages[event] = """<div class="data-countdown"></div>"""
+        assertThrows(FootyStreams.NoLinksPublished::class.java) { FootyStreams.discover(event, ::read) }
+        pages[event] = """<a href="$first">Watch</a>"""
+        pages[first] = """<iframe src="/player.php?url=https://streamer.st/embed/nba/date/game/away_540p"></iframe>"""
+        pages["https://streamer.st/embed/nba/date/game/away_540p"] = "<script></script>"
+        assertThrows(FootyStreams.WebPlayerOnly::class.java) { FootyStreams.discover(event, ::read) }
+    }
+
+    @Test fun segmentListConversion() {
+        val sample = """{"target_duration":5,"segments":[
+            {"sn":11,"cc":1,"duration":4.0,"url":"https://example.tiktokcdn-us.com/one"},
+            {"sn":12,"cc":2,"duration":4.1,"url":"https://example.tiktokcdn-us.com/two"}]}"""
+        val playlist = FootyPlayer.playlist(sample)
+        assertTrue(playlist.contains("#EXT-X-MEDIA-SEQUENCE:11"))
+        assertTrue(playlist.contains("#EXT-X-DISCONTINUITY"))
+        assertTrue(playlist.contains("#EXTINF:4.1,"))
+        assertThrows(IllegalArgumentException::class.java) { FootyPlayer.playlist(sample.replace("12,", "14,")) }
+        assertThrows(IllegalArgumentException::class.java) { FootyPlayer.playlist(sample.replace("tiktokcdn-us.com", "invalid")) }
+    }
+
     @Test fun footyRelativePlayer() {
         val event = "https://www.footystreams.pk/events/world-darts-championship"
         val wrapper = "https://playeraio.top/bravo/world-darts-championship/142"

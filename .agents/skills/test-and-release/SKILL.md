@@ -7,6 +7,8 @@ description: Build, smoke-test and deliver Sports TV changes through the existin
 
 Follow [project instructions](../../../AGENTS.md) and the [test matrix](../../../docs/TESTING.md). Match validation to the diff. For app changes run the wrapper build, test and lint tasks. Record skipped or absent tests and exercise affected paths on both device types.
 
+Capture screenshots for every device test and link them in the report. For playback, select the exact game through Browse and capture the feed list followed by two frames several seconds apart, or the failure. Record the AVD name and Android version. An instrumentation test using a placeholder surface cannot supply video screenshots. Repeat that path in the app. Keep images under app/build/reports and out of Git. Avoid capturing sensitive URLs or unrelated apps.
+
 Review `git status -sb`, `git remote -v` and the diff. Stage only intended files. Inspect `git diff --cached` and run `git diff --cached --check`. Keep unrelated staged changes out of the commit. Stop on unresolved build failures or conflicting work.
 
 For successful changes follow the owner’s automatic push preference. Verify the branch and destination before pushing. On main, compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main`. If rejected, inspect divergence and preserve both histories. Never force an update.

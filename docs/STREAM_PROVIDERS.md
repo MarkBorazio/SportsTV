@@ -5,7 +5,7 @@
 | Bundled channels | Playsza player URL with channel ID | [Playsza.kt](../app/src/main/java/com/example/sportstv/Playsza.kt) reads the player and embed and extracts the literal HLS playlist without executing scripts. |
 | [Cricket](https://crichd.mobile/) | A Playsza link from a fixture or channel | [Guide.kt](../app/src/main/java/com/example/sportstv/Guide.kt) reads the homepage and selected page. Parse the source date and clock as UTC. Display dates and times in the device zone. |
 | [CricGo](https://cricgo.pro/) | Playsza.ru watch URL | The channel catalogue and event guide use the same resolver with separate provider origins. Parse ISO UTC countdowns. |
-| [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks for advertised media links and inspects up to four linked player pages. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
+| [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
 | [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) converts timestamps to epoch milliseconds, reads named HLS options and reloads the fixture on retry. |
 | Enter URL | User-entered HTTPS address | Direct HLS, DASH or progressive media goes to Media3. File extensions aid format detection. The address is saved locally. |
 
@@ -26,3 +26,9 @@ Register each site in [Website.kt](../app/src/main/java/com/example/sportstv/Web
 [Availability.kt](../app/src/main/java/com/example/sportstv/Availability.kt) limits checks to three workers and caches positive results for three minutes and others for one. Playlist checks do not guarantee successful decoding. HTTP 404 and 410 indicate missing playlists. Keep transient failures distinct from confirmed missing media. The default Cast receiver requests media independently of the phone's local HTTP headers.
 
 Streamer playlists on indianservers.st subdomains can be opened via Enter URL or a direct media link. The playlist request uses the player origin. Media requests omit playlist headers. For 1×1 PNG wrappers the decoder reads 188-byte transport packets after IDAT and strips the IEND trailer. Session playlists are temporary and are excluded from playback preferences. The interactive Streamer embed does not expose a stable playlist in its HTML.
+
+### FootyStreams player routes
+
+[FootyPlayer.kt](../app/src/main/java/com/example/sportstv/FootyPlayer.kt) resolves recognized frames on selection. Vivtops points to a Clappr page with a JSON player configuration containing the HLS source. StreamEC points through EmbedCenter to a rolling JSON list. SegmentListDataSource translates each refresh into a live HLS playlist and preserves sequence numbers and discontinuities. Both routes use PNG segment decoding in local Media3. These routes need active links and are not supported by standard Cast receivers.
+
+A fixture may have no published links yet. Distinguish that case from inaccessible player pages and Streamer embeds without advertised media. Verify each new provider independently on phone and TV.

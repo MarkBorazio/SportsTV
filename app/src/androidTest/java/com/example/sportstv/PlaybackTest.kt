@@ -32,7 +32,9 @@ class PlaybackTest {
         }
         val feeds = Website.FOOTY.feeds(page)
         assertTrue("No advertised feed", feeds.isNotEmpty())
-        val outcome = probe(Sources.resolve(feeds.first().url), 60L, sustained = true)
+        val index = (args.getString("feedNumber")?.toInt() ?: 1) - 1
+        require(index in feeds.indices) { "Requested feed missing" }
+        val outcome = probe(Sources.resolve(feeds[index].url), 60L, sustained = true)
         assertTrue(outcome, outcome == "frame")
     }
 

@@ -13,7 +13,8 @@ data class Stream(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val videoOnly: Boolean = false,
-    val pngSegments: Boolean = false
+    val pngSegments: Boolean = false,
+    val segmentList: Boolean = false
 )
 
 object Sources {
@@ -24,6 +25,7 @@ object Sources {
 
     fun resolve(url: String): Stream {
         require(validSource(url))
+        if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }

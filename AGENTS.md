@@ -22,3 +22,5 @@ Update the affected guides and skills in the same change when architecture, prov
 Follow [testing](docs/TESTING.md). Test relevant app changes on phone and TV. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
 
 The owner wants successful changes committed and pushed automatically to MarkBorazio/SportsTV on GitHub, normally on main. Respect later task-specific instructions. Review the staged diff, exclude unrelated changes, verify the remote and confirm the pushed SHA. Never force-push or overwrite divergent work. A review or question alone requires no commit.
+
+For every app test, capture screenshots of the actual test results on each device. Link the evidence in the final report. Report the emulator name, device type and Android version. Keep screenshots local and outside Git. Never present an injected playlist or a video behind an open menu as proof that selecting a fixture works.
