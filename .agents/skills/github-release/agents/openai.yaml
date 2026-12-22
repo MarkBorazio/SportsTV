@@ -1,4 +1,0 @@
-interface:
-  display_name: "GitHub Release"
-  short_description: "Version Sports TV and publish commit-based notes"
-  default_prompt: "Use $github-release to publish the next Sports TV release on GitHub."

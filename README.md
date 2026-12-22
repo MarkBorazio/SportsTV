@@ -50,6 +50,6 @@ Start with [AGENTS.md](AGENTS.md) for repository conventions and the full skill 
 | `$debug-stream SuperSport Cricket` | [Known issues and roadmap](docs/ROADMAP.md) |
 | `$ui-review` for the football feed picker | [Design](docs/DESIGN_SYSTEM.md) and [TV navigation](docs/TV_NAVIGATION.md) |
 | `$test-and-release` for completed changes | [Local testing](docs/TESTING.md) |
-| `$github-release` to publish the next minor version | [GitHub releases](.agents/skills/github-release/SKILL.md) |
+| `$release-version` to set and tag the next minor version | [Versioning](.agents/skills/release-version/SKILL.md) |
 
-Use `$github-release patch`, `$github-release major` or `$github-release 1.10.1` to override the default. Ask for a preview to review the proposed version and commit-based release notes without publishing.
+Use `$release-version patch`, `$release-version major` or `$release-version 1.10.1` to override the default. Ask for a preview to check the proposed version and Android version code without making changes.

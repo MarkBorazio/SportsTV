@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release Version"
+  short_description: "Set the Android version and push a matching Git tag"
+  default_prompt: "Use $release-version to set the next Sports TV version and push its Git tag."

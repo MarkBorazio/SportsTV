@@ -2,7 +2,6 @@
 import argparse
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 NUMBER = r"(0|[1-9][0-9]*)"
@@ -50,22 +49,12 @@ def main():
     if tag and tag not in git("tag", "--merged", "HEAD").splitlines():
         raise SystemExit("Latest version tag is outside this history. Check the release branch.")
     version = next_version(max(previous, current), args.version)
-    subjects = git("log", "--reverse", "--no-merges", "--format=%s",
-                   f"{tag}..HEAD" if tag else "HEAD").splitlines()
-    changes = list(dict.fromkeys(s for s in subjects if s and not re.fullmatch(
-        r"Release Sports TV v[0-9.]+", s)))
-    if not changes:
-        raise SystemExit("No new changes since the previous release")
     build = int(code) + 1
-    print(f"Base: {tag or 'initial history'} | Release: v{version} | versionCode: {build}",
-          file=sys.stderr)
+    print(f"v{version} (versionCode {build})")
     if args.apply:
         text = re.sub(r'(?m)^(\s*versionName\s*=\s*)"[^"]+"', rf'\g<1>"{version}"', text)
         text = re.sub(r"(?m)^(\s*versionCode\s*=\s*)\d+", rf"\g<1>{build}", text)
         GRADLE.write_text(text)
-    print("## What's changed\n")
-    for change in changes:
-        print(f"- {change}")
 
 
 if __name__ == "__main__":
