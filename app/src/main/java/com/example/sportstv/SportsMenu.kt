@@ -174,7 +174,7 @@ internal class SportsMenu(
         show()
         if (page != null) {
             site = Website.forUrl(page.url)
-            if (site != null) return feeds(page)
+            if (site != null) return feeds(page, refresh = true)
         }
         if (index == 1) {
             site = playingSite?.takeIf { it.sports.isNotEmpty() }
@@ -204,7 +204,7 @@ internal class SportsMenu(
             ?: (0 until body.childCount).asSequence().map { body.getChildAt(it) }.firstOrNull(::visible)
     }
 
-    private fun restore() {
+    private fun restore(refresh: Boolean = false) {
         site = memory.site
         sport = memory.sport
         fixtureKey = memory.fixtureKey
@@ -216,7 +216,7 @@ internal class SportsMenu(
             Tab.SITES -> websites()
             Tab.CHANNELS -> channelList()
             Tab.SPORTS -> when {
-                match != null -> feeds(match)
+                match != null -> feeds(match, refresh)
                 category != null -> fixtures(category)
                 else -> sports()
             }
@@ -228,7 +228,7 @@ internal class SportsMenu(
         cached = emptyList()
         Availability.invalidate()
         Playsza.invalidateAll()
-        restore()
+        restore(refresh = true)
         if (section != Tab.CHANNELS) {
             val id = request
             Availability.check(channels, { request == id }) {}
@@ -425,11 +425,11 @@ internal class SportsMenu(
         focus(body.getChildAt(offset + if (restore) fixtureIndex else 0), if (restore) fixtureScroll else 0)
     }
 
-    private fun feeds(match: Channel) {
+    private fun feeds(match: Channel, refresh: Boolean = false) {
         page = match
         reset(Tab.SPORTS)
         val provider = requireNotNull(site)
-        load({ provider.feeds(match.url) }, { feeds(match) }) { items ->
+        load({ provider.feeds(match.url, refresh) }, { feeds(match, refresh = true) }) { items ->
             val offset = body.childCount
             items.forEachIndexed { index, item -> channel(item, index, match) }
             focus(body.getChildAt(offset), 0)

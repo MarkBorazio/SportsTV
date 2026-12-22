@@ -26,20 +26,12 @@ object Sources {
     fun resolve(url: String, refresh: Boolean = false): Stream {
         require(validSource(url))
         val provider = Website.forUrl(url)
-        if (provider?.player != null) {
-            if (refresh) {
-                Playsza.invalidate(url)
-                Resolution.record(Resolution.Step.HTML_RETRY)
-            }
-            return provider.resolve(url)
-        }
-        if (refresh && url.startsWith(Football.matches)) return Football.resolve(url, true)
         if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
-        if (provider != Website.SBS) Resolution.record(Resolution.Step.DIRECT)
+        if (provider?.player == null && provider != Website.SBS) Resolution.record(Resolution.Step.DIRECT)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }
-        return provider?.resolve(url) ?: Stream(url)
+        return provider?.resolve(url, refresh) ?: Stream(url)
     }
 
     internal fun readPage(url: String, parent: String? = null): String {

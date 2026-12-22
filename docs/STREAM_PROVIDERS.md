@@ -2,7 +2,7 @@
 
 | Entry point | Stable selection | Resolution |
 | --- | --- | --- |
-| Bundled channels | Playsza player URL with channel ID | [Playsza.kt](../app/src/main/java/com/example/sportstv/Playsza.kt) reuses short-lived playlists from live checks for up to two minutes when expiry allows. A learned player ID can fetch the embed directly for up to 15 minutes. Refresh or an invalid embed falls back to the Watch document. |
+| Bundled channels | Playsza player URL with channel ID | [Playsza.kt](../app/src/main/java/com/example/sportstv/Playsza.kt) reuses short-lived playlists from live checks for up to two minutes when expiry allows. A recently learned player ID takes precedence over the bundled mapping for 15 minutes. Unknown IDs, failed embeds and playback retries use the Watch document. |
 | [Cricket](https://crichd.mobile/) | A Playsza link from a fixture or channel | [Guide.kt](../app/src/main/java/com/example/sportstv/Guide.kt) reads the homepage and selected page. Parse the source date and clock as UTC. Display dates and times in the device zone. |
 | [CricGo](https://cricgo.pro/) | Playsza.ru watch URL | The channel catalogue and event guide use the same resolver with separate provider origins. Parse ISO UTC countdowns. |
 | [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
@@ -14,7 +14,7 @@ Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1
 
 Register a channel-only Website with a title and home URL. Add a JSON array of name and url fields under app/src/main/assets/channels using the lowercase enum name. Only catalogue URLs belong to the website. CDN prefixes may be shared between broadcasters. Never add session queries or credentials.
 
-For the World Darts Championship event, preserve published native links first and append the labelled SPORT1 option. This is [scheduled German coverage](https://www.sport1.de/news/darts-sport/pdc-darts-wm/2026/12/darts-wm-live-hier-gehts-zum-gratis-livestream-auf-sport1). Review broadcast rights each season. Do not redirect other darts events.
+The World Darts Championship opens the labelled SPORT1 option immediately. Refresh the feed list or use Match feeds after a playback error to check the original event for extra published links. Any native alternatives found appear above SPORT1. This is [scheduled German coverage](https://www.sport1.de/news/darts-sport/pdc-darts-wm/2026/12/darts-wm-live-hier-gehts-zum-gratis-livestream-auf-sport1). Review broadcast rights each season. Do not redirect other darts events.
 
 ## Integration boundaries
 
@@ -24,11 +24,17 @@ The URL validator checks HTTPS, host and absence of embedded user credentials. I
 
 For a parser change, compare a populated page, an upcoming fixture with no links and a changed or malformed row. Preserve alternate languages and distinct servers while deduplicating identical selections. Keep sanitized examples free of expiring parameters. Verify actual playback using [the test matrix](TESTING.md).
 
+## Request boundaries
+
+Visible Brave traces showed the cricket guides and event links in the initial documents. The player loads a Watch document followed by an embed that supplies the signed HLS URL inline. No independent playlist issuance endpoint appeared. [Playsza mappings](../app/src/main/assets/playsza.json) store the verified player identifiers by provider, including fixture-only feeds. They allow a single direct embed request on a cold start. The embed is still HTML. Only a valid cached playlist avoids both requests. Compare the ID and programme against Watch in Brave when updating these entries. A stale ID that still plays the wrong channel will not trigger an HTTP fallback.
+
+FootyStreams serves its sport listings as documents. Use recognized player links directly when present on the event, and inspect published PlayerAIO wrappers for additional feeds. The Streamer browser session is separate from the direct SPORT1 alternative. Check the provider again for a standalone JSON or playlist route when its player changes.
+
 ## Maintaining a site
 
 Register each site in [Website.kt](../app/src/main/java/com/example/sportstv/Website.kt). Supply its URL prefixes, sports, fixture loader, feed loader and stream resolver. The menu reads these capabilities. Keep shared formats in one parser, as CricHD and CricGo do with Playsza. Sources.resolve routes registered URLs and passes direct media through. Never execute player scripts.
 
-[Catalog.kt](../app/src/main/java/com/example/sportstv/Catalog.kt) loads per-site JSON from [channels](../app/src/main/assets/channels/crichd.json) for providers with a player prefix. Each item has a display name and provider ID. Set videoOnly only when a stream advertises AAC without sending audio, as observed on Willow. Remove that exception if real audio returns.
+[Catalog.kt](../app/src/main/java/com/example/sportstv/Catalog.kt) loads per-site JSON from [channels](../app/src/main/assets/channels/crichd.json) for providers with a player prefix. Each item has a display name and provider ID. Set videoOnly only when a stream advertises AAC without sending audio, as observed on Willow and both Astro Cricket entries. Remove that exception if real audio returns.
 
 [Availability.kt](../app/src/main/java/com/example/sportstv/Availability.kt) limits checks to three workers and caches positive results for three minutes and others for one. Playlist checks do not guarantee successful decoding. HTTP 404 and 410 indicate missing playlists. Keep transient failures distinct from confirmed missing media. The default Cast receiver requests media independently of the phone's local HTTP headers.
 

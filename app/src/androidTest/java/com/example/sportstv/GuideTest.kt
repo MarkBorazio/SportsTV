@@ -143,7 +143,9 @@ class GuideTest {
         )
         fun discover() = FootyStreams.discover(event) { url, _ -> pages.getValue(url) }
         assertThrows(FootyStreams.WebPlayerOnly::class.java) { discover() }
-        fun options() = FootyStreams.feeds(event) { url, _ -> pages.getValue(url) }
+        assertEquals(Website.SPORT1.channels.single().url,
+            FootyStreams.feeds(event, { _, _ -> error("Unexpected page request") }, false).single().url)
+        fun options() = FootyStreams.feeds(event, { url, _ -> pages.getValue(url) }, true)
         assertEquals(Website.SPORT1.channels.single().url, options().single().url)
         pages[embed] = """<source src="https://streamer.st/darts.m3u8">"""
         assertEquals("https://streamer.st/darts.m3u8", discover().single().url)

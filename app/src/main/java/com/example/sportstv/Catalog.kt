@@ -2,6 +2,7 @@ package com.example.sportstv
 
 import android.app.Application
 import org.json.JSONArray
+import org.json.JSONObject
 
 data class Channel(val name: String, val url: String, val videoOnly: Boolean = false)
 
@@ -23,7 +24,22 @@ object Catalog {
     lateinit var byUrl: Map<String, Channel>
         private set
 
+    private var embeds = emptyMap<String, String>()
+    internal fun embed(url: String) = embeds[url]
+
     fun load(app: Application) {
+        val ids = JSONObject(app.assets.open("playsza.json").bufferedReader().use { it.readText() })
+        embeds = buildMap {
+            for (site in Website.entries) {
+                val prefix = site.player ?: continue
+                val routes = ids.optJSONObject(site.name.lowercase()) ?: continue
+                for (id in routes.keys()) {
+                    val embed = routes.getString(id)
+                    require(embed.matches(Regex("[A-Za-z0-9_-]+")))
+                    put("${prefix}id=$id", embed)
+                }
+            }
+        }
         byWebsite = Website.entries.associateWith { site ->
             val player = site.player
             if (player == null && !site.directCatalog) return@associateWith emptyList()

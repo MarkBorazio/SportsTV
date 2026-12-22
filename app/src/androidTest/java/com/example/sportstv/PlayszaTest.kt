@@ -4,6 +4,26 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayszaTest {
+    @Test fun bundledChannelSkipsWatchAndRepairsStaleMapping() {
+        val url = "https://playsza.st/player.php?id=fox501"
+        val calls = mutableListOf<String>()
+        val routes = PlayszaRoutes(read = { address, _ ->
+            calls += address
+            when {
+                address == url -> "fid='new'"
+                address.endsWith("v=new") -> """return (["https://example.org/new.m3u8"].join(""))"""
+                else -> "missing"
+            }
+        })
+        val steps = mutableListOf<Resolution.Step>()
+        Resolution.trace(steps) { routes.playlist(url, false, Catalog.embed(url)) }
+        assertEquals(listOf("https://playsza.st/uembed.php?v=fox501a", url,
+            "https://playsza.st/uembed.php?v=new"), calls)
+        assertEquals(Resolution.Step.HTML_FALLBACK, steps[2])
+        routes.playlist(url, false, Catalog.embed(url))
+        assertEquals(4, calls.size)
+    }
+
     @Test fun distinguishColdRetryFromDirectFallback() {
         val retry = listOf(Resolution.Step.HTML_RETRY, Resolution.Step.EMBED_HTML)
         val cold = mutableListOf(Resolution.Step.INITIAL_HTML, Resolution.Step.EMBED_HTML)

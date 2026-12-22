@@ -1,6 +1,6 @@
 [
   {"name": "A Sports HD", "id": "asports"},
-  {"name": "Astro Cricket", "id": "astrocric"},
+  {"name": "Astro Cricket", "id": "astrocric", "videoOnly": true},
   {"name": "Fox 501 · Fox Cricket", "id": "fox501"},
   {"name": "Geo Super", "id": "geosuper"},
   {"name": "PTV Sports", "id": "ptvsp"},

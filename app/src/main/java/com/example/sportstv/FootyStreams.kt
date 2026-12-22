@@ -12,13 +12,14 @@ object FootyStreams {
     class NoLinksPublished : Exception()
     class WebPlayerOnly : Exception()
 
-    fun feeds(page: String): List<Channel> = feeds(page, Sources::readPage)
+    fun feeds(page: String, refresh: Boolean = false) = feeds(page, Sources::readPage, refresh)
 
     // This broadcaster carries scheduled sessions, not a continuous event-only feed.
-    internal fun feeds(page: String, read: (String, String?) -> String): List<Channel> {
+    internal fun feeds(page: String, read: (String, String?) -> String, refresh: Boolean): List<Channel> {
         if (page.trimEnd('/') != Guide.footyHome + "events/world-darts-championship")
             return discover(page, read)
         val alternate = Website.SPORT1.channels.map { it.copy(name = "${it.name} · Scheduled coverage") }
+        if (!refresh && alternate.isNotEmpty()) return alternate
         val published = try {
             discover(page, read)
         } catch (error: Exception) {
@@ -33,6 +34,7 @@ object FootyStreams {
         require(event.matches(page))
         val html = read(page, null)
         val links = nativeLinks(html).toMutableList()
+        links += targets(html).filter(FootyPlayer::supports)
         val embeds = linkedMapOf<String, String>()
         // Only inspect the linked player pages. Never run scripts or follow ads.
         val players = addresses(html).filter { wrapper.matches(it) }.distinct().toList()

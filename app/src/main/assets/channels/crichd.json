@@ -1,7 +1,7 @@
 [
   {"name": "Fox 501 · Fox Cricket", "id": "fox501"},
   {"name": "A Sports HD", "id": "asports"},
-  {"name": "Astro Cricket", "id": "astrocric"},
+  {"name": "Astro Cricket", "id": "astrocric", "videoOnly": true},
   {"name": "CricLife 1", "id": "criclife1"},
   {"name": "CricLife 2", "id": "criclife2"},
   {"name": "CricLife 3 · Hindi", "id": "criclife3"},

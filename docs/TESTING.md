@@ -136,11 +136,11 @@ Join each scope’s results to its `-routes.tsv` by image filename. Count each u
 | DIRECT | Direct media, API or learned player request |
 | CACHE | Reused a previously resolved playlist |
 | INITIAL_HTML | First player discovery from markup |
-| EMBED_HTML | Parsed a Playsza embed, including after a learned player request |
+| EMBED_HTML | Requested a Playsza HTML embed using a bundled, learned or newly discovered ID |
 | HTML_FALLBACK | Returned to markup after a direct or cached route |
 | HTML_RETRY | Repeated initial Playsza discovery after playback failed |
 
-Report how many distinct feeds attempted each route and how many advanced. Count a successful fallback only for an advancing result that used HTML_FALLBACK. Do not call a repeated cold lookup a direct-request fallback.
+Count DIRECT followed by EMBED_HTML as a direct embed request that still needs HTML. Only a DIRECT step without HTML indicates fully direct playback resolution. Report how many distinct feeds attempted each route and how many advanced. Count a successful fallback only for an advancing result that used HTML_FALLBACK. Do not call a repeated cold lookup a direct-request fallback.
 
 For counts from one scope, run this inside the extracted files/audit directory. The second column counts distinct attempts that used a step and the third counts those that reached advancing playback. A feed can contribute to more than one step.
 

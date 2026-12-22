@@ -6,20 +6,20 @@ enum class Website(
     val home: String,
     val player: String? = null,
     val sports: List<String> = emptyList(),
-    val resolve: (String) -> Stream = { Stream(it) },
+    private val playback: (String, Boolean) -> Stream = { url, _ -> Stream(url) },
     private val listings: (String) -> List<Fixture> = { emptyList() },
-    private val options: (String) -> List<Channel> = { emptyList() }
+    private val options: (String, Boolean) -> List<Channel> = { _, _ -> emptyList() }
 ) {
     CRICHD("CricHD", Guide.home, "https://playsza.st/player.php?", listOf("Cricket"), Playsza::resolve,
         { Guide.cricket(Sources.readPage(Guide.home)) },
-        { Guide.streams(Sources.readPage(it)) }),
+        { url, _ -> Guide.streams(Sources.readPage(url)) }),
     CRICGO("CricGo", Guide.cricGoHome, "https://playsza.ru/watch.php?", listOf("Cricket"), Playsza::resolve,
         { Guide.cricGo(Sources.readPage(Guide.cricGoHome)) },
-        { Guide.streams(Sources.readPage(it)) }),
+        { url, _ -> Guide.streams(Sources.readPage(url)) }),
     SBS("CricHD SBS", Football.matches, null, listOf("Football"), Football::resolve,
         { Football.currentListings() },
-        { url -> Football.feeds(url, Sources.readPage(url)).map { it.first } }),
-    FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { Stream(it) },
+        { url, _ -> Football.feeds(url, Sources.readPage(url)).map { it.first } }),
+    FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { url, _ -> Stream(url) },
         { Guide.footy(Sources.readPage(Guide.footyHome + Guide.routes.getValue(it)), it) },
         FootyStreams::feeds),
     REDBULL("Red Bull TV", "https://www.redbull.com/int-en/"),
@@ -40,9 +40,11 @@ enum class Website(
         return listings(sport).sortedBy { it.startMillis ?: Long.MAX_VALUE }
     }
 
-    fun feeds(page: String): List<Channel> {
+    fun resolve(url: String, refresh: Boolean = false) = playback(url, refresh)
+
+    fun feeds(page: String, refresh: Boolean = false): List<Channel> {
         require(page.startsWith(home))
-        return options(page)
+        return options(page, refresh)
     }
 
     companion object {

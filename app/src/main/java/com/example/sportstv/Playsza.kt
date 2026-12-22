@@ -13,10 +13,17 @@ object Playsza {
     fun invalidate(url: String) = routes.invalidate(url)
     fun invalidateAll() = routes.invalidate(null)
 
-    fun resolve(url: String): Stream {
+    fun resolve(url: String): Stream = resolve(url, false)
+
+    internal fun resolve(url: String, refresh: Boolean): Stream {
+        if (refresh) {
+            invalidate(url)
+            Resolution.record(Resolution.Step.HTML_RETRY)
+        }
         val site = "https://${URI(url).host}"
         val listing = channelFor(url)
-        val playlist = routes.playlist(url, listing == null || Availability.status(listing) == Availability.Status.LIVE)
+        val playlist = routes.playlist(url, listing == null || Availability.status(listing) == Availability.Status.LIVE,
+            if (refresh) null else Catalog.embed(url))
         return Stream(playlist, mapOf("Referer" to "$site/", "Origin" to site), listing?.videoOnly == true)
     }
 }
@@ -37,16 +44,18 @@ internal class PlayszaRoutes(
         if (url == null) routes.evictAll() else routes.remove(url)
     }
 
-    fun playlist(url: String, reuse: Boolean): String {
+    fun playlist(url: String, reuse: Boolean, embed: String? = null): String {
         val (generation, saved) = synchronized(this) { revision to routes.get(url) }
         val time = elapsed()
-        if (saved != null && time - saved.learned < 900_000L) {
+        val recent = saved?.takeIf { time - it.learned < 900_000L }
+        val candidate = recent?.channel ?: embed
+        if (candidate != null) {
             // A successful availability check can supply the exact playlist for playback.
-            if (reuse && time - saved.fetched < 120_000L && saved.expiry > now() / 1000 + 60)
+            if (reuse && saved != null && time - saved.fetched < 120_000L && saved.expiry > now() / 1000 + 60)
                 return saved.playlist.also { Resolution.record(Resolution.Step.CACHE) }
             try {
                 Resolution.record(Resolution.Step.DIRECT)
-                return fetch(url, saved.channel, saved.learned, generation)
+                return fetch(url, candidate, recent?.learned ?: time, generation)
             } catch (_: IOException) {
                 Resolution.record(Resolution.Step.HTML_FALLBACK)
                 // Re-read the original Watch page if an embed has moved or changed format.

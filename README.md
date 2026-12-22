@@ -13,7 +13,7 @@ On a channel or fixture, press Left to reach the tabs or the Back control. Back 
 
 Choose **Browse → Websites**. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events. Red Bull TV, FUEL TV, beIN SPORTS XTRA, Lacrosse TV, World Poker Tour and SPORT1 open straight to channels. Choose **Browse → Channels** for all bundled feeds.
 
-World Darts Championship offers SPORT1’s German linear channel under FootyStreams → Darts. Check the [broadcast schedule](https://www.sport1.de/tv-programm) before watching. Other programmes air between sessions.
+World Darts Championship offers SPORT1’s German linear channel under FootyStreams → Darts. Check the [broadcast schedule](https://www.sport1.de/tv-programm) before watching. Other programmes air between sessions. Refresh the match feed list to look for additional native feeds on the original event page.
 
 The channel list checks playlist availability without starting video decoders. Live entries sort first, unknowns next and unavailable entries last. Status is a snapshot. Retry remains available. Fixture dates and times use the device zone.
 

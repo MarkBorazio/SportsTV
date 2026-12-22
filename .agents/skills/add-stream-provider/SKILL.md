@@ -27,3 +27,5 @@ Register the provider in Website.kt. Return stable selections and resolve tempor
 4. Follow [test and release](../test-and-release/SKILL.md). Include screenshots of app navigation, advancing video and errors, plus per-device coverage and any remaining limitations. Document the provider contract and fallback behavior.
 
 Record resolver branches with Resolution.Step and test the sequence. Keep route records free of addresses and request data. Follow the [audit procedure](../../../docs/TESTING.md) to report direct, cached, initial discovery, retries and fallback counts separately on both devices. Verify alternative broadcaster identity during a scheduled event before claiming that the event picture was confirmed.
+
+Verify player IDs separately for each origin before adding a stable mapping. Test a cold start, a stale mapping and a forced retry. Report the response format of direct requests. A direct request to an HTML embed still requires parsing and must remain visible in the audit.
