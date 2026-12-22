@@ -62,12 +62,13 @@ class GuideTest {
         val football = """<a href="https://crichd.sbs/live/game/"><span class="ch-match-title">A vs B</span></a>
             <small data-ts="1797840000"></small>"""
         val basketball = """<a href="https://www.footystreams.pk/events/game">
-            <div data-start="2026-12-21T08:00:00.000Z"></div>
+            <div data-start="2026-12-21T08:00:00.000Z" data-end="2026-12-21T09:00:00Z"></div>
             <div><img src="a">A</div><div><img src="b">B</div></a>"""
         val game = Guide.cricket(cricket).single()
         assertEquals("A & B", game.title)
         val nba = Guide.footy(basketball + basketball, "Basketball").single()
         assertEquals("A vs B", nba.title)
+        assertEquals(1797843600000L, nba.endMillis)
         listOf(game, Guide.cricGo(go).single(), Football.listings(football).single(), nba)
             .forEach { assertEquals(1797840000000L, it.startMillis) }
         assertNull(Guide.cricGo(go.replace("08:00", "28:00")).single().startMillis)
@@ -77,13 +78,27 @@ class GuideTest {
         val melbourne = FixtureTimes(TimeZone.getTimeZone("Australia/Melbourne"), Locale.US)
         val honolulu = FixtureTimes(TimeZone.getTimeZone("Pacific/Honolulu"), Locale.US)
         val start = 1797840000000L
-        assertEquals("19:00", melbourne.time(start))
+        assertEquals("7:00 PM", melbourne.time(start))
         assertEquals("Mon 21 Dec", melbourne.date(start))
-        assertEquals("22:00", honolulu.time(start))
+        assertEquals("10:00 PM", honolulu.time(start))
         assertEquals("Sun 20 Dec", honolulu.date(start))
-        assertEquals("18:00", melbourne.time(start - 150L * 86400000))
+        assertEquals("6:00 PM", melbourne.time(start - 150L * 86400000))
         assertEquals("—", melbourne.time(null))
         assertNull(melbourne.date(null))
+    }
+
+    @Test fun scheduleUsesStartAndEndBoundaries() {
+        val game = Fixture("Game", "url", "league", 100L, "Sport", 200L)
+        val pending = game.copy(startMillis = null, endMillis = null)
+        assertEquals(listOf(game), Schedule(listOf(game), 99).upcoming)
+        assertEquals(listOf(game), Schedule(listOf(game), 100).live)
+        assertEquals(200L, Schedule(listOf(game), 150).nextChange)
+        val after = Schedule(listOf(game, pending), 200)
+        assertTrue(after.live.isEmpty())
+        assertEquals(listOf(pending), after.upcoming)
+        val clock = FixtureTimes(TimeZone.getTimeZone("UTC"), Locale.US)
+        assertEquals("12:00 AM", clock.time(0))
+        assertEquals("12:00 PM", clock.time(43200000))
     }
 
     @Test fun footyProviders() {
@@ -143,10 +158,10 @@ class GuideTest {
         )
         fun discover() = FootyStreams.discover(event) { url, _ -> pages.getValue(url) }
         assertThrows(FootyStreams.WebPlayerOnly::class.java) { discover() }
-        assertEquals(Website.SPORT1.channels.single().url,
+        assertEquals(Provider.SPORT1.channels.single().url,
             FootyStreams.feeds(event, { _, _ -> error("Unexpected page request") }, false).single().url)
         fun options() = FootyStreams.feeds(event, { url, _ -> pages.getValue(url) }, true)
-        assertEquals(Website.SPORT1.channels.single().url, options().single().url)
+        assertEquals(Provider.SPORT1.channels.single().url, options().single().url)
         pages[embed] = """<source src="https://streamer.st/darts.m3u8">"""
         assertEquals("https://streamer.st/darts.m3u8", discover().single().url)
         assertEquals(2, options().size)
@@ -166,16 +181,16 @@ class GuideTest {
         assertTrue(channels.all { validSource(it.url) })
     }
 
-    @Test fun websitesAndPlaybackRoutes() {
-        assertEquals(channels.size, Website.entries.sumOf { it.channels.size })
+    @Test fun providersAndPlaybackRoutes() {
+        assertEquals(channels.size, Provider.entries.sumOf { it.channels.size })
         channels.forEach { channel ->
-            val site = requireNotNull(Website.forUrl(channel.url))
+            val site = requireNotNull(Provider.forUrl(channel.url))
             assertTrue(channel in site.channels)
             assertTrue(site.sports.isNotEmpty() || site.directCatalog && Sources.resolve(channel.url).url == channel.url)
         }
-        assertEquals(Website.CRICGO, Website.forUrl("https://cricgo.pro/events/game"))
-        assertEquals(Website.SBS, Website.forUrl("https://crichd.sbs/live/game/#key"))
-        assertEquals(Website.FOOTY, Website.forUrl("https://www.footystreams.pk/events/game"))
+        assertEquals(Provider.CRICGO, Provider.forUrl("https://cricgo.pro/events/game"))
+        assertEquals(Provider.SBS, Provider.forUrl("https://crichd.sbs/live/game/#key"))
+        assertEquals(Provider.FOOTY, Provider.forUrl("https://www.footystreams.pk/events/game"))
         val direct = "https://media.example/test.mpd"
         assertEquals(Stream(direct), Sources.resolve(direct))
         assertTrue(channels.single { it.name == "Willow" }.videoOnly)

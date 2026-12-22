@@ -21,8 +21,7 @@ internal class FixtureTimes(
     zone: TimeZone = TimeZone.getDefault(),
     locale: Locale = Locale.getDefault()
 ) {
-    val zoneLabel = zone.id.substringAfterLast('/').replace('_', ' ')
-    private val clock = SimpleDateFormat("HH:mm", locale).apply { timeZone = zone }
+    private val clock = SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = zone }
     private val day = SimpleDateFormat("EEE d MMM", locale).apply { timeZone = zone }
     fun time(millis: Long?) = millis?.let { clock.format(Date(it)) } ?: "—"
     fun date(millis: Long?) = millis?.let { day.format(Date(it)) }
@@ -62,15 +61,19 @@ internal class SportsMenu(
     private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
     var onPanelWidthChanged: (Int) -> Unit = {}
-    private val playingSite = Website.forUrl(current)
-    private var site: Website? = null
-    private var lastSite = playingSite
-    private val siteHeading = chip("") { backToList() }
+    private val playingProvider = Provider.forUrl(current)
+    private var selectedProvider: Provider? = null
+    private var lastProvider: Provider? = null
+    private val providerHeading = chip("") { backToList() }
+    private val refreshButton = chip("↻") { refresh() }.apply {
+        textSize = 24f
+        contentDescription = "Refresh menu"
+    }
     private val wordmark = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
     // Activity-local only. Never write a signed URL to disk.
     class Memory {
-        var tab = Tab.SITES
-        var site: Website? = null
+        var tab = Tab.PROVIDERS
+        var selectedProvider: Provider? = null
         var sport: String? = null
         var page: Channel? = null
         var key: String? = null
@@ -82,20 +85,20 @@ internal class SportsMenu(
     private var anchor: View? = null
     private var fixtureKey: String? = null
     enum class Tab(val title: String) {
-        SITES("Websites"), CHANNELS("Channels"), SPORTS("Sports")
+        PROVIDERS("Providers"), CHANNELS("Channels"), SPORTS("Sports")
     }
     private val panel = LinearLayout(host)
     private val body = LinearLayout(host)
     private val scroll = ScrollView(host)
     private val tabs = LinearLayout(host)
     @Volatile private var request = 0
-    private var section = Tab.SITES
+    private var section = Tab.PROVIDERS
     private var sport: String? = null
     private var page: Channel? = null
     private var cached = emptyList<Fixture>()
     private var fixtureScroll = 0
     private var sportScroll = 0
-    private var fixtureIndex = 0
+    private var scheduleUpdate: Runnable? = null
 
     private fun Int.px() = host.dp(this)
     private fun pad(view: View, x: Int, y: Int) = view.setPadding(x.px(), y.px(), x.px(), y.px())
@@ -121,18 +124,15 @@ internal class SportsMenu(
             typeface = Typeface.create("sans-serif-black", Typeface.ITALIC)
             letterSpacing = -0.045f
         }
-        siteHeading.isSingleLine = true
-        siteHeading.ellipsize = android.text.TextUtils.TruncateAt.END
-        siteHeading.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        siteHeading.setPadding(10.px(), 0, 8.px(), 0)
-        head.addView(siteHeading, LinearLayout.LayoutParams(0, 48.px(), 1f))
+        providerHeading.isSingleLine = true
+        providerHeading.ellipsize = android.text.TextUtils.TruncateAt.END
+        providerHeading.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        providerHeading.setPadding(10.px(), 0, 8.px(), 0)
+        head.addView(providerHeading, LinearLayout.LayoutParams(0, 48.px(), 1f))
         wordmark.addView(brand)
         wordmark.addView(host.caption(" TV", 22, lime).apply { typeface = brand.typeface })
         head.addView(wordmark, LinearLayout.LayoutParams(0, 48.px(), 1f))
-        head.addView(chip("↻") { refresh() }.apply {
-            textSize = 24f
-            contentDescription = "Refresh menu"
-        }, 48.px(), 48.px())
+        head.addView(refreshButton, 48.px(), 48.px())
         head.addView(chip("×") { dismiss() }.apply {
             contentDescription = "Close"
             textSize = 26f
@@ -173,20 +173,20 @@ internal class SportsMenu(
         resize(host.resources.configuration)
         show()
         if (page != null) {
-            site = Website.forUrl(page.url)
-            if (site != null) return feeds(page, refresh = true)
+            selectedProvider = Provider.forUrl(page.url)
+            if (selectedProvider != null) return feeds(page, refresh = true)
         }
         if (index == 1) {
-            site = playingSite?.takeIf { it.sports.isNotEmpty() }
-                ?: Website.entries.firstOrNull { it.sports.isNotEmpty() }
-            if (site != null) return sports()
+            selectedProvider = playingProvider?.takeIf { it.sports.isNotEmpty() }
+                ?: Provider.entries.firstOrNull { it.sports.isNotEmpty() }
+            if (selectedProvider != null) return sports()
         }
         restore()
     }
 
     private fun rememberMenu() {
         memory.tab = section
-        memory.site = site
+        memory.selectedProvider = selectedProvider
         memory.sport = sport
         memory.page = page
         memory.fixtureKey = fixtureKey
@@ -205,7 +205,7 @@ internal class SportsMenu(
     }
 
     private fun restore(refresh: Boolean = false) {
-        site = memory.site
+        selectedProvider = memory.selectedProvider
         sport = memory.sport
         fixtureKey = memory.fixtureKey
         restoreKey = memory.key
@@ -213,7 +213,7 @@ internal class SportsMenu(
         val match = memory.page
         val category = memory.sport
         when (memory.tab) {
-            Tab.SITES -> websites()
+            Tab.PROVIDERS -> providers()
             Tab.CHANNELS -> channelList()
             Tab.SPORTS -> when {
                 match != null -> feeds(match, refresh)
@@ -236,29 +236,31 @@ internal class SportsMenu(
         Toast.makeText(host, "Refreshing menu…", Toast.LENGTH_SHORT).show()
     }
 
-    private fun websites() {
-        site?.let { lastSite = it }
-        site = null
-        reset(Tab.SITES)
-        heading("BROWSE BY WEBSITE")
-        Website.entries.forEachIndexed { index, provider ->
+    private fun providers() {
+        selectedProvider?.let { lastProvider = it }
+        selectedProvider = null
+        reset(Tab.PROVIDERS)
+        heading("PROVIDERS")
+        Provider.entries.forEachIndexed { index, provider ->
             val detail = listOfNotNull(
                 provider.channels.size.takeIf { it > 0 }?.let { if (it == 1) "1 channel" else "$it channels" },
                 provider.sports.joinToString().takeIf { provider.sports.size in 1..2 },
                 provider.sports.size.takeIf { it > 2 }?.let { "$it sports" }
             ).joinToString("  ·  ")
-            val playing = provider == playingSite
+            val playing = provider == playingProvider
             row(provider.title, detail, if (playing) "●" else (index + 1).toString().padStart(2, '0'),
                 selected = playing) {
-                site = provider
+                selectedProvider = provider
                 if (provider.channels.isEmpty()) sports() else channelList()
             }
         }
-        focus(body.getChildAt(1 + (lastSite?.ordinal ?: 0)))
+        focus(body.getChildAt(1 + (lastProvider?.ordinal ?: 0)), if ((lastProvider?.ordinal ?: 0) == 0) 0 else null)
     }
 
     private fun reset(tab: Tab) {
         section = tab
+        scheduleUpdate?.let(body::removeCallbacks)
+        scheduleUpdate = null
         request++
         lastRow = null
         anchor = null
@@ -270,16 +272,15 @@ internal class SportsMenu(
         body.removeAllViews()
         scroll.scrollTo(0, 0)
         tabs.removeAllViews()
-        val provider = site
-        siteHeading.visibility = if (provider == null) View.GONE else View.VISIBLE
+        val provider = selectedProvider
+        providerHeading.visibility = if (provider == null) View.GONE else View.VISIBLE
         wordmark.visibility = if (provider == null) View.VISIBLE else View.GONE
         val detail = page != null || sport != null
         val backLabel = if (page != null && sport != null) sport else provider?.title
-        siteHeading.text = "‹   ${backLabel.orEmpty()}"
-        siteHeading.contentDescription = if (detail) "Back to $backLabel" else "Back to Websites"
+        providerHeading.text = "‹   ${backLabel.orEmpty()}"
+        providerHeading.contentDescription = if (detail) "Back to $backLabel" else "Back to Providers"
         val available = buildList {
-            if (provider == null) add(Tab.SITES)
-            if (provider == null || provider.channels.isNotEmpty()) add(Tab.CHANNELS)
+            if (!provider?.channels.isNullOrEmpty()) add(Tab.CHANNELS)
             if (!provider?.sports.isNullOrEmpty()) add(Tab.SPORTS)
         }
         tabs.visibility = if (!detail && available.size > 1) View.VISIBLE else View.GONE
@@ -287,7 +288,7 @@ internal class SportsMenu(
         for (item in available) {
             val button = chip(item.title, item == section) {
                 when (item) {
-                    Tab.SITES -> websites()
+                    Tab.PROVIDERS -> providers()
                     Tab.CHANNELS -> channelList()
                     Tab.SPORTS -> sports()
                 }
@@ -297,7 +298,8 @@ internal class SportsMenu(
         }
     }
 
-    private fun activeTab(): View = tabs.findViewWithTag<View>(section) ?: siteHeading
+    private fun activeTab(): View = if (selectedProvider == null) refreshButton
+        else tabs.findViewWithTag<View>(section) ?: providerHeading
 
     private fun heading(text: String) {
         body.addView(host.caption(text, 11, muted, true).apply {
@@ -325,20 +327,21 @@ internal class SportsMenu(
 
     override fun dismiss() {
         if (isShowing) rememberMenu()
+        scheduleUpdate?.let(body::removeCallbacks)
+        scheduleUpdate = null
         request++
         super.dismiss()
     }
 
     private fun channelList() {
         reset(Tab.CHANNELS)
-        val items = site?.channels ?: channels
+        val items = requireNotNull(selectedProvider).channels
         fun render(sorted: List<Channel>, target: String?, initial: Boolean) {
             body.removeAllViews()
-            heading("CHANNEL FEEDS   ·   ${items.size}")
             sorted.forEachIndexed { index, item -> channel(item, index) }
             if (initial || target != null) {
                 val index = sorted.indexOfFirst { it.url == target }.coerceAtLeast(0)
-                focus(body.getChildAt(1 + index), if (index == 0) 0 else null)
+                focus(body.getChildAt(index), if (index == 0) 0 else null)
             }
         }
         val original = Availability.sorted(items)
@@ -361,11 +364,10 @@ internal class SportsMenu(
     private fun channel(item: Channel, index: Int, from: Channel? = null) {
         val selected = item.url == current
         val marker = if (selected) "●" else (index + 1).toString().padStart(2, '0')
-        val provider = site ?: Website.forUrl(item.url)
-        val title = provider?.let { item.name.removeSuffix(" · ${it.title}") } ?: item.name
-        val detail = listOfNotNull(provider?.title?.takeIf { site == null },
-            Availability.status(item).label.takeIf { it.isNotEmpty() }).joinToString(" · ")
-        row(title, detail, marker = marker, selected = selected, playable = true, key = item.url) {
+        val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
+        val status = Availability.status(item)
+        row(title, status.label, marker = marker, selected = selected, playable = true, key = item.url,
+            unavailable = status == Availability.Status.OFFLINE) {
             dismiss()
             select(item.url, item.name, from)
         }
@@ -377,7 +379,7 @@ internal class SportsMenu(
         page = null
         cached = emptyList()
         reset(Tab.SPORTS)
-        val sports = requireNotNull(site).sports
+        val sports = requireNotNull(selectedProvider).sports
         heading("MATCH GUIDES   ·   ${sports.size}")
         sports.forEachIndexed { index, label ->
             row(label, marker = (index + 1).toString().padStart(2, '0')) {
@@ -399,7 +401,7 @@ internal class SportsMenu(
             return showFixtures(cached, true)
         }
         cached = emptyList()
-        val provider = requireNotNull(site)
+        val provider = requireNotNull(selectedProvider)
         load({ provider.fixtures(label) }, { fixtures(label) }) { items ->
             cached = items
             showFixtures(items, false)
@@ -408,27 +410,46 @@ internal class SportsMenu(
 
     private fun showFixtures(items: List<Fixture>, restore: Boolean) {
         val times = FixtureTimes()
-        heading("LOCAL TIME   ·   ${times.zoneLabel}")
-        val offset = body.childCount
-        items.forEachIndexed { index, fixture ->
-            val description = listOfNotNull(
-                fixture.league.takeIf { it.isNotBlank() },
-                times.date(fixture.startMillis)
-            ).joinToString(" · ")
-            row(fixture.title, description, times.time(fixture.startMillis), timed = true, key = fixture.url) {
-                fixtureKey = fixture.url
-                fixtureScroll = scroll.scrollY
-                fixtureIndex = index
-                feeds(Channel(fixture.title, fixture.url))
+        val now = System.currentTimeMillis()
+        val schedule = Schedule(items, now)
+        fun section(label: String, fixtures: List<Fixture>, empty: String) {
+            heading(label)
+            if (fixtures.isEmpty()) {
+                body.addView(host.caption(empty, 15, muted).apply { pad(this, 12, 12) })
+            }
+            fixtures.forEach { fixture ->
+                val description = listOfNotNull(fixture.league, times.date(fixture.startMillis)).joinToString(" · ")
+                row(fixture.title, description, times.time(fixture.startMillis), timed = true, key = fixture.url) {
+                    fixtureKey = fixture.url
+                    fixtureScroll = scroll.scrollY
+                    feeds(Channel(fixture.title, fixture.url))
+                }
             }
         }
-        focus(body.getChildAt(offset + if (restore) fixtureIndex else 0), if (restore) fixtureScroll else 0)
+        section("LIVE NOW", schedule.live, "No events are live right now.")
+        section("UPCOMING", schedule.upcoming, "No upcoming events.")
+        val first = (0 until body.childCount).map { body.getChildAt(it) }.firstOrNull { it.isFocusable }
+        val previous = if (restore) fixtureKey?.let { body.findViewWithTag<View>(it) } else null
+        focus(previous ?: first, if (previous != null) fixtureScroll else 0)
+        schedule.nextChange?.let { change ->
+            val id = request
+            val update = Runnable {
+                if (isShowing && request == id) {
+                    val anchor = visibleAnchor()
+                    restoreKey = anchor?.tag as? String
+                    restoreOffset = (anchor?.top ?: 0) - scroll.scrollY
+                    fixtures(requireNotNull(sport), restore = true)
+                }
+            }
+            scheduleUpdate = update
+            body.postDelayed(update, change - now)
+        }
     }
 
     private fun feeds(match: Channel, refresh: Boolean = false) {
         page = match
         reset(Tab.SPORTS)
-        val provider = requireNotNull(site)
+        val provider = requireNotNull(selectedProvider)
         load({ provider.feeds(match.url, refresh) }, { feeds(match, refresh = true) }) { items ->
             val offset = body.childCount
             items.forEachIndexed { index, item -> channel(item, index, match) }
@@ -453,7 +474,7 @@ internal class SportsMenu(
                 if (!isShowing || request != id || host.isDestroyed) return@runOnUiThread
                 body.removeView(loading)
                 val items = result.getOrNull().orEmpty()
-                if (items.isNotEmpty()) render(items)
+                if (items.isNotEmpty() || (result.isSuccess && page == null)) render(items)
                 else {
                     val message = when {
                         result.exceptionOrNull() is FootyStreams.NoLinksPublished ->
@@ -461,7 +482,6 @@ internal class SportsMenu(
                         result.exceptionOrNull() is FootyStreams.WebPlayerOnly ->
                             "FootyStreams lists a web player for this event. Sports TV can’t play it yet."
                         result.isFailure -> "Couldn’t load the guide. Check your connection."
-                        page == null -> "No fixtures available."
                         else -> "No native feeds available. Check again closer to the start or try another source."
                     }
                     body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
@@ -475,7 +495,8 @@ internal class SportsMenu(
 
     private fun row(
         title: String, description: String = "", marker: String, timed: Boolean = false,
-        selected: Boolean = false, playable: Boolean = false, key: String = title, click: () -> Unit
+        selected: Boolean = false, playable: Boolean = false, key: String = title,
+        unavailable: Boolean = false, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
@@ -487,9 +508,12 @@ internal class SportsMenu(
         }
         val mark = host.caption(marker, 13, if (selected || timed) lime else muted, true)
         val name = host.caption(title, 17, if (selected) lime else Color.WHITE, true)
-        val sub = host.caption(description, 14, muted)
+        val subColor = if (unavailable) 0xffff7878.toInt() else muted
+        val sub = host.caption(description, 14, subColor).apply {
+            if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        }
         val end = host.caption(if (playable) "▶" else "›", if (playable) 12 else 24, muted)
-        row.addView(mark, (if (timed) 54 else 36).px(), -2)
+        row.addView(mark, (if (timed) 82 else 36).px(), -2)
         end.setPadding(8.px(), 0, 0, 0)
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
@@ -502,7 +526,7 @@ internal class SportsMenu(
             if (focused) anchor = row
             name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
             mark.setTextColor(if (focused) ink else if (selected || timed) lime else muted)
-            sub.setTextColor(if (focused) ink else muted)
+            sub.setTextColor(if (!focused) subColor else if (unavailable) 0xff941526.toInt() else ink)
             end.setTextColor(if (focused) ink else muted)
         }
         row.setOnClickListener { anchor = row; click() }
@@ -524,7 +548,7 @@ internal class SportsMenu(
                     return activeTab().requestFocus()
                 }
             }
-            if ((row?.parent === tabs || row === siteHeading && tabs.visibility == View.GONE) &&
+            if ((row?.parent === tabs || row === activeTab() && tabs.visibility == View.GONE) &&
                 key == KeyEvent.KEYCODE_DPAD_DOWN) {
                 val target = lastRow?.takeIf { it.parent === body }
                     ?: (0 until body.childCount).map { body.getChildAt(it) }
@@ -540,7 +564,7 @@ internal class SportsMenu(
         when {
             section == Tab.SPORTS && page != null && activeSport != null -> fixtures(activeSport, true)
             section == Tab.SPORTS && (page != null || activeSport != null) -> sports(true)
-            site != null -> websites()
+            selectedProvider != null -> providers()
             else -> dismiss()
         }
     }

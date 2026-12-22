@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getPreferences(0)
         // Discard legacy addresses entered manually, retaining provider selections.
         val saved = prefs.getString("url", null)
-        if (saved != null && Website.forUrl(saved) == null) {
+        if (saved != null && Provider.forUrl(saved) == null) {
             prefs.edit().remove("url").remove("name").remove("fixture").remove("fixtureTitle").apply()
         }
         source = state?.getString("url") ?: prefs.getString("url", null) ?: channels.first().url
@@ -241,7 +241,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun select(url: String, name: String?, match: Channel?) {
         fixture = match
-        val temporaryFeed = match?.url?.let(Website::forUrl) == Website.FOOTY && channelFor(url) == null
+        val temporaryFeed = match?.url?.let(Provider::forUrl) == Provider.FOOTY && channelFor(url) == null
         val savedUrl = url.takeUnless { temporaryFeed || Sources.isStreamerPlaylist(it) }
         getPreferences(0).edit().putString("url", savedUrl)
             .putString("name", name.takeIf { savedUrl != null })

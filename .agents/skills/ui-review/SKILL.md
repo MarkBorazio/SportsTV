@@ -12,3 +12,5 @@ Capture the same relevant state on portrait and landscape phones and a Leanback 
 Use only remote keys for the TV pass. Traverse tabs, a deep list, a feed, Back, exit confirmation and Retry. Check that returning from a feed restores position and that loading, error and Browse states never overlap transport controls.
 
 Report each reproducible issue with device, state, input sequence, impact and suggested correction. For requested fixes, compare before and after at matching dimensions and recheck both input methods.
+
+Verify the Providers root has no tabs. Test provider-specific channel and sports navigation, live and upcoming sections, the no-live message, local AM/PM labels and bold red Unavailable text with and without focus.

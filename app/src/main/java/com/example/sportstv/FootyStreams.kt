@@ -18,7 +18,7 @@ object FootyStreams {
     internal fun feeds(page: String, read: (String, String?) -> String, refresh: Boolean): List<Channel> {
         if (page.trimEnd('/') != Guide.footyHome + "events/world-darts-championship")
             return discover(page, read)
-        val alternate = Website.SPORT1.channels.map { it.copy(name = "${it.name} · Scheduled coverage") }
+        val alternate = Provider.SPORT1.channels.map { it.copy(name = "${it.name} · Scheduled coverage") }
         if (!refresh && alternate.isNotEmpty()) return alternate
         val published = try {
             discover(page, read)

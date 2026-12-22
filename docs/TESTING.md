@@ -71,7 +71,7 @@ adb -s "$serial" logcat -d -s SportsTVTest:I
 
 The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 first frames and 23 playlist HTTP 404 responses. These are observations from one run. Recheck when availability matters. Willow now produced video on both emulators using its video-only profile. Audio was absent in the inspected segments.
 
-| Website | First frame | Playlist HTTP 404 |
+| Provider | First frame | Playlist HTTP 404 |
 | --- | --- | --- |
 | CricHD | Fox 501 · Fox Cricket, A Sports HD, Astro Cricket, PTV Sports, Sky Cricket, Star Sports 1, Willow, Willow Cricket, Willow HD, Willow Xtra | CricLife 1, CricLife 2, CricLife 3 · Hindi, Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, Star Sports Hindi, SuperSport Cricket, T Sports HD, Ten Sports |
 | CricGo | A Sports HD, Astro Cricket, Fox 501 · Fox Cricket, PTV Sports, Sky Cricket, Star Sports 1, Willow Cricket, Willow Xtra | Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, Star Sports Hindi, SuperSport Cricket, T Sports HD, Ten Sports |
@@ -79,7 +79,7 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 ## Rotation, menu and Cast
 
 - Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
-- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture and the top-level Channels list separately.
+- Open a provider, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture and the top-level Channels list separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
 
 ### CricHD SBS match playback
@@ -125,7 +125,7 @@ mkdir -p app/build/reports
 adb exec-out run-as com.example.sportstv tar -cf - files/audit > "app/build/reports/${ANDROID_SERIAL}-audit.tar"
 ```
 
-Use `-e scope channels`, `-e scope events` or a Website enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and at least 12 more rendered frames over at least 2.2 seconds, including new output at the last sample. This avoids false timeouts when the HLS window slides. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.
+Use `-e scope channels`, `-e scope events` or a Provider enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and at least 12 more rendered frames over at least 2.2 seconds, including new output at the last sample. This avoids false timeouts when the HLS window slides. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.
 
 Use `-e scope direct` for the channel-only providers. After a full sweep use `-e scope recheck` to retry timeouts with a 65-second deadline. This reads the previous all.tsv on the same installation. Use the source label to match across runs because capture numbers are local to a run. Recheck only sees feeds still listed.
 
@@ -161,3 +161,6 @@ awk -F '\t' '
   END { for (step in total) print step, total[step], passed[step]+0 }
 ' "$scope.tsv" "$scope-routes.tsv"
 ```
+
+
+Verify Browse opens to Providers without global tabs. Check that an empty guide still shows Live Now and Upcoming with empty messages. A scheduled event moves into Live Now at kickoff and leaves at the supplied end time. If only a start is published, a started event remains live while listed. Check midnight, noon and local date rollover. Confirm Unavailable remains bold red on dark and lime backgrounds.

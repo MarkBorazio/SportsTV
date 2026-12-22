@@ -17,7 +17,7 @@ Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](..
 
 Prefer a verified direct request for each independent step. Compare results with the site, including pagination and unavailable fixtures. When a direct route fails or its format changes, use a bounded fallback to the original published markup. When HTML is the only listing or player source, retain that parser and document the evidence. Do not invent URL patterns from a single example.
 
-Register the provider in Website.kt. Return stable selections and resolve temporary addresses at playback time. Detect the player by validated host, path and response format before choosing a resolver. Reuse existing Media3 handlers when compatible. Keep headers scoped to their destinations, and keep player scripts out of the app. Use the shared Browse stack, device-local times, refresh and focus restoration. Hide tabs when there is only one choice.
+Register the provider in Provider.kt. Return stable selections and resolve temporary addresses at playback time. Detect the player by validated host, path and response format before choosing a resolver. Reuse existing Media3 handlers when compatible. Keep headers scoped to their destinations, and keep player scripts out of the app. Use the shared Browse stack, device-local times, refresh and focus restoration. Hide tabs when there is only one choice.
 
 ## Verify and iterate
 

@@ -22,7 +22,7 @@ class ProviderSweepTest {
         assumeTrue(args.getString("audit") == "yes")
         val scope = args.getString("scope") ?: "all"
         require(scope in setOf("all", "channels", "events", "direct", "recheck") ||
-            Website.entries.any { it.name == scope })
+            Provider.entries.any { it.name == scope })
         val retry = if (scope == "recheck") {
             val rows = File(folder, "all.tsv").readLines().drop(1).map { it.split('\t') }
             val keys = rows.filter { it[1] == "timeout" }.map { it[2] }.toSet()
@@ -97,7 +97,7 @@ class ProviderSweepTest {
                     capture("")
                     report.appendText("$label\t$result\t$key.jpg\n")
                 }
-                if (scope != "channels") for (site in Website.entries.reversed()) {
+                if (scope != "channels") for (site in Provider.entries.reversed()) {
                     if (scope !in listOf("all", "events", "recheck", site.name)) continue
                     for (sport in site.sports) {
                         if (scope == "recheck" && retry.none { it.startsWith("${site.name} $sport ") }) continue
@@ -125,7 +125,7 @@ class ProviderSweepTest {
                         }
                     }
                 }
-                if (scope == "direct") Website.entries.filter { it.directCatalog }.forEach { site ->
+                if (scope == "direct") Provider.entries.filter { it.directCatalog }.forEach { site ->
                     site.channels.forEach { check(it, it.name) }
                 }
                 if (scope == "all" || scope == "channels" || scope == "recheck") channels.forEach { check(it, it.name) }

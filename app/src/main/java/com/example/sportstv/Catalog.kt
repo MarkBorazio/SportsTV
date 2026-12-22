@@ -17,7 +17,7 @@ class SportsApplication : Application() {
 }
 
 object Catalog {
-    lateinit var byWebsite: Map<Website, List<Channel>>
+    lateinit var byProvider: Map<Provider, List<Channel>>
         private set
     lateinit var all: List<Channel>
         private set
@@ -30,7 +30,7 @@ object Catalog {
     fun load(app: Application) {
         val ids = JSONObject(app.assets.open("playsza.json").bufferedReader().use { it.readText() })
         embeds = buildMap {
-            for (site in Website.entries) {
+            for (site in Provider.entries) {
                 val prefix = site.player ?: continue
                 val routes = ids.optJSONObject(site.name.lowercase()) ?: continue
                 for (id in routes.keys()) {
@@ -40,7 +40,7 @@ object Catalog {
                 }
             }
         }
-        byWebsite = Website.entries.associateWith { site ->
+        byProvider = Provider.entries.associateWith { site ->
             val player = site.player
             if (player == null && !site.directCatalog) return@associateWith emptyList()
             val path = "channels/${site.name.lowercase()}.json"
@@ -55,11 +55,11 @@ object Catalog {
                 }
                 val id = row.getString("id")
                 require(id.matches(Regex("[A-Za-z0-9_-]+")))
-                val label = if (site == Website.CRICGO) "$name · ${site.title}" else name
+                val label = if (site == Provider.CRICGO) "$name · ${site.title}" else name
                 Channel(label, "${player}id=$id", row.optBoolean("videoOnly"))
             }
         }
-        all = byWebsite.values.flatten()
+        all = byProvider.values.flatten()
         byUrl = all.associateBy { it.url }
     }
 }

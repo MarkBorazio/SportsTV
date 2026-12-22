@@ -1,7 +1,7 @@
 package com.example.sportstv
 
 /** A single registration describes each site's catalogue, fixture and feed routes. */
-enum class Website(
+enum class Provider(
     val title: String,
     val home: String,
     val player: String? = null,
@@ -31,7 +31,7 @@ enum class Website(
 
     val directCatalog get() = sports.isEmpty() && player == null
 
-    val channels get() = Catalog.byWebsite[this].orEmpty()
+    val channels get() = Catalog.byProvider[this].orEmpty()
     private fun owns(url: String) = if (directCatalog) channels.any { it.url == url }
         else url.startsWith(home) || player?.let(url::startsWith) == true
 

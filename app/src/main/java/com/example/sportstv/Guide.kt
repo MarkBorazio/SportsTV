@@ -12,8 +12,17 @@ data class Fixture(
     val url: String,
     val league: String,
     val startMillis: Long?,
-    val sport: String
+    val sport: String,
+    val endMillis: Long? = null
 )
+
+internal class Schedule(items: List<Fixture>, now: Long) {
+    private val active = items.filter { it.endMillis == null || now < it.endMillis }
+    val live = active.filter { it.startMillis != null && it.startMillis <= now }
+    val upcoming = active.filter { it.startMillis == null || it.startMillis > now }
+    val nextChange = active.flatMap { listOfNotNull(it.startMillis, it.endMillis) }
+        .filter { it > now }.minOrNull()
+}
 
 object Guide {
     const val home = "https://crichd.mobile/"
@@ -80,6 +89,7 @@ object Guide {
 
     private val event = Regex("""href="(https://www\.footystreams\.pk/events/[\w-]+)"""")
     private val footyTime = Regex("""data-start="([^"]+)"""")
+    private val footyEnd = Regex("""data-end="([^"]+)"""")
     private val team = Regex("""<img[^>]+>\s*([^<]+?)\s*</div>""")
     fun footy(html: String, sport: String) = html.split("</a>").mapNotNull { block ->
         val link = event.find(block) ?: return@mapNotNull null
@@ -94,7 +104,8 @@ object Guide {
             else -> teams.joinToString(" vs ")
         }
         val league = if (sport == "Basketball") "NBA" else sport
-        Fixture(title, url, "$league · FootyStreams", instant(footyTime.find(card)?.groupValues?.get(1)), sport)
+        Fixture(title, url, "$league · FootyStreams", instant(footyTime.find(card)?.groupValues?.get(1)), sport,
+            instant(footyEnd.find(card)?.groupValues?.get(1)))
     }.distinctBy { it.url }
 
     private val watch = Regex(

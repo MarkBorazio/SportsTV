@@ -27,10 +27,10 @@ class PlaybackTest {
         assumeTrue(args.getString("live") == "yes" && args.containsKey("event"))
         val page = requireNotNull(args.getString("event"))
         args.getString("sport")?.let { sport ->
-            val listing = Website.FOOTY.fixtures(sport)
+            val listing = Provider.FOOTY.fixtures(sport)
             assertTrue("Event missing from $sport", listing.any { it.url == page })
         }
-        val feeds = Website.FOOTY.feeds(page)
+        val feeds = Provider.FOOTY.feeds(page)
         assertTrue("No advertised feed", feeds.isNotEmpty())
         val index = (args.getString("feedNumber")?.toInt() ?: 1) - 1
         require(index in feeds.indices) { "Requested feed missing" }
@@ -44,7 +44,7 @@ class PlaybackTest {
         val page = requireNotNull(args.getString("fixture"))
         require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
         val feed = requireNotNull(args.getString("feed")).also { require(it.isNotBlank()) }
-        val channel = Website.SBS.feeds(page).single { it.name.contains(feed, ignoreCase = true) }
+        val channel = Provider.SBS.feeds(page).single { it.name.contains(feed, ignoreCase = true) }
         val outcome = probe(Sources.resolve(channel.url), 60L, sustained = true)
         assertTrue("${channel.name} | $outcome", outcome == "frame")
     }

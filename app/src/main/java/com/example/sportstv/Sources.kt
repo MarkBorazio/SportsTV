@@ -25,9 +25,9 @@ object Sources {
 
     fun resolve(url: String, refresh: Boolean = false): Stream {
         require(validSource(url))
-        val provider = Website.forUrl(url)
+        val provider = Provider.forUrl(url)
         if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
-        if (provider?.player == null && provider != Website.SBS) Resolution.record(Resolution.Step.DIRECT)
+        if (provider?.player == null && provider != Provider.SBS) Resolution.record(Resolution.Step.DIRECT)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }
