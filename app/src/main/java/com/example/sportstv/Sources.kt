@@ -13,12 +13,20 @@ data class Stream(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val videoOnly: Boolean = false,
-    val sbsSegments: Boolean = false
+    val pngSegments: Boolean = false
 )
 
 object Sources {
+    fun isStreamerPlaylist(url: String): Boolean {
+        val uri = URI(url)
+        return uri.host?.endsWith(".indianservers.st") == true && uri.path.endsWith(".m3u8")
+    }
+
     fun resolve(url: String): Stream {
         require(validSource(url))
+        if (isStreamerPlaylist(url)) {
+            return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
+        }
         return Website.forUrl(url)?.resolve(url) ?: Stream(url)
     }
 

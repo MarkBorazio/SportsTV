@@ -52,7 +52,7 @@ object FootyStreams {
     }
 
     internal fun nativeLinks(html: String): List<String> = targets(html).mapNotNull { url ->
-        if (broadcaster.matches(url)) return@mapNotNull url
+        if (broadcaster.matches(url) || (validSource(url) && Sources.isStreamerPlaylist(url))) return@mapNotNull url
         val uri = Uri.parse(url)
         if (validSource(url) && uri.host in setOf("www.footystreams.pk", "playeraio.top", "streamer.st") &&
             uri.lastPathSegment?.substringAfterLast('.') in setOf("m3u8", "mpd", "mp4")) url else null

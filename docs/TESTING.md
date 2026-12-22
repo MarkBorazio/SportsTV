@@ -100,4 +100,4 @@ It does not establish whether the website can play the same feed.
 
 ### FootyStreams live event
 
-Run the same instrumentation command with `PlaybackTest#footyEvent`, `-e live yes` and `-e event` followed by the full FootyStreams event URL instead of the fixture and feed arguments. The test checks the first feed. A WebPlayerOnly result means the embed was found without a playable native link.
+Run the same instrumentation command with `PlaybackTest#footyEvent`, `-e live yes` and `-e event` followed by the full FootyStreams event URL instead of the fixture and feed arguments. Add `-e sport Darts` to verify the event appears in the Darts guide before checking the first feed. A WebPlayerOnly result means the embed was found without a playable native link.

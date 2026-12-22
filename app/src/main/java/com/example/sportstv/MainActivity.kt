@@ -172,8 +172,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun select(url: String, name: String?, match: Channel?) {
         fixture = match
-        val savedUrl = if (match?.url?.let(Website::forUrl) == Website.FOOTY &&
-            channelFor(url) == null) null else url
+        val temporaryFeed = match?.url?.let(Website::forUrl) == Website.FOOTY && channelFor(url) == null
+        val savedUrl = url.takeUnless { temporaryFeed || Sources.isStreamerPlaylist(it) }
         getPreferences(0).edit().putString("url", savedUrl)
             .putString("name", name.takeIf { savedUrl != null })
             .putString("fixture", match?.url.takeIf { savedUrl != null })
@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(out: Bundle) {
         remember()
-        out.putString("url", source)
+        out.putString("url", source.takeUnless(Sources::isStreamerPlaylist))
         out.putString("fixture", fixture?.url)
         out.putString("fixtureTitle", fixture?.name)
         out.putLong("position", position)

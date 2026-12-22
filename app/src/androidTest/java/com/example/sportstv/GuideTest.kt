@@ -21,8 +21,31 @@ class GuideTest {
         val image = android.graphics.Bitmap.createBitmap(pixels, 8, 8, android.graphics.Bitmap.Config.ARGB_8888)
         image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png)
         image.recycle()
-        assertArrayEquals(media, SbsDataSource.unpack(png.toByteArray().inputStream()).use { it.readBytes() })
-        assertArrayEquals(media, SbsDataSource.unpack(media.inputStream()).use { it.readBytes() })
+        assertArrayEquals(media, PngSegmentDataSource.unpack(png.toByteArray().inputStream()).use { it.readBytes() })
+        assertArrayEquals(media, PngSegmentDataSource.unpack(media.inputStream()).use { it.readBytes() })
+    }
+
+    @androidx.media3.common.util.UnstableApi
+    @Test fun streamerPackets() {
+        val media = ByteArray(188 * 3) { if (it % 188 == 0) 71 else 0 }
+        val image = java.nio.ByteBuffer.allocate(63 + media.size + 12).apply {
+            putLong(0x89504E470D0A1A0AuL.toLong())
+            putInt(16, 1)
+            putInt(20, 1)
+            putInt(33, 18)
+            putInt(37, 0x49444154)
+            position(63)
+            put(media)
+            putLong(0x49454e44L)
+        }.array()
+        fun decode() = PngSegmentDataSource.unpack(image.inputStream()).use { it.readBytes() }
+        assertArrayEquals(media, decode())
+        image[63 + 188] = 0
+        assertThrows(java.io.IOException::class.java) { decode() }
+        val playlist = "https://live.indianservers.st/index.m3u8"
+        assertEquals(listOf(playlist), FootyStreams.nativeLinks("""<source src="$playlist">"""))
+        assertTrue(Sources.resolve(playlist).pngSegments)
+        assertFalse(Sources.resolve("https://otherindianservers.st/index.m3u8").pngSegments)
     }
 
     @Test fun sbsRefreshReplacesExpiredParameters() {

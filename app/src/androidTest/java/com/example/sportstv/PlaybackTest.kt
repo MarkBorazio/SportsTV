@@ -26,6 +26,10 @@ class PlaybackTest {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("live") == "yes" && args.containsKey("event"))
         val page = requireNotNull(args.getString("event"))
+        args.getString("sport")?.let { sport ->
+            val listing = Website.FOOTY.fixtures(sport)
+            assertTrue("Event missing from $sport", listing.any { it.url == page })
+        }
         val feeds = Website.FOOTY.feeds(page)
         assertTrue("No advertised feed", feeds.isNotEmpty())
         val outcome = probe(Sources.resolve(feeds.first().url), 60L, sustained = true)

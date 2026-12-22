@@ -29,9 +29,9 @@ object Playback {
 
     fun local(context: Context, stream: Stream): ExoPlayer {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-        val factory = if (stream.sbsSegments) {
+        val factory = if (stream.pngSegments) {
             HlsMediaSource.Factory(HlsDataSourceFactory { type ->
-                if (type == C.DATA_TYPE_MEDIA) SbsDataSource(DefaultHttpDataSource.Factory().createDataSource())
+                if (type == C.DATA_TYPE_MEDIA) PngSegmentDataSource(DefaultHttpDataSource.Factory().createDataSource())
                 else http.createDataSource()
             })
         } else if (stream.videoOnly) {

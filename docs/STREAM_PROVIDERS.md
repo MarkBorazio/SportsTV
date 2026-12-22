@@ -11,7 +11,7 @@
 
 ## Integration boundaries
 
-The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. SbsDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.
+The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. PngSegmentDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.
 
 The URL validator checks HTTPS, host and absence of embedded user credentials. It cannot guarantee playable media. Scope provider-specific headers to that provider. Keep discovery restricted to intended listing and player URLs. Ignore advertisements and arbitrary page scripts.
 
@@ -24,3 +24,5 @@ Register each site in [Website.kt](../app/src/main/java/com/example/sportstv/Web
 [Catalog.kt](../app/src/main/java/com/example/sportstv/Catalog.kt) loads per-site JSON from [channels](../app/src/main/assets/channels/crichd.json) for providers with a player prefix. Each item has a display name and provider ID. Set videoOnly only when a stream advertises AAC without sending audio, as observed on Willow. Remove that exception if real audio returns.
 
 [Availability.kt](../app/src/main/java/com/example/sportstv/Availability.kt) limits checks to three workers and caches positive results for three minutes and others for one. Playlist checks do not guarantee successful decoding. HTTP 404 and 410 indicate missing playlists. Keep transient failures distinct from confirmed missing media. The default Cast receiver requests media independently of the phone's local HTTP headers.
+
+Streamer playlists on indianservers.st subdomains can be opened via Enter URL or a direct media link. The playlist request uses the player origin. Media requests omit playlist headers. For 1×1 PNG wrappers the decoder reads 188-byte transport packets after IDAT and strips the IEND trailer. Session playlists are temporary and are excluded from playback preferences. The interactive Streamer embed does not expose a stable playlist in its HTML.

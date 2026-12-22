@@ -39,7 +39,7 @@ object Football {
         val parent = "https://ondemand.st/"
         val session = JSONObject(Sources.readPage("https://messi.damitv.st/papi/ch-token", parent))
         return Stream(playbackUrl(playlist, session), mapOf("Referer" to parent, "Origin" to parent.dropLast(1)),
-            sbsSegments = true)
+            pngSegments = true)
     }
 
     internal fun playbackUrl(playlist: String, session: JSONObject): String {
