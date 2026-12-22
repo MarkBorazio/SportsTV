@@ -17,7 +17,7 @@ enum class Website(
         { Guide.cricGo(Sources.readPage(Guide.cricGoHome)) },
         { Guide.streams(Sources.readPage(it)) }),
     SBS("CricHD SBS", Football.matches, null, listOf("Football"), Football::resolve,
-        { Football.listings(Sources.readPage(Football.schedule)) },
+        { Football.currentListings() },
         { url -> Football.feeds(url, Sources.readPage(url)).map { it.first } }),
     FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { Stream(it) },
         { Guide.footy(Sources.readPage(Guide.footyHome + Guide.routes.getValue(it)), it) },

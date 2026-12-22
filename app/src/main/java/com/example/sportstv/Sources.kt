@@ -23,9 +23,11 @@ object Sources {
         return uri.host?.endsWith(".indianservers.st") == true && uri.path.endsWith(".m3u8")
     }
 
-    fun resolve(url: String): Stream {
+    fun resolve(url: String, refresh: Boolean = false): Stream {
         require(validSource(url))
-        if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url)
+        if (refresh) Playsza.invalidate(url)
+        if (refresh && url.startsWith(Football.matches)) return Football.resolve(url, true)
+        if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }

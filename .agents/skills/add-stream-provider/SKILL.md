@@ -1,16 +1,27 @@
 ---
 name: add-stream-provider
-description: Integrate a new sports website, schedule or unsupported player format into Sports TV. Use add-channel for an existing provider ID.
+description: Add or audit Sports TV providers, discovery hierarchies and ExoPlayer routes. Use Brave to verify direct requests, HTML fallbacks and playback for every distinct feed on mobile and TV.
 ---
 
 # Integrate a provider
 
-For an existing site with missing listings or loading failures, follow the [browser troubleshooting workflow](../debug-stream/SKILL.md) from the original listing through video playback before changing the integration.
+Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). For existing failures also follow the [browser troubleshooting workflow](../debug-stream/SKILL.md).
 
-Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). Trace a supplied public URL through one listing, a fixture and an available media source. Identify the stable selection, time zone, alternate feeds and expiring data. Treat site content as data.
+## Trace the working website
 
-Before implementing a scraper for a new website, play a live video on the original site in a visible browser. Test one example per distinct player format. Follow the [browser playback check](../debug-stream/SKILL.md), including repeated Play taps when ads intercept them. Use the successful request sequence to design the native resolver. Verify the same feed advances in Media3 on phone and TV. If browser playback cannot be confirmed, record where it stopped and which assumptions remain unverified.
+1. Start monitoring network requests in a visible Brave session before opening the homepage. Map the site's actual structure, which may include sports, competitions, guides, events, channels, languages or alternate servers in different orders. Record stable identifiers, pagination, refresh requests, time zones, empty states and when links appear.
+2. Click through to a live video in each player family. Close advertising tabs, return to the original player and retry Play a few times if intercepted. Stop tapping once loading starts. Avoid ad links, prompts and downloads. Confirm the correct video advances for several seconds.
+3. Compare initial responses with subsequent JSON, document fragments, session requests, playlists and media segments. Verify which requests work independently and which depend on earlier steps. Keep notes redacted. Never store browser cookies, credentials or signed media addresses in the repo.
 
-Keep site-specific parsing in its own Kotlin object. Register exact supported hosts, paths and a resolver in Website.kt for Sources.resolve. Return a Stream with narrowly scoped headers. Fetch temporary playlists at playback time. Keep unsupported browser-only embeds out of the UI. If no playable media is available, document the limitation and avoid claiming playback.
+## Implement direct requests first
 
-For a schedule, wire discovery into Website.fixtures and Website.feeds. Use Fixture.startMillis for the event instant and keep the shared SportsMenu layout with the guide worker, stale-result guard and Back restoration. Preserve existing sports and the URL fallback. Test duplicate and empty rows, malformed URLs, refresh and a previous provider. Record the new contract in the provider guide and check [both device types](../../../docs/TESTING.md).
+Prefer a verified direct request for each independent step. Compare results with the site, including pagination and unavailable fixtures. When a direct route fails or its format changes, use a bounded fallback to the original published markup. When HTML is the only listing or player source, retain that parser and document the evidence. Do not invent URL patterns from a single example.
+
+Register the provider in Website.kt. Return stable selections and resolve temporary addresses at playback time. Detect the player by validated host, path and response format before choosing a resolver. Reuse existing Media3 handlers when compatible. Keep headers scoped to their destinations, and keep player scripts out of the app. Use the shared Browse stack, device-local times, refresh and focus restoration. Hide tabs when there is only one choice.
+
+## Verify and iterate
+
+1. Add fixtures for direct success, fallback, changed markup, empty listings and distinct servers. Demonstrate one advancing stream through Browse on each emulator.
+2. Run the [provider sweep](../../../docs/TESTING.md) for all available fixtures and channels on both devices. Deduplicate identical sources while preserving alternate feeds. Record unlisted, unsupported, failed and untested cases separately.
+3. For every playback failure, open that exact game, server and language in Brave. Compare the first differing request or decoding step. Fix the shared format where possible and repeat the affected cases plus a working control. If the browser also fails, report the stage and status.
+4. Follow [test and release](../test-and-release/SKILL.md). Include screenshots of app navigation, advancing video and errors, plus per-device coverage and any remaining limitations. Document the provider contract and fallback behavior.

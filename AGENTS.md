@@ -5,7 +5,7 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 ## Product decisions
 
 - Keep playback in Media3 ExoPlayer. Do not introduce WebViews, external match links or browser playback.
-- Preserve all sports, existing channels and direct HTTPS playback when adding sources. Keep Enter URL at the bottom of Browse. Persist stable provider identifiers and resolve temporary media links at playback time.
+- Preserve all sports, existing channels and direct HTTPS playback when adding sources. Keep playback selections inside the catalogue and guides. Prefer verified direct requests with HTML fallback. Hide single tabs and show one Back destination per page. Persist stable provider identifiers and resolve temporary media links at playback time.
 - Follow the [design system](docs/DESIGN_SYSTEM.md) and [remote navigation](docs/TV_NAVIGATION.md). Every action must work with touch and a D-pad. Hide player controls throughout errors and browsing.
 - This is a public repository. Keep signing files, local SDK paths, credentials, signed playlists, raw provider pages and private logs out of commits.
 

@@ -3,6 +3,9 @@ package com.example.sportstv
 import androidx.appcompat.app.AppCompatActivity
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.StateListDrawable
+import androidx.activity.OnBackPressedCallback
+import android.app.Dialog
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.*
@@ -16,7 +19,8 @@ import java.util.concurrent.Executors
 
 @androidx.media3.common.util.UnstableApi
 class MainActivity : AppCompatActivity() {
-    private lateinit var video: PlayerView
+    internal lateinit var video: PlayerView
+        private set
     private lateinit var bar: LinearLayout
     private lateinit var title: TextView
     private lateinit var status: TextView
@@ -39,25 +43,73 @@ class MainActivity : AppCompatActivity() {
     private var fixture: Channel? = null
     private var position = 0L
     private var autoplay = true
-    private var failed = false
+    internal var failed = false
+        private set
     private var refreshed = false
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
 
-    private fun action(label: String, run: () -> Unit) = Button(this).apply {
+    private fun focusButton(label: String, primary: Boolean = false, run: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
         textSize = 16f
         setTextColor(Color.BLACK)
-        background = surface(lime, Color.WHITE, 24)
         stateListAnimator = null
         setOnClickListener { run() }
+        // Touch has no D-pad focus. Indicate the default action without consuming the first tap.
+        if (primary) {
+            val mode = ViewTreeObserver.OnTouchModeChangeListener { isActivated = it }
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.isActivated = v.isInTouchMode
+                    v.viewTreeObserver.addOnTouchModeChangeListener(mode)
+                }
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.viewTreeObserver.removeOnTouchModeChangeListener(mode)
+                }
+            })
+        }
+        fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
+        background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), highlighted())
+            addState(intArrayOf(android.R.attr.state_activated), highlighted())
+            addState(intArrayOf(android.R.attr.state_focused), highlighted())
+            addState(intArrayOf(), rounded(Color.WHITE, 24))
+        }
+    }
+
+    private fun confirmExit() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(0xff151a21.toInt(), 22)
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            addView(caption("Exit Sports TV?", 21, Color.WHITE, true))
+        }
+        val stay = focusButton("Cancel", primary = true) { dialog.dismiss() }
+        card.addView(LinearLayout(this).apply {
+            setPadding(0, dp(22), 0, 0)
+            addView(stay, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(focusButton("Exit") { dialog.dismiss(); finish() },
+                LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(12) })
+        })
+        dialog.setContentView(card)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(minOf(dp(380), resources.displayMetrics.widthPixels - dp(32)), -2)
+        stay.requestFocus()
     }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        source = state?.getString("url") ?: getPreferences(0).getString("url", channels.first().url)!!
         val prefs = getPreferences(0)
+        // Discard legacy addresses entered manually, retaining provider selections.
+        val saved = prefs.getString("url", null)
+        if (saved != null && Website.forUrl(saved) == null) {
+            prefs.edit().remove("url").remove("name").remove("fixture").remove("fixtureTitle").apply()
+        }
+        source = state?.getString("url") ?: prefs.getString("url", null) ?: channels.first().url
         fixture = (state?.getString("fixture") ?: prefs.getString("fixture", null))?.let {
             Channel(state?.getString("fixtureTitle") ?: prefs.getString("fixtureTitle", null) ?: "Match feeds", it)
         } ?: if (source.startsWith(Football.matches) && '#' in source) {
@@ -70,6 +122,14 @@ class MainActivity : AppCompatActivity() {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
             setShowPreviousButton(false)
+            // Extend the gradient behind the time bar without moving the transport buttons.
+            findViewById<View>(androidx.media3.ui.R.id.exo_bottom_bar)?.apply {
+                val extra = dp(44)
+                layoutParams = layoutParams.apply { height += extra }
+                setPadding(paddingLeft, paddingTop + extra, paddingRight, paddingBottom)
+                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.TRANSPARENT, 0x99000000.toInt(), 0xe6000000.toInt()))
+            }
             findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
                 setPlayedColor(lime)
                 setScrubberColor(lime)
@@ -96,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         }
         title.setPadding(0, 0, dp(8), 0)
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val channelButton = action("Browse") { showChannels() }
+        val channelButton = focusButton("Browse") { showChannels() }
         channelButton.setOnFocusChangeListener { _, focused ->
             video.controllerShowTimeoutMs = if (focused) 0 else 5000
         }
@@ -116,9 +176,9 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(24), dp(12), dp(24), dp(18))
         }
         panel.addView(status)
-        retry = action("Retry") { start() }
+        retry = focusButton("Retry", primary = true) { start(refresh = true) }
         panel.addView(retry, dp(128), dp(48))
-        alternatives = action("Match feeds") {
+        alternatives = focusButton("Match feeds") {
             showMenu(1, fixture)
         }
         panel.addView(alternatives, LinearLayout.LayoutParams(dp(160), dp(48)).apply {
@@ -133,6 +193,15 @@ class MainActivity : AppCompatActivity() {
             }
         })
         setContentView(root)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
+                    video.hideController()
+                    bar.visibility = View.GONE
+                    video.requestFocus()
+                } else confirmExit()
+            }
+        })
     }
 
     private fun resizeVideo(panelWidth: Int) {
@@ -170,7 +239,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun select(url: String, name: String?, match: Channel?) {
+    internal fun select(url: String, name: String?, match: Channel?) {
         fixture = match
         val temporaryFeed = match?.url?.let(Website::forUrl) == Website.FOOTY && channelFor(url) == null
         val savedUrl = url.takeUnless { temporaryFeed || Sources.isStreamerPlaylist(it) }
@@ -200,7 +269,7 @@ class MainActivity : AppCompatActivity() {
         retry.visibility = View.GONE
         alternatives.visibility = View.GONE
         worker.execute {
-            val result = runCatching { Sources.resolve(url) }
+            val result = runCatching { Sources.resolve(url, refresh) }
             runOnUiThread {
                 if (generation != request) return@runOnUiThread
                 spinner.visibility = View.GONE
@@ -229,8 +298,10 @@ class MainActivity : AppCompatActivity() {
                 video.keepScreenOn = isPlaying
             }
             override fun onPlayerError(error: PlaybackException) {
+                val badManifest = error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
                 if (!refreshed && stream.headers.isNotEmpty() &&
-                    error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
+                    (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || badManifest)) {
                     video.post { if (player === engine) start(refresh = true) }
                     return
                 }

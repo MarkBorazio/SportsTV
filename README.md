@@ -6,9 +6,8 @@ Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this dire
 
 Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Browse. Menu opens the picker directly. Info opens Sports. Down returns focus from Browse to playback controls.
 
-On a channel or fixture, press Left to jump to the tabs or Right to reach Enter URL. Back returns from a feed list to its fixtures.
+On a channel or fixture, press Left to reach the tabs or the Back control. Back returns one level at a time. During playback, Back hides visible controls. Press Back with controls hidden to confirm exit.
 
-Choose a channel from the list. For a custom source, select **Enter URL** at the bottom of the menu. Paste an HTTPS HLS (.m3u8), MPEG-DASH (.mpd) or progressive media URL such as MP4. Choose Play stream to remember that address locally, or Fox 501 to restore the default. Avoid saving sensitive links on shared devices. Codec support depends on the device. Use direct manifests with recognizable extensions. Generic HTML pages, DRM license setup and custom login flows are unsupported.
 
 ## Browse
 
@@ -16,7 +15,7 @@ Choose **Browse → Websites**. CricHD and CricGo offer channels and cricket fix
 
 The channel list checks playlist availability without starting video decoders. Live entries sort first, unknowns next and unavailable entries last. Status is a snapshot. Retry remains available. Fixture dates and times use the device zone.
 
-Browse remembers the last page, URL draft and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
+Browse remembers the last page and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
 
 The [CricHD directory](https://crichd.lc/) points to CricHD, CricGo and FootyStreams. The crichd.pk link leads to the same FootyStreams site. The existing CricHD SBS football guide remains available. Listings refresh when opened. Some sports have no events between rounds. A schedule listing does not guarantee a playable feed. Some links only appear near kickoff or require a browser. Sports TV only offers native sources.
 

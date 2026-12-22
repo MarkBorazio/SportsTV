@@ -44,7 +44,7 @@ For TV confirm `adb -s "$serial" shell pm list features` includes android.softwa
 | Playback or provider | Cold start and retry. Verify moving frames over time, pause and resume, then change source. Record which real feeds were tested. |
 | Guide | Open each sport, inspect times, open a fixture, return to the same row. Test missing feeds and switching tabs while loading. |
 | Failure | Use a controlled unavailable source. Only recovery controls should appear. Restore a working feed and verify playback controls return. |
-| UI | Capture phone portrait, phone landscape and TV. Inspect long names, current selection, focus, manual entry, keyboard and Back. |
+| UI | Capture phone portrait, phone landscape and TV. Inspect long names, current selection, focus, Back and exit confirmation. |
 | Lifecycle | Rotate during playback. Background the app and confirm audio stops. Resume a file near its prior position and a live feed at the live window. |
 | Documentation or skills only | Check local links, names, YAML and referenced commands. Device runs are only needed for affected runtime behaviour. |
 
@@ -79,7 +79,7 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 ## Rotation, menu and Cast
 
 - Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
-- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture, the top-level Channels list and the URL draft separately.
+- Open a website, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture and the top-level Channels list separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
 
 ### CricHD SBS match playback
@@ -114,3 +114,15 @@ adb exec-out screencap -p > "app/build/reports/screens/${ANDROID_SERIAL}-${STATE
 ```
 
 Review the images and link them in the results. Keep recordings, temporary addresses and test images out of source control.
+
+## Provider sweep
+
+On each emulator install both debug APKs. Set ANDROID_SERIAL explicitly. The opt-in audit opens the real activity, selects each unique source using the menu selection callback, and saves a screenshot and tab-separated report in app-private storage. It exercises network and media playback and may take several minutes. Repeat representative journeys manually through Browse, including D-pad navigation and two captures several seconds apart.
+
+```sh
+adb shell am instrument -w -e class com.example.sportstv.ProviderSweepTest -e audit yes com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
+mkdir -p app/build/reports
+adb exec-out run-as com.example.sportstv tar -cf - files/audit > "app/build/reports/${ANDROID_SERIAL}-audit.tar"
+```
+
+Use `-e scope channels`, `-e scope events` or a Website enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and an advancing player clock for at least 2.2 seconds. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.

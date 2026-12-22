@@ -12,7 +12,7 @@ Keep the video dominant. Browse uses a charcoal panel with a single lime accent.
 | Type | 22sp wordmark, 17sp rows, 14sp details, 15sp tabs |
 | Geometry | 14dp row corners, 48dp actions, 58dp minimum rows |
 
-Portrait uses a full-width sheet leaving the top tenth visible. Landscape and TV use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Leave the header, tabs and URL fallback reachable while the list scrolls.
+Portrait uses a full-width sheet leaving the top tenth visible. Landscape and TV use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use lime with a white outline, other actions use white. The bottom gradient extends behind the scrubber.
 
 Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap, keep the league and date subordinate, and label the time zone. Use one fixture layout for every sport. Render local time on the left, the event title and local date in the centre, and the navigation arrow on the right. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
 

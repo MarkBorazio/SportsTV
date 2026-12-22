@@ -1,6 +1,6 @@
 ---
 name: debug-stream
-description: Diagnose missing or stale channels, broken schedules, empty fixtures, feed discovery errors and streams or manual URLs that fail to load or play.
+description: Diagnose missing or stale channels, broken schedules, empty fixtures, feed discovery errors and streams that fail to load or play.
 ---
 
 # Diagnose discovery and playback
@@ -20,7 +20,7 @@ Identify the affected source and device. Reproduce with [the test setup](../../.
 
 Run this check for every website loading or playback issue, including existing providers and failures before the app displays any channels.
 
-1. Start recording network activity in a visible browser before opening the source website. Prefer the browser the user reports working. Navigate from the original channel list or schedule through the affected sport, event, Watch link and server. Follow the actual controls through to Play, even when the reported problem is an empty list. If the item is missing on the site, record that and play a comparable live item on the same provider as a separate control.
+1. Start recording network activity in a visible browser before opening the source website. Use Brave by default and also check the browser the user reports working. Navigate from the original channel list or schedule through the affected sport, event, Watch link and server. Follow the actual controls through to Play, even when the reported problem is an empty list. If the item is missing on the site, record that and play a comparable live item on the same provider as a separate control.
 2. Many sites intercept the first few taps with ads or pop-ups. Close new ad tabs, return to the intended player and tap Play again a few times, pausing between attempts. Avoid ad links, downloads and permission prompts. Stop tapping when loading begins so another tap does not pause playback.
 3. Confirm the intended video advances over several seconds using playback time and decoded frames. A loaded page, an ad or a successful playlist response alone cannot establish playback. If taps never reach the player, report the browser test as inconclusive.
 4. Compare each browser step with the app, starting with listing responses and rendered rows. Trace selection IDs, redirects, nested players, session setup, playlist and media segments. Check which requests need headers, when links expire and whether segments need decoding. Record only redacted findings. Keep browser testing separate from native app playback.

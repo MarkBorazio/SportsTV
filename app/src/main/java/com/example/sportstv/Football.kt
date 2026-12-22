@@ -11,6 +11,13 @@ object Football {
     private val timestamp = Regex("""data-ts="(\d+)"""")
     private val server = Regex("""data-embed="(https://ondemand\.st/player/hls/\?[^"]+)"""")
 
+    private const val refreshTable = "https://crichd.sbs/wp-admin/admin-ajax.php?action=ch_refresh_table&league=football&sport=football"
+
+    // The public refresh endpoint returns just the schedule rows.
+    internal fun currentListings(read: (String, String?) -> String = Sources::readPage): List<Fixture> =
+        runCatching { listings(read(refreshTable, schedule)) }.getOrNull()
+            ?.takeIf { it.isNotEmpty() } ?: listings(read(schedule, null))
+
     fun listings(html: String): List<Fixture> = html.split("</tr>").mapNotNull { row ->
         val (url, title) = fixture.find(row)?.destructured ?: return@mapNotNull null
         val competition = league.find(row)?.groupValues?.get(1)?.let(Guide::label) ?: "Football"
@@ -32,10 +39,20 @@ object Football {
             Channel(name, "$page#$key") to url
         }.distinctBy { it.first.url }.toList()
 
-    fun resolve(url: String): Stream {
+    fun resolve(url: String): Stream = resolve(url, false)
+
+    internal fun directPlaylist(url: String): String? {
+        // Only the verified /c/ filename format is reversible. Never reuse a session query.
+        val filename = url.substringAfter('#', "")
+        if (!Regex("""[a-f0-9]{10}\.m3u8""").matches(filename)) return null
+        return "https://messi.damitv.st/c/$filename"
+    }
+
+    internal fun resolve(url: String, refresh: Boolean): Stream {
         val page = url.substringBefore('#')
         require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
-        val playlist = feeds(page, Sources.readPage(page)).first { it.first.url == url }.second
+        val playlist = directPlaylist(url)?.takeUnless { refresh }
+            ?: feeds(page, Sources.readPage(page)).first { it.first.url == url }.second
         val parent = "https://ondemand.st/"
         val session = JSONObject(Sources.readPage("https://messi.damitv.st/papi/ch-token", parent))
         return Stream(playbackUrl(playlist, session), mapOf("Referer" to parent, "Origin" to parent.dropLast(1)),

@@ -14,22 +14,37 @@ internal object FootyPlayer {
 
     fun supports(url: String) = viv.matches(url) || ec.matches(url)
 
-    fun resolve(url: String, read: (String, String?) -> String = Sources::readPage): Stream {
+    private val directViv = Regex("""https://vivtops\.st/frame/(espn-\d+)\?source=0""")
+    private val grantUrl = Regex("""https://edgestream\d+\.pro/sh/access/[^"\s]+""")
+
+    fun resolve(url: String, refresh: Boolean = false): Stream = resolve(url, Sources::readPage, refresh)
+
+    internal fun resolve(url: String, read: (String, String?) -> String, refresh: Boolean = true): Stream {
         require(supports(url))
         fun child(parent: String, allowed: Regex, referrer: String? = null): String = frame.findAll(read(parent, referrer))
             .map { URI(parent).resolve(it.groupValues[1].replace("&amp;", "&")).toString() }
             .firstOrNull { allowed.matches(it) } ?: throw IOException("Missing player frame")
         if (viv.matches(url)) {
+            val origin = "https://clapperlatest.universaltokenforall.st"
+            val headers = mapOf("Origin" to origin, "Referer" to "$origin/")
+            if (!refresh) directViv.matchEntire(url)?.let {
+                return Stream("https://hlslatest.universaltokenforall.st/live/${it.groupValues[1]}/index.m3u8",
+                    headers, pngSegments = true)
+            }
             val player = child(url, Regex("""https://clapperlatest\.universaltokenforall\.st/frame/[\w-]+(?:\?source=\d+)?"""))
             val config = options.find(read(player, url))?.groupValues?.get(1) ?: throw IOException("Missing player settings")
             val playlist = JSONObject(config).getString("source")
             require(validSource(playlist) && URI(playlist).host == "hlslatest.universaltokenforall.st")
-            val origin = "https://clapperlatest.universaltokenforall.st"
-            return Stream(playlist, mapOf("Origin" to origin, "Referer" to "$origin/"), pngSegments = true)
+            return Stream(playlist, headers, pngSegments = true)
         }
         val center = child(url, Regex("""https://embedcenter\.st/embed/ch\d+\.php"""))
         val player = child(center, Regex("""https://embedcenter\.st/embed/hls_co\.php\?stream=[\w-]+"""), url)
-        val endpoint = cdn.find(read(player, center))?.groupValues?.get(1) ?: throw IOException("Missing live playlist")
+        // Reuse the player's public renewal route. Keep the embedded bootstrap as fallback.
+        val grant = if (refresh) null else runCatching {
+            JSONObject(read("$player&grant=1", player)).getString("url").takeIf(grantUrl::matches)
+        }.getOrNull()
+        val endpoint = grant ?: cdn.find(read(player, center))?.groupValues?.get(1)
+            ?: throw IOException("Missing live playlist")
         return Stream(endpoint, mapOf("Origin" to "https://embedcenter.st", "Referer" to "https://embedcenter.st/"),
             pngSegments = true, segmentList = true)
     }
