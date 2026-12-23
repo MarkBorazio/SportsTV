@@ -5,6 +5,8 @@ description: Add or audit Sports TV providers, discovery hierarchies and ExoPlay
 
 # Integrate a provider
 
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Group feeds by resolver and summarize coverage by outcome. Keep detailed results local.
+
 Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). For existing failures also follow the [browser troubleshooting workflow](../debug-stream/SKILL.md).
 
 Only add live event streams and linear TV. Channels may air recorded programmes between events. Exclude on-demand videos and replay libraries. For linear HLS, confirm that the media sequence advances across refreshes and the playlist has no end marker. For scheduled broadcasts, verify the event window and test an active match separately from an empty guide.
@@ -23,12 +25,12 @@ Register the provider in Provider.kt. Return stable selections and resolve tempo
 
 ## Verify and iterate
 
-1. Add fixtures for direct success, fallback, changed markup, empty listings and distinct servers. Demonstrate one advancing stream through Browse on each emulator.
-2. Run the [provider sweep](../../../docs/TESTING.md) for all available fixtures and channels on both devices. Deduplicate identical sources while preserving alternate feeds. Record unlisted, unsupported, failed and untested cases separately.
+1. Add fixtures for direct success, fallback, changed markup, empty listings and distinct servers. Demonstrate one advancing stream through Browse on each authorized device.
+2. Run the [provider sweep](../../../docs/TESTING.md) for all available fixtures and channels on the authorized devices. Deduplicate identical sources while preserving alternate feeds. Record unlisted, unsupported, failed and untested cases separately.
 3. For every playback failure, open that exact game, server and language in Brave. Compare the first differing request or decoding step. Fix the shared format where possible and repeat the affected cases plus a working control. If the browser also fails, report the stage and status.
-4. Follow [test and release](../test-and-release/SKILL.md). Include screenshots of app navigation, advancing video and errors, plus per-device coverage and any remaining limitations. Document the provider contract and fallback behavior.
+4. Follow [test and release](../test-and-release/SKILL.md). For device runs, include screenshots of app navigation, advancing video and errors, plus per-device coverage and any remaining limitations. Document the provider contract and fallback behavior.
 
-Record resolver branches with Resolution.Step and test the sequence. Keep route records free of addresses and request data. Follow the [audit procedure](../../../docs/TESTING.md) to report direct, cached, initial discovery, retries and fallback counts separately on both devices. Verify alternative broadcaster identity during a scheduled event before claiming that the event picture was confirmed.
+Record resolver branches with Resolution.Step and test the sequence. Keep route records free of addresses and request data. Follow the [audit procedure](../../../docs/TESTING.md) to report direct, cached, initial discovery, retries and fallback counts separately on the authorized devices. Verify alternative broadcaster identity during a scheduled event before claiming that the event picture was confirmed.
 
 Verify player IDs separately for each origin before adding a stable mapping. Test a cold start, a stale mapping and a forced retry. Report the response format of direct requests. A direct request to an HTML embed still requires parsing and must remain visible in the audit.
 

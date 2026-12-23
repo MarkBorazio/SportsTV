@@ -5,6 +5,8 @@ description: Build, smoke-test and deliver Sports TV changes through the existin
 
 # Verify and deliver
 
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Run local checks quietly. Report outcomes and relevant errors. Check device targets before running connected tasks or sweep scripts.
+
 Follow [project instructions](../../../AGENTS.md) and the [test matrix](../../../docs/TESTING.md). Match validation to the diff. For app changes run the wrapper build, test and lint tasks. Record skipped or absent tests and exercise affected paths on both device types.
 
 Capture screenshots for every device test and link them in the report. For playback, select the exact game through Browse and capture the feed list followed by two frames several seconds apart, or the failure. Record the AVD name and Android version. An instrumentation test using a placeholder surface cannot supply video screenshots. Repeat that path in the app. Keep images under app/build/reports and out of Git. Avoid capturing sensitive URLs or unrelated apps.

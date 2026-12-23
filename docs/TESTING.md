@@ -1,5 +1,7 @@
 # Testing Sports TV
 
+Follow the [emulator policy](../AGENTS.md#emulator-policy). Emulator commands, including connected tests targeting emulators, require an explicit user request for this task. Local builds, JVM tests and lint can run independently.
+
 Run from the repository root. Use the checked-in Gradle wrapper. The following shell setup uses Android Studio on macOS. Adjust paths for other installations.
 
 ```sh

@@ -16,12 +16,25 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 - Use [$test-and-release](.agents/skills/test-and-release/SKILL.md) for builds, device checks and delivery.
 - Use [$release-version](.agents/skills/release-version/SKILL.md) to set the Android version and push its matching Git tag. Default to a minor SemVer bump. Ordinary pushes leave the version unchanged.
 
+## Token efficiency
+
+- Read only relevant files and sections. Search first, then inspect the matching code and its callers. Reuse verified findings. For long tasks, keep a short handoff with decisions, checks and remaining work.
+- Filter logs and network traces at the source. Run builds and tests quietly, check exit codes and surface only relevant failures. Keep progress updates and final reports brief.
+- Delegate only substantial independent tasks when authorized. Give each agent the smallest useful context and request a concise result. Avoid duplicate investigations.
+- Reuse current browser evidence for the same source and failure. Repeat only when the evidence is incomplete, conditions change or a fix needs verification. Preserve requested coverage.
+
+## Emulator policy
+
+Never launch or test on an emulator unless the user explicitly requests emulator testing for the current task. This includes already running emulators, connected tests and scripts that start or select emulators. A request to test mobile or TV alone does not opt in. Use only the requested emulator targets.
+
+Default to focused local checks, JVM tests, builds and lint as appropriate. Use authorized physical devices when available. If device checks are skipped, say so briefly and continue delivery. This policy applies to all skills and testing guides.
+
 ## Finishing work
 
 Update the affected guides and skills in the same change when architecture, providers, controls or procedures change. Maintain [known issues](docs/ROADMAP.md) as evidence changes.
 
-Follow [testing](docs/TESTING.md). Test relevant app changes on phone and TV. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
+Follow [testing](docs/TESTING.md). Apply the emulator policy above to phone and TV checks. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
 
 The owner wants successful changes committed and pushed automatically to MarkBorazio/SportsTV on GitHub, normally on main. Respect later task-specific instructions. Review the staged diff, exclude unrelated changes, verify the remote and confirm the pushed SHA. Never force-push or overwrite divergent work. A review or question alone requires no commit.
 
-For every app test, capture screenshots of the actual test results on each device. Link the evidence in the final report. Report the emulator name, device type and Android version. Keep screenshots local and outside Git. Never present an injected playlist or a video behind an open menu as proof that selecting a fixture works.
+For every device test, capture screenshots of the actual test results on each device. Link the evidence in the final report. Report the device or emulator name, device type and Android version. Keep screenshots local and outside Git. Never present an injected playlist or a video behind an open menu as proof that selecting a fixture works.

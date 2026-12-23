@@ -5,6 +5,8 @@ description: Diagnose missing or stale channels, broken schedules, empty fixture
 
 # Diagnose discovery and playback
 
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Filter traces to the failing stage. Reuse a current browser trace of the same event and server when it already shows the failure. Repeat only missing or changed steps.
+
 Identify the affected source and device. Reproduce with [the test setup](../../../docs/TESTING.md). Compare a known working feed on the same device. Separate the following stages.
 
 | Symptom | Check |
