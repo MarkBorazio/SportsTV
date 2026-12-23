@@ -13,13 +13,19 @@ import android.widget.LinearLayout
 
 /** Each rail owns its horizontal position. Vertical navigation remembers the last card per rail. */
 internal class TvShelf(context: Context) : LinearLayout(context) {
-    init {
-        orientation = VERTICAL
-        setPadding(0, context.dp(10), 0, context.dp(12))
+    private val inset = context.dp(28)
+    init { orientation = VERTICAL }
+
+    override fun onViewAdded(child: View) {
+        super.onViewAdded(child)
+        if (child !is HorizontalScrollView) {
+            val params = child.layoutParams as LayoutParams
+            params.setMargins(inset, params.topMargin, inset, params.bottomMargin)
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val width = (MeasureSpec.getSize(widthMeasureSpec) - 2 * inset).coerceAtLeast(1)
         val gap = context.dp(12)
         val columns = (width / context.dp(180)).coerceIn(1, 6)
         val cardWidth = (width - (columns - 1) * gap) / columns
@@ -56,6 +62,8 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
                 line = LinearLayout(context)
                 rails.add(line)
                 val viewport = HorizontalScrollView(context).apply {
+                    setPadding(inset, 0, inset, 0)
+                    clipToPadding = false
                     overScrollMode = OVER_SCROLL_NEVER
                     isHorizontalScrollBarEnabled = false
                     isFocusable = false
@@ -98,20 +106,23 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         val oldY = column.scrollY
         if (animate) card.requestFocus()
         val gap = context.dp(12)
-        val maxX = (line.width - viewport.width).coerceAtLeast(0)
+        // The inset affects snap positions, never the drawing bounds during motion.
+        val visibleWidth = viewport.width - viewport.paddingLeft - viewport.paddingRight
+        val visibleHeight = column.height - column.paddingTop - column.paddingBottom
+        val maxX = (line.width - visibleWidth).coerceAtLeast(0)
         val stride = card.width + gap
-        val columns = ((viewport.width + gap) / stride).coerceAtLeast(1)
+        val columns = ((visibleWidth + gap) / stride).coerceAtLeast(1)
         val first = ((oldX + stride / 2) / stride).coerceIn(
             line.indexOfChild(card) - columns + 1, line.indexOfChild(card))
         val x = (first * stride).coerceIn(0, maxX)
-        val maxY = (height - column.height).coerceAtLeast(0)
+        val maxY = (height - visibleHeight).coerceAtLeast(0)
         val y = when (line) {
             rails.firstOrNull() -> 0
             rails.lastOrNull() -> maxY
             else -> {
                 val heading = getChildAt(indexOfChild(viewport) - 1)
                 val top = heading?.top ?: viewport.top
-                oldY.coerceIn((viewport.bottom + gap - column.height).coerceAtMost(top), top).coerceIn(0, maxY)
+                oldY.coerceIn((viewport.bottom + gap - visibleHeight).coerceAtMost(top), top).coerceIn(0, maxY)
             }
         }
         viewport.scrollTo(x, 0)

@@ -183,9 +183,9 @@ internal class SportsMenu(
             hero.addView(labels, -1, -1)
             content.addView(hero, -1, 146.px())
             scroll.overScrollMode = View.OVER_SCROLL_NEVER
-            content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-                setMargins(28.px(), 0, 28.px(), 0)
-            })
+            scroll.setPadding(0, 10.px(), 0, 12.px())
+            scroll.clipToPadding = false
+            content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             panel.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
         } else panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
         root.addView(panel)

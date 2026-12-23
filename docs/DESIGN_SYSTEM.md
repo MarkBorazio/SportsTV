@@ -21,3 +21,5 @@ Review the launcher icon and TV banner together when branding changes. Inspect b
 On Leanback devices, use a full-screen browser with a persistent left sidebar, a focused title banner and independent horizontally scrolling card rows. Keep section labels full width. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
 
 On TV, preserve card numbers and show a pulsing red dot immediately left of the playing card’s number. Keep horizontal stops aligned with whole cards and reserve equal side margins. Use short scroll transitions. Display Checking availability… only during a pending channel check.
+
+TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.
