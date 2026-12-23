@@ -23,17 +23,21 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 - Delegate only substantial independent tasks when authorized. Give each agent the smallest useful context and request a concise result. Avoid duplicate investigations.
 - Reuse current browser evidence for the same source and failure. Repeat only when the evidence is incomplete, conditions change or a fix needs verification. Preserve requested coverage.
 
-## Emulator policy
+<a id="emulator-policy"></a>
 
-Never launch or test on an emulator unless the user explicitly requests emulator testing for the current task. This includes already running emulators, connected tests and scripts that start or select emulators. A request to test mobile or TV alone does not opt in. Use only the requested emulator targets.
+## TV and emulator testing policy
 
-Default to focused local checks, JVM tests, builds and lint as appropriate. Use authorized physical devices when available. If device checks are skipped, say so briefly and continue delivery. This policy applies to all skills and testing guides.
+Never test on a physical TV or TV box (including the SHIELD) unless the user explicitly requests physical TV testing for the current task. Never launch or use an emulator unless the user explicitly requests emulator testing for the current task. Permission for one does not cover the other. Use only the requested targets.
+
+A TV-related change, a general request to run tests, an existing ADB connection or permission from a previous task does not count. This rule covers installs, app launches, remote input, screenshots, connected tests and scripts that might select these targets, including running emulators.
+
+Default to focused local checks, JVM tests, builds and lint as appropriate. Authorized physical phones remain available for phone checks. If device checks are skipped, say so briefly and continue delivery. This policy applies to all skills and testing guides.
 
 ## Finishing work
 
 Update the affected guides and skills in the same change when architecture, providers, controls or procedures change. Maintain [known issues](docs/ROADMAP.md) as evidence changes.
 
-Follow [testing](docs/TESTING.md). Apply the emulator policy above to phone and TV checks. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
+Follow [testing](docs/TESTING.md). Apply the TV and emulator testing policy above to phone and TV checks. For documentation alone validate links, commands and skill metadata. Distinguish an extracted URL from verified video playback. Report any unavailable checks.
 
 The owner wants successful changes committed and pushed automatically to MarkBorazio/SportsTV on GitHub, normally on main. Respect later task-specific instructions. Review the staged diff, exclude unrelated changes, verify the remote and confirm the pushed SHA. Never force-push or overwrite divergent work. A review or question alone requires no commit.
 
