@@ -621,7 +621,10 @@ internal class SportsMenu(
             sub.textSize = 12f
             mark.includeFontPadding = false
             end.textSize = if (playable) 12f else 18f
-            val strip = LinearLayout(host)
+            val strip = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+            if (selected) {
+                strip.addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 6.px() })
+            }
             strip.addView(mark, LinearLayout.LayoutParams(0, 24.px(), 1f))
             strip.addView(end, -2, 24.px())
             row.addView(strip, -1, -2)
@@ -629,14 +632,7 @@ internal class SportsMenu(
         end.setPadding(8.px(), 0, 0, 0)
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
-            if (tv && selected) {
-                val titleLine = LinearLayout(host).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 7.px() })
-                    addView(name)
-                }
-                addView(titleLine)
-            } else addView(name)
+            addView(name)
             if (section == Tab.CHANNELS && playable) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
