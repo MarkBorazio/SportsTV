@@ -3,7 +3,6 @@ package com.example.sportstv
 import android.net.Uri
 
 object FootyStreams {
-    private val event = Regex("""https://www\.footystreams\.pk/events/[\w-]+/?""")
     private val watch = Regex("""(?:href|src|data-embed)\s*=\s*["']((?:https://|/player\.php\?)[^"'<>\s]+)["']""", RegexOption.IGNORE_CASE)
     private val wrapper = Regex("""https://playeraio\.top/[\w/-]+""")
     private val broadcaster = Regex("""https://(?:playsza\.st/player|playsza\.ru/watch)\.php\?id=[\w-]+""")
@@ -16,7 +15,7 @@ object FootyStreams {
 
     // This broadcaster carries scheduled sessions, not a continuous event-only feed.
     internal fun feeds(page: String, read: (String, String?) -> String, refresh: Boolean): List<Channel> {
-        if (page.trimEnd('/') != Guide.footyHome + "events/world-darts-championship")
+        if (!Guide.footyEvent.matches(page) || page.trimEnd('/').substringAfterLast('/') != "world-darts-championship")
             return discover(page, read)
         val alternate = Provider.SPORT1.channels.map { it.copy(name = "${it.name} · Scheduled coverage") }
         if (!refresh && alternate.isNotEmpty()) return alternate
@@ -31,7 +30,7 @@ object FootyStreams {
     }
 
     internal fun discover(page: String, read: (String, String?) -> String): List<Channel> {
-        require(event.matches(page))
+        require(Guide.footyEvent.matches(page))
         val html = read(page, null)
         val links = nativeLinks(html).toMutableList()
         links += targets(html).filter(FootyPlayer::supports)
@@ -83,7 +82,7 @@ object FootyStreams {
     internal fun nativeLinks(html: String): List<String> = targets(html).mapNotNull { url ->
         if (broadcaster.matches(url) || (validSource(url) && Sources.isStreamerPlaylist(url))) return@mapNotNull url
         val uri = Uri.parse(url)
-        if (validSource(url) && uri.host in setOf("www.footystreams.pk", "playeraio.top", "streamer.st") &&
+        if (validSource(url) && uri.host in setOf("footystreams.st", "www.footystreams.pk", "playeraio.top", "streamer.st") &&
             uri.lastPathSegment?.substringAfterLast('.') in setOf("m3u8", "mpd", "mp4")) url else null
     }.distinct().toList()
 }

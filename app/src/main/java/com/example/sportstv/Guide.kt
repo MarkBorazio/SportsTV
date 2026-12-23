@@ -27,7 +27,10 @@ internal class Schedule(items: List<Fixture>, now: Long) {
 object Guide {
     const val home = "https://crichd.mobile/"
     const val cricGoHome = "https://cricgo.pro/"
-    const val footyHome = "https://www.footystreams.pk/"
+    const val footyHome = "https://footystreams.st/"
+    const val legacyFootyHome = "https://www.footystreams.pk/"
+    private val footyRoots = listOf(footyHome, legacyFootyHome).joinToString("|") { Regex.escape(it) }
+    val footyEvent = Regex("""(?:$footyRoots)events/[\w-]+/?""")
     val routes = linkedMapOf(
         "Football" to "soccer-streams",
         "Basketball" to "nba-streams",
@@ -87,13 +90,13 @@ object Guide {
         Fixture(label(title), cricGoHome + path.drop(1), "CricGo", start, "Cricket")
     }.distinctBy { it.url }
 
-    private val event = Regex("""href="(https://www\.footystreams\.pk/events/[\w-]+)"""")
+    private val event = Regex("""href="(${footyEvent.pattern})"""")
     private val footyTime = Regex("""data-start="([^"]+)"""")
     private val footyEnd = Regex("""data-end="([^"]+)"""")
     private val team = Regex("""<img[^>]+>\s*([^<]+?)\s*</div>""")
     fun footy(html: String, sport: String) = html.split("</a>").mapNotNull { block ->
         val link = event.find(block) ?: return@mapNotNull null
-        val url = link.groupValues[1]
+        val url = link.groupValues[1].trimEnd('/')
         val card = block.substring(link.range.last + 1)
         val teams = team.findAll(card).map { label(it.groupValues[1]) }.filter { it.isNotBlank() }.toList()
         val darts = "darts" in url || teams.any { it.equals("Darts", ignoreCase = true) }

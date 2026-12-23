@@ -49,7 +49,11 @@ enum class Provider(
     val directCatalog get() = sports.isEmpty() && player == null
 
     val channels get() = Catalog.byProvider[this].orEmpty()
-    private fun isPage(url: String) = if (this == LIVELEAGUES) LiveLeagues.owns(url) else url.startsWith(home)
+    private fun isPage(url: String) = when (this) {
+        LIVELEAGUES -> LiveLeagues.owns(url)
+        FOOTY -> url.startsWith(home) || url.startsWith(Guide.legacyFootyHome)
+        else -> url.startsWith(home)
+    }
     private fun owns(url: String) = if (directCatalog) channels.any { it.url == url }
         else isPage(url) || player?.let(url::startsWith) == true
 
