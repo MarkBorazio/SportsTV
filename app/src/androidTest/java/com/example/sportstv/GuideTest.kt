@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuideTest {
+    @Test fun changedProviderMarkupIsDifferentFromAnEmptySchedule() {
+        val empty = emptyList<Fixture>()
+        assertTrue(empty.checkedListing("No upcoming matches", "match-card").isEmpty())
+        assertTrue(empty.checkedListing("<section class='match-card'></section>", "match-card").isEmpty())
+        assertThrows(IllegalArgumentException::class.java) {
+            empty.checkedListing("<html>Unexpected page</html>", "match-card")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LiveLeagues.fixtures("Golf", "data-schedule-layout <article class='event-match-card'>changed</article>")
+        }
+    }
+
     @androidx.media3.common.util.UnstableApi
     @Test fun sbsSegmentRoundTrip() {
         val media = ByteArray(188 * 5) { if (it % 188 == 0) 71 else 0 }

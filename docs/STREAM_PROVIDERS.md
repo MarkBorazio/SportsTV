@@ -8,6 +8,14 @@
 | [FootyStreams](https://www.footystreams.pk/) | Event URL | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
 | [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) requests the schedule table fragment with a full schedule fallback. Known playlist filenames can be resolved directly with fresh session data. Retry reads the original fixture. |
 
+## LiveLeagues
+
+[LiveLeagues.kt](../app/src/main/java/com/example/sportstv/LiveLeagues.kt) mirrors the 24 sport cards at [LiveLeagues](https://liveleagues.st/). Baseball uses the linked [MLBBox guide](https://mlbbox.me/baseball-streams). HTML carries the schedules and broadcast choices. Untimed rows appear as channels. Timed rows use the published UTC offset and device-local display. The site gives no reliable end time, so refresh to remove finished events.
+
+Store the numbered broadcast page. Resolve its current player form and embed on selection. Session-backed feeds use a separate JSON request and renew on playlist reads at the provider’s requested interval. Treat the returned manifest as HLS even when the URL ends in .ts. The second player supplies DASH or HLS metadata and may supply a temporary ClearKey configuration for Android MediaDrm. Keep all session and licence data in memory. Never follow a redirect with those headers. An offline embed must remain distinguishable from an empty schedule.
+
+Inspect the broadcast number as well as the event name when troubleshooting. Different numbered broadcasts may use different players or carry the same channel. Live TV programming can change while an event is off air. Verify the picture before claiming the advertised sport is playing.
+
 ## Australian rules
 
 [Afl.kt](../app/src/main/java/com/example/sportstv/Afl.kt) pages through the official AFL broadcasting events JSON from the previous day to include matches already in progress. Only match video entries with a web Brightcove ID and valid broadcast times appear. The fixture stores the ID and UTC window. Expired selections are discarded at startup.

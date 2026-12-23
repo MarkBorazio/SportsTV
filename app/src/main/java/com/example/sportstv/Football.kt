@@ -16,7 +16,7 @@ object Football {
     // The public refresh endpoint returns just the schedule rows.
     internal fun currentListings(read: (String, String?) -> String = Sources::readPage): List<Fixture> =
         runCatching { listings(read(refreshTable, schedule)) }.getOrNull()
-            ?.takeIf { it.isNotEmpty() } ?: listings(read(schedule, null))
+            ?.takeIf { it.isNotEmpty() } ?: read(schedule, null).let { listings(it).checkedListing(it, "<table") }
 
     fun listings(html: String): List<Fixture> = html.split("</tr>").mapNotNull { row ->
         val (url, title) = fixture.find(row)?.destructured ?: return@mapNotNull null

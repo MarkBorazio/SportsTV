@@ -15,3 +15,5 @@ One Kotlin app module targets Android phones and TV. The manifest exposes the sa
 Rotation and size changes resize the existing PlayerView and menu without restarting playback. On stop, keep an active Cast session. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
 
 Keep parsing in the [provider layer](STREAM_PROVIDERS.md). Keep UI, focus and lifecycle work on the main thread. The player and guide have independent request lifetimes.
+
+[TvShelf](../app/src/main/java/com/example/sportstv/TvShelf.kt) lays out the same tagged children as the phone list. Status probes update badges in place. Reapply live-first ordering on entry or explicit refresh. Preserve the current anchor across schedule updates. A malformed response with no usable rows should suggest an app update. Keep network, offline and normal empty states separate.

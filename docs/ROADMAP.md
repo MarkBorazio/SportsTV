@@ -4,6 +4,8 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 
 ## Known issues
 
+- **LiveLeagues.** Both Fox AFL TV broadcasts reported offline during checks. Verify channel identity during an AFL broadcast. WWE Network, SA Horse Racing and NASCAR Racehub also returned offline players. Some NBA HLS sources lacked compatible Android DRM signalling. Try another numbered broadcast. Sky Sports F1 showed darts during testing. Confirm event identity independently of frame counts.
+
 - **AFL.** The schedule returned zero fixtures on both emulators. Test a match through Browse during a free web broadcast. Inactive Brightcove metadata alone does not establish match playback.
 
 - **Astro Cricket.** Both providers currently advertise AAC without delivering audio packets. The video-only profile avoids a startup stall. Retest with audio if the broadcaster restores it.

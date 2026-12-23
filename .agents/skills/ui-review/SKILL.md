@@ -14,3 +14,5 @@ Use only remote keys for the TV pass. Traverse tabs, a deep list, a feed, Back, 
 Report each reproducible issue with device, state, input sequence, impact and suggested correction. For requested fixes, compare before and after at matching dimensions and recheck both input methods.
 
 Verify the Providers root has no tabs. Test provider-specific channel and sports navigation, live and upcoming sections, the no-live message, local AM/PM labels and bold red Unavailable text with and without focus.
+
+Check TV movement across columns and between shelves. Compare focus before and after availability labels appear. Confirm that a delayed guide cannot steal focus from Refresh or Close.

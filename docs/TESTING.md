@@ -127,6 +127,8 @@ adb exec-out run-as com.example.sportstv tar -cf - files/audit > "app/build/repo
 
 Use `-e scope channels`, `-e scope events` or a Provider enum name to narrow the run. An optional `-e sourceFilter` selects labels by substring. Inspect the current TSV and referenced images. A passing instrumentation invocation means the audit completed. Only rows marked advanced had positive video width and at least 12 more rendered frames over at least 2.2 seconds, including new output at the last sample. This avoids false timeouts when the HLS window slides. Inspect failed and timeout rows in Brave. Run the longer frame tests for representative feeds.
 
+Use `-e scope LIVELEAGUES` for all LiveLeagues listings. Add `-e samplePerSport yes` for a smoke test that loads each guide and checks only the first broadcast of the first non-future listing in each category. Report samples separately from full sweeps. Copy audit files before repeating the same scope.
+
 Use `-e scope direct` for the channel-only providers. After a full sweep use `-e scope recheck` to retry timeouts with a 65-second deadline. This reads the previous all.tsv on the same installation. Use the source label to match across runs because capture numbers are local to a run. Recheck only sees feeds still listed.
 
 Join each scope’s results to its `-routes.tsv` by image filename. Count each unique image once. Each step describes a resolver operation and can occur even when playback fails. Background availability, guide and fixture listing requests are excluded. The first decoded video and final result use separate captures when playback starts.

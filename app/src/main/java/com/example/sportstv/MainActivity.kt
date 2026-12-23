@@ -264,7 +264,7 @@ class MainActivity : AppCompatActivity() {
         val request = generation
         val url = source
         failed = false
-        val name = channelFor(url)?.name ?: fixture?.name?.takeIf { FootyPlayer.supports(url) }
+        val name = channelFor(url)?.name ?: fixture?.name?.takeIf { FootyPlayer.supports(url) || LiveLeagues.owns(url) }
             ?: getPreferences(0).getString("name", null) ?: URI(url).host
         title.text = if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
@@ -279,7 +279,10 @@ class MainActivity : AppCompatActivity() {
                 if (generation != request) return@runOnUiThread
                 Resolution.appendAttempt(resolutionSteps, steps)
                 spinner.visibility = View.GONE
-                result.fold(::play) { fail("Couldn’t load the stream link. Check the network or choose another stream.") }
+                result.fold(::play) {
+                    fail(if (it is LiveLeagues.Offline) "This broadcast is offline. Try another feed."
+                        else "Couldn’t load the stream link. Check the network or choose another stream.")
+                }
             }
         }
     }
@@ -320,6 +323,8 @@ class MainActivity : AppCompatActivity() {
                         404 -> "The server couldn’t find this stream (404)."
                         else -> "This feed is unavailable right now."
                     }
+                    PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR,
+                    PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> "Unsupported broadcast format. Try another feed."
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Check your internet connection."
                     else -> "Couldn’t play this stream."
                 })

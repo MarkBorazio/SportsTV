@@ -13,6 +13,8 @@ On a channel or fixture, press Left to reach the tabs or the Back control. Back 
 
 Open **Browse** and choose a provider. CricHD and CricGo offer channels and cricket fixtures. CricHD SBS offers football. FootyStreams offers football, basketball, NFL, Formula 1, MotoGP, UFC, rugby, darts and other events.
 
+**LiveLeagues** includes all 24 sports categories, including Aussie Rules, darts, baseball and motorsports. Choose a sport, then a channel or scheduled game and a numbered broadcast. If a feed is offline, use **Match feeds** to try another. The provider sometimes lists channels between broadcasts, including Fox AFL TV.
+
 **AFL → Australian Rules** shows scheduled web broadcasts from the AFL, including state league matches when available. Feeds open during the broadcast window. Coverage depends on what the AFL publishes and does not include every premiership game.
 
 **FloSports** has FloHockey and FloRacing. Tennis Channel NL, Rally.TV, Horse TV, Monster Jam and 30A Golf Kingdom are also available as live TV. These channels can air recorded programmes between events. Sports TV excludes on-demand and replay libraries.
@@ -59,3 +61,5 @@ Start with [AGENTS.md](AGENTS.md) for repository conventions and the full skill 
 | `$release-version` to set and tag the next minor version | [Versioning](.agents/skills/release-version/SKILL.md) |
 
 Use `$release-version patch`, `$release-version major` or `$release-version 1.10.1` to override the default. Ask for a preview to check the proposed version and Android version code without making changes.
+
+On TV, browse using the four directional buttons. Left from the first column returns to the tabs or header. Channel availability updates in place. Refresh reorders live channels first and keeps your selection when possible.

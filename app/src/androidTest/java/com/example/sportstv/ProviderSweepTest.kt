@@ -112,14 +112,17 @@ class ProviderSweepTest {
                             if (scheduled) report.appendText("${site.name} $sport ${fixture.title}\tscheduled\t-\n")
                             !scheduled
                         }
-                        val jobs = available.map { fixture -> pool.submit<Result<List<Channel>>> {
+                        val sample = args.getString("samplePerSport") == "yes"
+                        val selected = if (sample) available.take(1) else available
+                        val jobs = selected.map { fixture -> pool.submit<Result<List<Channel>>> {
                             runCatching { site.feeds(fixture.url) }
                         } }
-                        available.zip(jobs).forEach { (fixture, job) ->
+                        selected.zip(jobs).forEach { (fixture, job) ->
                             val feeds = job.get()
                             val label = "${site.name} $sport ${fixture.title}"
                             report.appendText("$label\t${feeds.exceptionOrNull()?.javaClass?.simpleName ?: "${feeds.getOrThrow().size} feeds"}\t-\n")
-                            feeds.getOrNull()?.forEach { feed ->
+                            val sources = feeds.getOrNull().orEmpty()
+                            (if (sample) sources.take(1) else sources).forEach { feed ->
                                 check(feed, "$label / ${feed.name}", Channel(fixture.title, fixture.url))
                             }
                         }

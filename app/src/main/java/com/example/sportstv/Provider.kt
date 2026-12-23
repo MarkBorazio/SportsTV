@@ -11,16 +11,20 @@ enum class Provider(
     private val options: (String, Boolean) -> List<Channel> = { _, _ -> emptyList() }
 ) {
     CRICHD("CricHD", Guide.home, "https://playsza.st/player.php?", listOf("Cricket"), Playsza::resolve,
-        { Guide.cricket(Sources.readPage(Guide.home)) },
-        { url, _ -> Guide.streams(Sources.readPage(url)) }),
+        { Sources.readPage(Guide.home).let { html -> Guide.cricket(html).checkedListing(html, "<table") } },
+        { url, _ -> Sources.readPage(url).let { html -> Guide.streams(html).checkedListing(html, "<table") } }),
     CRICGO("CricGo", Guide.cricGoHome, "https://playsza.ru/watch.php?", listOf("Cricket"), Playsza::resolve,
-        { Guide.cricGo(Sources.readPage(Guide.cricGoHome)) },
-        { url, _ -> Guide.streams(Sources.readPage(url)) }),
+        { Sources.readPage(Guide.cricGoHome).let { html -> Guide.cricGo(html).checkedListing(html, "item-name") } },
+        { url, _ -> Sources.readPage(url).let { html -> Guide.streams(html).checkedListing(html, "<table") } }),
     SBS("CricHD SBS", Football.matches, null, listOf("Football"), Football::resolve,
         { Football.currentListings() },
-        { url, _ -> Football.feeds(url, Sources.readPage(url)).map { it.first } }),
+        { url, _ -> Sources.readPage(url).let { html ->
+            Football.feeds(url, html).map { it.first }.checkedListing(html, "data-embed")
+        } }),
     FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { url, _ -> Stream(url) },
-        { Guide.footy(Sources.readPage(Guide.footyHome + Guide.routes.getValue(it)), it) },
+        { sport ->
+            val html = Sources.readPage(Guide.footyHome + Guide.routes.getValue(sport))
+            Guide.footy(html, sport).checkedListing(html, "/events/") },
         FootyStreams::feeds),
     REDBULL("Red Bull TV", "https://www.redbull.com/int-en/"),
     FUELTV("FUEL TV", "https://plus.fuel.tv/watch-live"),
@@ -37,13 +41,17 @@ enum class Provider(
     RALLY("Rally.TV", "https://www.rally.tv/"),
     HORSETV("Horse TV", "https://www.horse.tv/"),
     MONSTERJAM("Monster Jam", "https://www.monsterjam.com/"),
-    GOLF("30A Golf Kingdom", "https://30a-tv.com/");
+    GOLF("30A Golf Kingdom", "https://30a-tv.com/"),
+    LIVELEAGUES("LiveLeagues", LiveLeagues.home, sports = LiveLeagues.sports,
+        playback = LiveLeagues::resolve, listings = LiveLeagues::current,
+        options = { url, _ -> LiveLeagues.feeds(url) });
 
     val directCatalog get() = sports.isEmpty() && player == null
 
     val channels get() = Catalog.byProvider[this].orEmpty()
+    private fun isPage(url: String) = if (this == LIVELEAGUES) LiveLeagues.owns(url) else url.startsWith(home)
     private fun owns(url: String) = if (directCatalog) channels.any { it.url == url }
-        else url.startsWith(home) || player?.let(url::startsWith) == true
+        else isPage(url) || player?.let(url::startsWith) == true
 
     fun fixtures(sport: String): List<Fixture> {
         require(sport in sports)
@@ -53,7 +61,7 @@ enum class Provider(
     fun resolve(url: String, refresh: Boolean = false) = playback(url, refresh)
 
     fun feeds(page: String, refresh: Boolean = false): List<Channel> {
-        require(page.startsWith(home))
+        require(isPage(page))
         return options(page, refresh)
     }
 

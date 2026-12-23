@@ -31,3 +31,5 @@ Register the provider in Provider.kt. Return stable selections and resolve tempo
 Record resolver branches with Resolution.Step and test the sequence. Keep route records free of addresses and request data. Follow the [audit procedure](../../../docs/TESTING.md) to report direct, cached, initial discovery, retries and fallback counts separately on both devices. Verify alternative broadcaster identity during a scheduled event before claiming that the event picture was confirmed.
 
 Verify player IDs separately for each origin before adding a stable mapping. Test a cold start, a stale mapping and a forced retry. Report the response format of direct requests. A direct request to an HTML embed still requires parsing and must remain visible in the audit.
+
+For LiveLeagues, compare each numbered broadcast independently. Check the linked MLBBox baseball guide separately. Separate offline player responses, unsupported Android formats and advancing frames with unrelated programming. Verify session renewal across the provider refresh interval. The per-sport sample in [testing](../../../docs/TESTING.md) is a smoke check only.

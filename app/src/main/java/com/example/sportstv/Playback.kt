@@ -12,12 +12,15 @@ import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm
+import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
 import java.net.URI
 
 @androidx.media3.common.util.UnstableApi
 object Playback {
     fun item(stream: Stream, name: String? = null): MediaItem {
-        val type = when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
+        val type = if (stream.renew != null) MimeTypes.APPLICATION_M3U8 else when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
             "m3u8" -> MimeTypes.APPLICATION_M3U8
             "mpd" -> MimeTypes.APPLICATION_MPD
             "mp4" -> MimeTypes.VIDEO_MP4
@@ -29,7 +32,21 @@ object Playback {
 
     fun local(context: Context, stream: Stream): ExoPlayer {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-        val factory = if (stream.pngSegments) {
+        val factory = if (stream.clearKeyResponse != null) {
+            val drm = DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
+                .build(LocalMediaDrmCallback(stream.clearKeyResponse))
+            DefaultMediaSourceFactory(context).setDataSourceFactory(http).setDrmSessionManagerProvider { drm }
+        } else if (stream.renew != null) {
+            HlsMediaSource.Factory(HlsDataSourceFactory { type ->
+                if (type == C.DATA_TYPE_MANIFEST) {
+                    androidx.media3.datasource.ResolvingDataSource(http.createDataSource()) { spec ->
+                        stream.renew.invoke()
+                        spec
+                    }
+                } else http.createDataSource()
+            })
+        } else if (stream.pngSegments) {
             HlsMediaSource.Factory(HlsDataSourceFactory { type ->
                 if (type == C.DATA_TYPE_MEDIA) PngSegmentDataSource(DefaultHttpDataSource.Factory().createDataSource())
                 else if (type == C.DATA_TYPE_MANIFEST && stream.segmentList) SegmentListDataSource(http.createDataSource())

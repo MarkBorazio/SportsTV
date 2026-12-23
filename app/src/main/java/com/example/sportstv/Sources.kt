@@ -14,7 +14,9 @@ data class Stream(
     val headers: Map<String, String> = emptyMap(),
     val videoOnly: Boolean = false,
     val pngSegments: Boolean = false,
-    val segmentList: Boolean = false
+    val segmentList: Boolean = false,
+    val renew: (() -> Unit)? = null,
+    val clearKeyResponse: ByteArray? = null
 )
 
 object Sources {
@@ -27,7 +29,7 @@ object Sources {
         require(validSource(url))
         val provider = Provider.forUrl(url)
         if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
-        if (provider?.player == null && provider != Provider.SBS) Resolution.record(Resolution.Step.DIRECT)
+        if (provider?.player == null && provider != Provider.SBS && provider != Provider.LIVELEAGUES) Resolution.record(Resolution.Step.DIRECT)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }

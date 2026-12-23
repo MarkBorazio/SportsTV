@@ -115,3 +115,12 @@ object Guide {
         Channel("${label(name)} · ${label(language)}", url)
     }.distinctBy { it.url }.toList()
 }
+
+// Check only the final response, after any provider-specific fallback.
+internal fun <T> List<T>.checkedListing(html: String, marker: String): List<T> {
+    if (isEmpty()) {
+        val empty = Regex("""(?i)no (?:live |upcoming |scheduled |available )*(?:events|matches|fixtures|games|streams|channels|links|feeds)""")
+        require(empty.containsMatchIn(html) || html.contains(marker, ignoreCase = true))
+    }
+    return this
+}

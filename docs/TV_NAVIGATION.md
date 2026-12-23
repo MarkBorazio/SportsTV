@@ -7,7 +7,9 @@
 | Playback | Menu | Open Browse at its previous location |
 | Playback | Info | Open Sports for the current provider |
 | Providers | Up from first row, then Down | Focus Refresh and return to the provider |
-| Channel or fixture row | Left | Focus the active tab or the parent control |
+| Cards | Left or Right | Move across the shelf |
+| Cards | Up or Down | Move between rows |
+| First column | Left | Focus the active tab or the parent control |
 | Tabs | Left or Right, then OK | Choose a tab available on the selected provider |
 | Sport | OK | Load fixtures in device local time |
 | Fixture | OK | Show available native feeds |
