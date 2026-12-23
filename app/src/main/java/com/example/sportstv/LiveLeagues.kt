@@ -6,7 +6,10 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.EOFException
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -64,8 +67,9 @@ internal object LiveLeagues {
     fun options(url: String, html: String): List<Channel> {
         val mlb = url.startsWith(baseball)
         val root = if (mlb) baseball else home
-        val paths = (if (mlb) mlbLink else link).findAll(html).map { root + it.groupValues[1] }.distinct()
-        return paths.mapIndexed { index, path -> Channel("Broadcast ${index + 1}", path) }.toList()
+        val paths = (if (mlb) mlbLink else link).findAll(html).map { root + it.groupValues[1] }.distinct().toList()
+        require(paths.any() || !html.contains(if (mlb) "data-openuri=" else "stream-link-item"))
+        return paths.mapIndexed { index, path -> Channel("Broadcast ${index + 1}", path) }
             .checkedListing(html, if (mlb) "data-openuri" else "Stream Links")
     }
 
@@ -82,7 +86,9 @@ internal object LiveLeagues {
         require(owns(url))
         Resolution.record(if (retry) Resolution.Step.HTML_RETRY else Resolution.Step.INITIAL_HTML)
         val page = request(url)
-        val tag = Regex("""<script[^>]+data-pldm=[^>]+>""").find(page)?.value ?: throw Offline()
+        val tag = Regex("""<script[^>]+data-pldm=[^>]+>""").find(page)?.value
+        if (tag == null && ("is-offline" in page || "openOffline" in page)) throw Offline()
+        requireNotNull(tag)
         val fields = attributes.findAll(tag).associate { it.groupValues[1] to it.groupValues[2] }
         val host = fields.getValue("pldm")
         require(host in hosts)
@@ -168,17 +174,39 @@ internal object LiveLeagues {
     private const val agent = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Mobile Safari/537.36"
     private fun request(url: String, parent: String? = null, headers: Map<String, String> = emptyMap(),
                         form: String? = null): String {
-        // A listing sometimes redirects to the homepage on first load. Retry only the
-        // original public page once. Never forward a session request to another host.
-        return try {
-            fetch(url, parent, headers, form)
-        } catch (e: Redirect) {
-            if (form != null || headers.isNotEmpty() || !owns(url)) throw e
-            fetch(url, parent, headers, form)
+        // Retry only the original public GET. Never follow a homepage redirect or replay a session.
+        if (form != null || headers.isNotEmpty() || !owns(url)) return fetch(url, parent, headers, form)
+        return retryPage { fetch(url, parent, headers, form) }
+    }
+
+    internal fun retryPage(pause: (Long) -> Unit = Thread::sleep, load: () -> String): String {
+        val deadline = System.nanoTime() / 1_000_000 + 12_000
+        var retries = 0
+        while (true) {
+            try {
+                return load()
+            } catch (error: IOException) {
+                if (retries >= 4 || Thread.currentThread().isInterrupted) throw error
+                val minimum = when (error) {
+                    is HttpFailure -> {
+                        if (error.status !in setOf(302, 408, 429, 500, 502, 503, 504)) throw error
+                        // Leave long or date-based Retry-After values for a later manual refresh.
+                        error.retryAfter?.let { value ->
+                            val seconds = value.trim().toLongOrNull()?.takeIf { it in 0L..12L } ?: throw error
+                            seconds * 1000
+                        } ?: 0L
+                    }
+                    is SocketTimeoutException, is SocketException, is EOFException -> 0L
+                    else -> throw error
+                }
+                val delay = maxOf(minimum, 200L shl retries)
+                if (System.nanoTime() / 1_000_000 + delay >= deadline) throw error
+                pause(delay)
+                retries++
+            }
         }
     }
 
-    private class Redirect : IOException()
     private fun fetch(url: String, parent: String?, headers: Map<String, String>, form: String?): String {
         val connection = URL(url).openConnection() as HttpsURLConnection
         try {
@@ -197,8 +225,8 @@ internal object LiveLeagues {
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
                 connection.outputStream.use { it.write(form.toByteArray()) }
             }
-            if (connection.responseCode == 302) throw Redirect()
-            if (connection.responseCode != 200) throw IOException("Provider HTTP ${connection.responseCode}")
+            val status = connection.responseCode
+            if (status != 200) throw HttpFailure(status, connection.getHeaderField("Retry-After"))
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()

@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bar: LinearLayout
     private lateinit var title: TextView
     private lateinit var status: TextView
+    private lateinit var errorDetail: TextView
     private lateinit var retry: Button
     private lateinit var alternatives: Button
     private lateinit var spinner: ProgressBar
@@ -177,6 +178,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(24), dp(12), dp(24), dp(18))
         }
         panel.addView(status)
+        errorDetail = caption("", 13, Color.LTGRAY).apply {
+            visibility = View.GONE
+            gravity = Gravity.CENTER
+            setPadding(dp(16), 0, dp(16), dp(14))
+        }
+        panel.addView(errorDetail)
         retry = focusButton("Retry", primary = true) { start(refresh = true) }
         panel.addView(retry, dp(128), dp(48))
         alternatives = focusButton("Match feeds") {
@@ -200,7 +207,9 @@ class MainActivity : AppCompatActivity() {
                     video.hideController()
                     bar.visibility = View.GONE
                     video.requestFocus()
-                } else confirmExit()
+                } else if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) {
+                    showChannels()
+                } else moveTaskToBack(true)
             }
         })
     }
@@ -217,7 +226,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return
-        menu = SportsMenu(this, guideWorker, source, menuMemory) { url, name, match ->
+        menu = SportsMenu(this, guideWorker, source, menuMemory, ::confirmExit) { url, name, match ->
             select(url, name, match)
         }.also {
             it.onPanelWidthChanged = ::resizeVideo
@@ -268,6 +277,7 @@ class MainActivity : AppCompatActivity() {
             ?: getPreferences(0).getString("name", null) ?: URI(url).host
         title.text = if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
+        errorDetail.visibility = View.GONE
         status.setText(R.string.connecting)
         spinner.visibility = View.VISIBLE
         retry.visibility = View.GONE
@@ -281,7 +291,13 @@ class MainActivity : AppCompatActivity() {
                 spinner.visibility = View.GONE
                 result.fold(::play) {
                     fail(if (it is LiveLeagues.Offline) "This broadcast is offline. Try another feed."
-                        else "Couldn’t load the stream link. Check the network or choose another stream.")
+                        else if (it.formatFailure()) UPDATE_HINT
+                        else "Couldn’t load the stream link.",
+                        it.failureDetail() ?: when {
+                            it is LiveLeagues.Offline -> null
+                            it.formatFailure() -> "Unrecognized stream response"
+                            else -> "The provider didn’t return a playable stream"
+                        })
                 }
             }
         }
@@ -309,25 +325,28 @@ class MainActivity : AppCompatActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 val badManifest = error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
                     error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+                val response = generateSequence<Throwable>(error) { it.cause }
+                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                val retryHttp = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
+                    (!LiveLeagues.owns(source) || response?.responseCode in setOf(401, 403, 408, 429, 500, 502, 503, 504))
                 if (!refreshed && stream.headers.isNotEmpty() &&
-                    (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || badManifest)) {
+                    (retryHttp || badManifest)) {
                     video.post { if (player === engine) start(refresh = true) }
                     return
                 }
-                val response = generateSequence<Throwable>(error) { it.cause }
-                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
                 if (engine is ExoPlayer && response != null) Availability.record(source, false)
                 fail(when (error.errorCode) {
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> when (response?.responseCode) {
-                        403 -> "The server denied playback (403). Try another feed."
-                        404 -> "The server couldn’t find this stream (404)."
+                        403 -> "The server denied playback. Try another feed."
+                        404 -> "The server couldn’t find this stream."
                         else -> "This feed is unavailable right now."
                     }
                     PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR,
                     PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> "Unsupported broadcast format. Try another feed."
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Check your internet connection."
                     else -> "Couldn’t play this stream."
-                })
+                }, response?.let { "HTTP ${it.responseCode}" } ?: error.failureDetail()
+                    ?: error.errorCodeName.removePrefix("ERROR_CODE_").replace('_', ' ').lowercase())
             }
         }
         listener = callbacks
@@ -338,12 +357,14 @@ class MainActivity : AppCompatActivity() {
         engine.prepare()
     }
 
-    private fun fail(message: String) {
+    private fun fail(message: String, detail: String?) {
         failed = true
         video.useController = false
         video.visibility = View.INVISIBLE
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         status.text = message
+        errorDetail.text = detail
+        errorDetail.visibility = if (detail == null) View.GONE else View.VISIBLE
         retry.visibility = View.VISIBLE
         if (fixture != null) {
             alternatives.visibility = View.VISIBLE

@@ -49,6 +49,8 @@ object Sources {
                 connection.setRequestProperty("Accept", accept)
             }
             parent?.let { connection.setRequestProperty("Referer", it) }
+            val status = connection.responseCode
+            if (status !in 200..299) throw HttpFailure(status)
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()

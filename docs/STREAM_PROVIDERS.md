@@ -10,6 +10,8 @@
 
 ## LiveLeagues
 
+Public LiveLeagues and MLBBox GETs retry temporary redirects, timeouts, connection interruptions and HTTP 408, 429, 500, 502, 503 or 504. Allow at most five attempts, with exponential backoff and a 12-second window for starting retries. Respect numeric Retry-After delays within that window. Never replay session POSTs. Keep provider format errors distinct from empty schedules and HTTP failures.
+
 [LiveLeagues.kt](../app/src/main/java/com/example/sportstv/LiveLeagues.kt) mirrors the 24 sport cards at [LiveLeagues](https://liveleagues.st/). Baseball uses the linked [MLBBox guide](https://mlbbox.me/baseball-streams). HTML carries the schedules and broadcast choices. Untimed rows appear as channels. Timed rows use the published UTC offset and device-local display. The site gives no reliable end time, so refresh to remove finished events.
 
 Store the numbered broadcast page. Resolve its current player form and embed on selection. Session-backed feeds use a separate JSON request and renew on playlist reads at the provider’s requested interval. Treat the returned manifest as HLS even when the URL ends in .ts. The second player supplies DASH or HLS metadata and may supply a temporary ClearKey configuration for Android MediaDrm. Keep all session and licence data in memory. Never follow a redirect with those headers. An offline embed must remain distinguishable from an empty schedule.

@@ -58,6 +58,7 @@ internal class SportsMenu(
     private val worker: ExecutorService,
     private val current: String,
     private val memory: Memory,
+    private val onExit: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
     var onPanelWidthChanged: (Int) -> Unit = {}
@@ -92,6 +93,10 @@ internal class SportsMenu(
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val rail = LinearLayout(host)
     private val heroTitle = host.caption("", 32, Color.WHITE, true)
+    private val breadcrumb = host.caption("", 12, lime, true).apply {
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
     private val heroDetail = host.caption("", 15, muted)
     private var keepHeader: View? = null
     private val scroll = ScrollView(host)
@@ -155,6 +160,7 @@ internal class SportsMenu(
             refreshButton.textSize = 15f
             rail.addView(refreshButton, -1, 46.px())
             rail.addView(chip("▶   Back to video") { dismiss() }, -1, 46.px())
+            rail.addView(chip("Exit") { onExit() }, -1, 46.px())
             panel.addView(rail, 176.px(), -1)
         } else {
             panel.addView(head)
@@ -174,7 +180,7 @@ internal class SportsMenu(
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(28.px(), 0, 154.px(), 0)
-                addView(host.caption("SPORTS TV    /    BROWSE", 11, lime, true).apply { letterSpacing = .14f })
+                addView(breadcrumb)
                 heroTitle.maxLines = 2
                 heroTitle.ellipsize = android.text.TextUtils.TruncateAt.END
                 addView(heroTitle)
@@ -347,6 +353,8 @@ internal class SportsMenu(
         }
         tabs.visibility = if (!tv && !detail && available.size > 1) View.VISIBLE else View.GONE
         if (tv) {
+            breadcrumb.text = listOfNotNull(provider?.title, sport, page?.name)
+                .joinToString("   /   ").ifBlank { "Providers" }
             heroTitle.text = page?.name ?: sport ?: provider?.title ?: "Providers"
             heroDetail.text = ""
         }
@@ -406,6 +414,8 @@ internal class SportsMenu(
         super.dismiss()
     }
 
+    private val checkingTag = Any()
+    private val checkingLabel = "Checking availability…"
     private val statusTag = Any()
     private fun statusColor(offline: Boolean, focused: Boolean) = when {
         offline && focused -> 0xff941526.toInt()
@@ -441,6 +451,7 @@ internal class SportsMenu(
                     val badge = tile.findViewWithTag<TextView>(statusTag) ?: return@runOnUiThread
                     val status = Availability.status(item)
                     if (tv && tile.hasFocus()) heroDetail.text = status.label.ifBlank { selectedProvider?.title.orEmpty() }
+                    tile.findViewWithTag<View>(checkingTag)?.visibility = View.GONE
                     badge.text = status.label
                     badge.visibility = if (status.label.isEmpty()) View.INVISIBLE else View.VISIBLE
                     badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
@@ -455,7 +466,7 @@ internal class SportsMenu(
         val marker = if (selected && !tv) "●" else (index + 1).toString().padStart(2, '0')
         val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
         val status = Availability.status(item)
-        val badge = if (tv && from == null && Availability.pending(item)) "Checking availability…" else status.label
+        val badge = if (tv && from == null && Availability.pending(item)) checkingLabel else status.label
         val logo = CardArt.channel(title) ?: selectedProvider?.takeIf { from == null }?.let(CardArt::brand)
         row(title, badge, logo = logo, icon = CardArt.sport(sport), marker = marker, selected = selected, playable = true, key = item.url,
             unavailable = status == Availability.Status.OFFLINE) {
@@ -574,17 +585,23 @@ internal class SportsMenu(
                 val items = result.getOrNull().orEmpty()
                 if (items.isNotEmpty() || (result.isSuccess && page == null)) render(items)
                 else {
+                    val failure = result.exceptionOrNull()
                     val message = when {
-                        result.exceptionOrNull() is FootyStreams.NoLinksPublished ->
+                        failure is FootyStreams.NoLinksPublished ->
                             "FootyStreams hasn’t posted any links for this game yet. Try again near the start."
-                        result.exceptionOrNull() is FootyStreams.WebPlayerOnly ->
+                        failure is FootyStreams.WebPlayerOnly ->
                             "FootyStreams lists a web player for this event. Sports TV can’t play it yet."
-                        result.isFailure && result.exceptionOrNull() !is java.io.IOException ->
-                            "The provider’s format may have changed. Sports TV probably needs an update."
-                        result.isFailure -> "Couldn’t load the guide. Check your connection."
+                        failure?.formatFailure() == true -> UPDATE_HINT
+                        result.isFailure -> "Couldn’t load the guide."
                         else -> "No native feeds available. Check again closer to the start or try another source."
                     }
                     body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
+                    val detail = failure?.failureDetail() ?: when {
+                        message == UPDATE_HINT -> "Unrecognized provider response"
+                        failure is java.io.IOException -> "Provider request failed"
+                        else -> null
+                    }
+                    if (detail != null) body.addView(host.caption(detail, 13, muted).apply { pad(this, 12, 6) })
                     val button = chip("Try again", true, retry)
                     body.addView(button, -1, 48.px())
                     if (keepHeader == null) button.requestFocus()
@@ -650,7 +667,18 @@ internal class SportsMenu(
             if (section == Tab.CHANNELS && playable) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
-                addView(sub)
+                if (tv && description == checkingLabel) {
+                    sub.textSize = 11f
+                    val line = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+                    val spinner = ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply {
+                        tag = checkingTag
+                    }
+                    line.addView(spinner, LinearLayout.LayoutParams(sub.lineHeight, sub.lineHeight).apply {
+                        marginEnd = 5.px()
+                    })
+                    line.addView(sub)
+                    addView(line)
+                } else addView(sub)
             } else if (description.isNotBlank()) addView(sub)
         }
         if (tv) row.addView(labels, -1, -2) else {
@@ -662,7 +690,7 @@ internal class SportsMenu(
                 anchor = row
                 if (tv) {
                     heroTitle.text = title
-                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, sub.text.toString().takeIf { it.isNotBlank() }
+                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, sub.text.toString().takeIf { it.isNotBlank() && it != checkingLabel }
                         ?: selectedProvider?.title).joinToString("   ·   ")
                 }
             }

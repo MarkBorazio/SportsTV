@@ -18,3 +18,5 @@ Verify the Providers root has no tabs. Test provider-specific channel and sports
 Check TV movement along independent scrolling shelves, between rows and into the sidebar. Verify that TV Browse fills the display and Back to video restores playback. Compare focus before and after availability labels appear. Confirm that a delayed guide cannot steal focus from Refresh or Close.
 
 On TV, verify the first and last cards and rows after scrolling both ways. Check the pulsing indicator, number, availability label and neutral loading focus. Test Left during a slow guide request and confirm that Back stays focused when data arrives.
+
+Check that Back hides visible controls first. A second Back opens the saved TV menu or backgrounds the phone app. Verify the TV sidebar Exit confirmation starts on Cancel. Check the provider path, inline availability spinner and secondary error details.

@@ -26,6 +26,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation("androidx.media3:media3-cast:1.8.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     androidTestImplementation("androidx.test:runner:1.6.2")

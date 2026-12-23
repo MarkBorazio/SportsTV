@@ -6,7 +6,7 @@ Android 6.0+ phone and TV player using AndroidX Media3 ExoPlayer. Open this dire
 
 Fox 501 opens on first launch. Tap the video for controls. On TV press Up with controls hidden, then OK for Browse. Menu opens the picker directly. Info opens Sports. Down returns focus from Browse to playback controls.
 
-On a channel or fixture, press Left to reach the tabs or the Back control. Back returns one level at a time. During playback, Back hides visible controls. Press Back with controls hidden to confirm exit.
+On a channel or fixture, press Left to reach the tabs or the Back control. Back returns one level at a time. During playback, Back hides visible controls. With controls hidden, Back opens the TV menu or backgrounds the app on mobile. Choose Exit in the TV sidebar to confirm exit.
 
 
 ## Browse
