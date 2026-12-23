@@ -140,12 +140,10 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
             start()
         }
 
-    fun tileBackground(title: String, selected: Boolean): StateListDrawable {
-        val colors = intArrayOf(0xff175274.toInt(), 0xff51458b.toInt(), 0xff823950.toInt(),
-            0xff126056.toInt(), 0xff2d478c.toInt(), 0xff784329.toInt())
+    fun tileBackground(selected: Boolean): StateListDrawable {
         fun fill(focused: Boolean) = GradientDrawable(GradientDrawable.Orientation.TR_BL,
             if (focused) intArrayOf(0xffecffc1.toInt(), 0xffb8f461.toInt())
-            else intArrayOf(colors[title.hashCode().ushr(1) % colors.size], 0xff101827.toInt())).apply {
+            else intArrayOf(0xff292e37.toInt(), 0xff191d24.toInt())).apply {
             cornerRadius = context.dp(9).toFloat()
             setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) lime else 0x18ffffff)
         }

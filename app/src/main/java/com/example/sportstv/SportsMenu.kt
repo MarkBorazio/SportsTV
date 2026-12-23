@@ -634,7 +634,7 @@ internal class SportsMenu(
             row.orientation = LinearLayout.VERTICAL
             row.gravity = Gravity.CENTER_VERTICAL
             row.minimumHeight = 106.px()
-            row.background = (body as TvShelf).tileBackground(title, selected)
+            row.background = (body as TvShelf).tileBackground(selected)
             name.textSize = 16f
             sub.textSize = 12f
             mark.includeFontPadding = false

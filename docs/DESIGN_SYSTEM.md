@@ -18,7 +18,7 @@ Distinguish the persistent current selection from transient D-pad focus. Selecte
 
 Review the launcher icon and TV banner together when branding changes. Inspect both touch and [remote states](TV_NAVIGATION.md) before signing off.
 
-On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
+On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. TV cards share a charcoal gradient from #292E37 to #191D24. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
 
 On TV, preserve card numbers and show a pulsing red dot immediately left of the playing card’s number. Keep horizontal stops aligned with whole cards and reserve equal side margins. Use short scroll transitions. Display Checking availability… only during a pending channel check.
 
