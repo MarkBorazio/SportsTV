@@ -466,7 +466,7 @@ internal class SportsMenu(
         val marker = if (selected && !tv) "●" else (index + 1).toString().padStart(2, '0')
         val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
         val status = Availability.status(item)
-        val badge = if (tv && from == null && Availability.pending(item)) checkingLabel else status.label
+        val badge = if (from == null && Availability.pending(item)) checkingLabel else status.label
         val logo = CardArt.channel(title) ?: selectedProvider?.takeIf { from == null }?.let(CardArt::brand)
         row(title, badge, logo = logo, icon = CardArt.sport(sport), marker = marker, selected = selected, playable = true, key = item.url,
             unavailable = status == Availability.Status.OFFLINE) {
@@ -667,8 +667,8 @@ internal class SportsMenu(
             if (section == Tab.CHANNELS && playable) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
-                if (tv && description == checkingLabel) {
-                    sub.textSize = 11f
+                if (description == checkingLabel) {
+                    if (tv) sub.textSize = 11f
                     val line = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
                     val spinner = ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply {
                         tag = checkingTag
