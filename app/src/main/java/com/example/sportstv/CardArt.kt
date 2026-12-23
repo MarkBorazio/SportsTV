@@ -1,0 +1,71 @@
+package com.example.sportstv
+
+import java.util.Locale
+
+/** Match explicit catalogue identities first. Never infer a sport from a team name. */
+internal object CardArt {
+    fun sport(name: String?) = when (name?.lowercase(Locale.ROOT)) {
+        "basketball", "nba" -> R.drawable.card_sport_1f3c0
+        "cricket" -> R.drawable.card_sport_1f3cf
+        "football", "soccer" -> R.drawable.card_sport_26bd
+        "american football", "nfl" -> R.drawable.card_sport_1f3c8
+        "baseball" -> R.drawable.card_sport_26be
+        "hockey", "ice hockey" -> R.drawable.card_sport_1f3d2
+        "formula 1", "nascar" -> R.drawable.card_sport_1f3ce
+        "motorsports" -> R.drawable.card_sport_1f3c1
+        "motogp" -> R.drawable.card_sport_1f3cd
+        "boxing", "mma", "ufc", "fighting" -> R.drawable.card_sport_1f94a
+        "wwe" -> R.drawable.card_sport_1f93c
+        "tennis" -> R.drawable.card_sport_1f3be
+        "golf" -> R.drawable.card_sport_26f3
+        "rugby", "aussie rules", "australian rules" -> R.drawable.card_sport_1f3c9
+        "darts" -> R.drawable.card_sport_1f3af
+        "volleyball" -> R.drawable.card_sport_1f3d0
+        "handball" -> R.drawable.card_sport_1f93e
+        "horse racing" -> R.drawable.card_sport_1f3c7
+        "cycling" -> R.drawable.card_sport_1f6b4
+        "snooker" -> R.drawable.card_sport_1f3b1
+        "lacrosse" -> R.drawable.card_sport_1f94d
+        else -> null
+    }
+
+    fun brand(provider: Provider) = when (provider) {
+        Provider.REDBULL -> R.drawable.card_bull
+        Provider.FUELTV -> R.drawable.card_fueltv
+        Provider.BEINXTRA -> R.drawable.card_beinsportsxtra
+        Provider.LACROSSE -> R.drawable.card_lacrossetv
+        Provider.WPT -> R.drawable.card_worldpokertour
+        Provider.SPORT1 -> R.drawable.card_sportde
+        Provider.AFL -> R.drawable.card_afl
+        Provider.FLOSPORTS -> R.drawable.card_flo
+        Provider.TENNIS -> R.drawable.card_tennischannel
+        Provider.RALLY -> R.drawable.card_rallytv
+        Provider.HORSETV -> R.drawable.card_horsetv
+        Provider.MONSTERJAM -> R.drawable.card_monsterjam
+        Provider.GOLF -> R.drawable.card_30agolfkingdom
+        else -> null
+    }
+
+    fun channel(title: String) = when (title.substringBefore(" · ").removeSuffix(" HD")) {
+        "Fox 501", "Fox Cricket" -> R.drawable.card_foxcricket
+        "A Sports" -> R.drawable.card_asports
+        "Astro Cricket" -> R.drawable.card_astrocricket
+        "Geo Super" -> R.drawable.card_geosuper
+        "PTV Sports" -> R.drawable.card_ptvsports
+        "Sky Cricket" -> R.drawable.card_skysportscricket
+        "Sony Sports Ten 1" -> R.drawable.card_sonysportsten1
+        "Sony Sports Ten 2" -> R.drawable.card_sonysportsten2
+        "Sony Sports Ten 3" -> R.drawable.card_sonysportsten3hindi
+        "Sony Sports Ten 5" -> R.drawable.card_sonysportsten5
+        "Star Sports 1" -> R.drawable.card_starsports1
+        "Star Sports 2" -> R.drawable.card_starsports2
+        "Star Sports Hindi" -> R.drawable.card_starsports1hindi
+        "SuperSport Cricket" -> R.drawable.card_supersportcricket
+        "T Sports" -> R.drawable.card_tsports
+        "Willow", "Willow Cricket" -> R.drawable.card_willow
+        else -> null
+    }
+
+    fun lightPlate(id: Int) = id in setOf(R.drawable.card_foxcricket, R.drawable.card_horsetv,
+        R.drawable.card_tennischannel, R.drawable.card_beinsportsxtra, R.drawable.card_asports)
+}

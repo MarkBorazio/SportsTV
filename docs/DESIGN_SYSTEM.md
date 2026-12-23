@@ -23,3 +23,5 @@ On Leanback devices, use a full-screen browser with a persistent left sidebar, a
 On TV, preserve card numbers and show a pulsing red dot immediately left of the playing card’s number. Keep horizontal stops aligned with whole cards and reserve equal side margins. Use short scroll transitions. Display Checking availability… only during a pending channel check.
 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.
+
+TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.

@@ -1,0 +1,54 @@
+Sports TV card artwork
+Sport icons by Twitter, Inc and other contributors to Twemoji, licensed under CC BY 4.0. See Twemoji-LICENSE.txt. Icons are unchanged.
+Broadcaster logos belong to their respective owners. Sources include official sites and the IPTV-org logo directory.
+
+card_30agolfkingdom.png https://i.imgur.com/Lv53nh4.png
+card_afl.jpg https://www.afl.com.au/resources/v6.3.16/afl/apple-touch-icon.png
+card_asports.png https://i.imgur.com/EVJuFRs.png
+card_astrocricket.png https://i.imgur.com/miyMp5p.png
+card_beinsportsxtra.png https://i.ibb.co/HT49GPmB/XTRA-2.png
+card_bull.png https://www.redbull.com/v3/resources/images/client/favicons/favicon-96.png
+card_flo.png https://www.flosports.tv/apple-touch-icon.png
+card_foxcricket.png https://i.imgur.com/V8hb6tJ.png
+card_fueltv.png https://i.imgur.com/I8mviBy.png
+card_geosuper.png https://upload.wikimedia.org/wikipedia/en/5/5f/Geo_Super_logo.png
+card_horsetv.png https://i.imgur.com/nK4UUX4.png
+card_lacrossetv.jpg https://yt3.googleusercontent.com/ytc/AIdro_m_xSJFydxZ9QBU-85OuchjmzS0Bo0_Tukmk7to8hBfyl8=s512-c-k-c0x00ffffff-no-rj
+card_monsterjam.jpg https://images-1.rakuten.tv/storage/global-live-channel/translation/artwork/0734ee9d-7417-4f53-a092-e29d6e8146ee-width200-quality90.jpeg
+card_ptvsports.png https://i.imgur.com/CPm6GHA.png
+card_rallytv.png https://i.postimg.cc/WtLq2C7c/logo-Rally-Tv1.png
+card_skysportscricket.png https://d2n0069hmnqmmx.cloudfront.net/epgdata/1.0/newchanlogos/512/512/skychb1302.png
+card_sonysportsten1.png https://dtil.tmsimg.com/assets/s157591_ld_h15_aa.png?lock=720x540
+card_sonysportsten2.png https://dtil.tmsimg.com/assets/s157592_ld_h15_aa.png?lock=720x540
+card_sonysportsten3hindi.png https://dtil.tmsimg.com/assets/GNLZZGG0025TCMR.png?lock=720x540
+card_sonysportsten5.png https://dtil.tmsimg.com/assets/s157593_ld_h15_aa.png?lock=720x540
+card_sport_1f3af.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3af.png
+card_sport_1f3b1.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3b1.png
+card_sport_1f3be.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3be.png
+card_sport_1f3c0.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c0.png
+card_sport_1f3c1.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c1.png
+card_sport_1f3c7.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c7.png
+card_sport_1f3c8.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c8.png
+card_sport_1f3c9.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c9.png
+card_sport_1f3cd.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3cd.png
+card_sport_1f3ce.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3ce.png
+card_sport_1f3cf.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3cf.png
+card_sport_1f3d0.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3d0.png
+card_sport_1f3d2.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3d2.png
+card_sport_1f6b4.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f6b4.png
+card_sport_1f93c.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f93c.png
+card_sport_1f93e.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f93e.png
+card_sport_1f94a.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f94a.png
+card_sport_1f94d.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f94d.png
+card_sport_26bd.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/26bd.png
+card_sport_26f3.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/26f3.png
+card_sportde.png https://www.sport1.de/wp-content/uploads/2026/08/favicon.png
+card_starsports1.jpg https://img10.hotstar.com/image/upload/f_auto/sources/r1/cms/prod/7482/1782284567482-h.jpg
+card_starsports1hindi.jpg https://img10.hotstar.com/image/upload/f_auto/sources/r1/cms/prod/8867/1782284658867-h.jpg
+card_starsports2.jpg https://img10.hotstar.com/image/upload/f_auto/sources/r1/cms/prod/7957/1783000567957-h.jpg
+card_supersportcricket.png https://i.imgur.com/0c5Ox0o.png
+card_tennischannel.png https://i.imgur.com/tsljAnY.png
+card_tsports.png https://i.imgur.com/2JzlorD.png
+card_willow.png https://cricket.willow.tv/_nuxt/img/willow_blue_logo.362ed8e.png
+card_worldpokertour.png https://i.imgur.com/98kLMjj.png
+card_sport_26be.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/26be.png

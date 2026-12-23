@@ -141,13 +141,13 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         }
 
     fun tileBackground(title: String, selected: Boolean): StateListDrawable {
-        val colors = intArrayOf(0xff184c61.toInt(), 0xff413770.toInt(), 0xff763440.toInt(),
-            0xff195649.toInt(), 0xff263f73.toInt(), 0xff6c412b.toInt())
+        val colors = intArrayOf(0xff175274.toInt(), 0xff51458b.toInt(), 0xff823950.toInt(),
+            0xff126056.toInt(), 0xff2d478c.toInt(), 0xff784329.toInt())
         fun fill(focused: Boolean) = GradientDrawable(GradientDrawable.Orientation.TR_BL,
-            if (focused) intArrayOf(0xffe1ffac.toInt(), lime)
-            else intArrayOf(colors[title.hashCode().ushr(1) % colors.size], 0xff151923.toInt())).apply {
+            if (focused) intArrayOf(0xffecffc1.toInt(), 0xffb8f461.toInt())
+            else intArrayOf(colors[title.hashCode().ushr(1) % colors.size], 0xff101827.toInt())).apply {
             cornerRadius = context.dp(9).toFloat()
-            setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) lime else Color.TRANSPARENT)
+            setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) lime else 0x18ffffff)
         }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), fill(true))

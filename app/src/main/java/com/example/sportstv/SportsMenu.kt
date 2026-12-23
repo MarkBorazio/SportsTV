@@ -310,7 +310,7 @@ internal class SportsMenu(
             ).joinToString("  ·  ")
             val playing = provider == playingProvider
             row(provider.title, detail, if (playing && !tv) "●" else (index + 1).toString().padStart(2, '0'),
-                selected = playing) {
+                selected = playing, logo = CardArt.brand(provider)) {
                 selectedProvider = provider
                 if (provider.channels.isEmpty()) sports() else channelList()
             }
@@ -427,7 +427,7 @@ internal class SportsMenu(
         if (tv && guides.isNotEmpty()) {
             heading("Match guides")
             guides.forEachIndexed { index, label ->
-                row(label, marker = (index + 1).toString().padStart(2, '0')) { fixtures(label) }
+                row(label, icon = CardArt.sport(label), marker = (index + 1).toString().padStart(2, '0')) { fixtures(label) }
             }
         }
         val target = original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }
@@ -456,7 +456,8 @@ internal class SportsMenu(
         val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
         val status = Availability.status(item)
         val badge = if (tv && from == null && Availability.pending(item)) "Checking availability…" else status.label
-        row(title, badge, marker = marker, selected = selected, playable = true, key = item.url,
+        val logo = CardArt.channel(title) ?: selectedProvider?.takeIf { from == null }?.let(CardArt::brand)
+        row(title, badge, logo = logo, icon = CardArt.sport(sport), marker = marker, selected = selected, playable = true, key = item.url,
             unavailable = status == Availability.Status.OFFLINE) {
             dismiss()
             select(item.url, item.name, from)
@@ -473,7 +474,7 @@ internal class SportsMenu(
         heading("MATCH GUIDES   ·   ${sports.size}")
         sports.forEachIndexed { index, label ->
             if (tv && index > 0 && index % 8 == 0) heading("More sports  ·  ${index + 1}–${minOf(index + 8, sports.size)}")
-            row(label, marker = (index + 1).toString().padStart(2, '0')) {
+            row(label, icon = CardArt.sport(label), marker = (index + 1).toString().padStart(2, '0')) {
                 sportScroll = scroll.scrollY
                 fixtures(label)
             }
@@ -511,7 +512,7 @@ internal class SportsMenu(
             }
             fixtures.forEach { fixture ->
                 val description = listOfNotNull(fixture.league, times.date(fixture.startMillis)).joinToString(" · ")
-                row(fixture.title, description, times.time(fixture.startMillis), timed = true, key = fixture.url) {
+                row(fixture.title, description, times.time(fixture.startMillis), timed = true, icon = CardArt.sport(fixture.sport), key = fixture.url) {
                     fixtureKey = fixture.url
                     fixtureScroll = scroll.scrollY
                     feeds(Channel(fixture.title, fixture.url))
@@ -595,7 +596,7 @@ internal class SportsMenu(
     private fun row(
         title: String, description: String = "", marker: String, timed: Boolean = false,
         selected: Boolean = false, playable: Boolean = false, key: String = title,
-        unavailable: Boolean = false, click: () -> Unit
+        unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
@@ -626,7 +627,20 @@ internal class SportsMenu(
                 strip.addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 6.px() })
             }
             strip.addView(mark, LinearLayout.LayoutParams(0, 24.px(), 1f))
-            strip.addView(end, -2, 24.px())
+            val art = logo ?: icon
+            if (art != null) {
+                val image = ImageView(host).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    if (logo != null) {
+                        background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
+                        pad(this, 5, 4)
+                    }
+                    setImageResource(art)
+                }
+                strip.addView(image, (if (logo == null) 39 else 62).px(), 39.px())
+                strip.setPadding(0, 0, 0, 5.px())
+            } else strip.addView(end, -2, 24.px())
             row.addView(strip, -1, -2)
         } else row.addView(mark, (if (timed) 82 else 36).px(), -2)
         end.setPadding(8.px(), 0, 0, 0)
