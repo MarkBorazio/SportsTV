@@ -9,8 +9,10 @@
 | Providers | Up from first row, then Down | Focus Refresh and return to the provider |
 | Cards | Left or Right | Move across the shelf |
 | Cards | Up or Down | Move between rows |
-| First column | Left | Focus the active tab or the parent control |
-| Tabs | Left or Right, then OK | Choose a tab available on the selected provider |
+| First card | Left | Move to the sidebar |
+| Sidebar | Up or Down, then OK | Jump to Sport guides or Live TV, change section, refresh or return to playback |
+| Sidebar | Right | Return to the last focused card |
+| Sidebar tabs | Up or Down, then OK | Choose a tab available on the selected provider |
 | Sport | OK | Load fixtures in device local time |
 | Fixture | OK | Show available native feeds |
 | Feed list | Back | Return to fixtures with position restored |

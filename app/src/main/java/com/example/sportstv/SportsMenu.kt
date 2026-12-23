@@ -90,6 +90,11 @@ internal class SportsMenu(
     private val panel = LinearLayout(host)
     private val tv = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
+    private val rail = LinearLayout(host)
+    private val heroTitle = host.caption("", 32, Color.WHITE, true)
+    private val heroDetail = host.caption("", 15, muted)
+    private val browse = chip("Sport guides") { providers(Provider.entries.first { it.sports.isNotEmpty() }) }
+    private val liveTv = chip("Live TV") { providers(Provider.entries.first { it.sports.isEmpty() }) }
     private var keepHeader: View? = null
     private val scroll = ScrollView(host)
     private val tabs = LinearLayout(host)
@@ -139,12 +144,54 @@ internal class SportsMenu(
             contentDescription = "Close"
             textSize = 26f
         }, 48.px(), 48.px())
-        panel.addView(head)
-        panel.addView(tabs, -1, 48.px())
+        if (tv) {
+            head.removeAllViews()
+            panel.orientation = LinearLayout.HORIZONTAL
+            rail.orientation = LinearLayout.VERTICAL
+            rail.setBackgroundColor(0xff090b10.toInt())
+            pad(rail, 14, 22)
+            rail.addView(wordmark, -1, 64.px())
+            rail.addView(browse, -1, 46.px())
+            rail.addView(liveTv, -1, 46.px())
+            rail.addView(providerHeading, -1, 46.px())
+            tabs.orientation = LinearLayout.VERTICAL
+            rail.addView(tabs, -1, -2)
+            rail.addView(View(host), LinearLayout.LayoutParams(-1, 0, 1f))
+            refreshButton.text = "↻   Refresh"
+            refreshButton.textSize = 15f
+            rail.addView(refreshButton, -1, 46.px())
+            rail.addView(chip("▶   Back to video") { dismiss() }, -1, 46.px())
+            panel.addView(rail, 176.px(), -1)
+        } else {
+            panel.addView(head)
+            panel.addView(tabs, -1, 48.px())
+        }
         scroll.addView(body)
         scroll.isVerticalScrollBarEnabled = false
         scroll.isFocusable = false
-        panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
+        if (tv) {
+            val content = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
+            val hero = FrameLayout(host).apply {
+                background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(ink, 0xff143a38.toInt()))
+                addView(Pitch(host), -1, -1)
+            }
+            val labels = LinearLayout(host).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(28.px(), 0, 154.px(), 0)
+                addView(host.caption("SPORTS TV    /    BROWSE", 11, lime, true).apply { letterSpacing = .14f })
+                heroTitle.maxLines = 2
+                heroTitle.ellipsize = android.text.TextUtils.TruncateAt.END
+                addView(heroTitle)
+                addView(heroDetail)
+            }
+            hero.addView(labels, -1, -1)
+            content.addView(hero, -1, 146.px())
+            scroll.setPadding(28.px(), 10.px(), 0, 16.px())
+            content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            panel.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+        } else panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
         root.addView(panel)
         resize(host.resources.configuration)
         setContentView(root)
@@ -158,12 +205,18 @@ internal class SportsMenu(
     }
 
     fun resize(config: Configuration) {
+        if (tv) {
+            panel.setBackgroundColor(ink)
+            panel.layoutParams = FrameLayout.LayoutParams(-1, -1)
+            onPanelWidthChanged(0)
+            return
+        }
         val wide = config.screenWidthDp > config.screenHeightDp
         val compact = config.screenHeightDp < 440
         panel.background = host.rounded(ink, if (wide) 0 else 26)
         val margin = if (compact) 12 else 20
         panel.setPadding(margin.px(), (if (compact) 4 else 16).px(), margin.px(), 8.px())
-        val width = if (wide) minOf(if (tv) 610 else 430, config.screenWidthDp * 3 / 4).px() else -1
+        val width = if (wide) minOf(430, config.screenWidthDp * 3 / 4).px() else -1
         onPanelWidthChanged(width.coerceAtLeast(0))
         panel.layoutParams = FrameLayout.LayoutParams(width, -1, Gravity.END).apply {
             if (!wide) topMargin = (config.screenHeightDp / 10).px()
@@ -194,11 +247,19 @@ internal class SportsMenu(
         val item = visibleAnchor()
         if (item != null || restoreKey == null) {
             memory.key = item?.tag as? String
-            memory.offset = (item?.top ?: 0) - scroll.scrollY
+            memory.offset = (item?.let(::topInBody) ?: 0) - scroll.scrollY
         }
     }
 
+    private fun topInBody(view: View): Int {
+        val rect = android.graphics.Rect()
+        view.getDrawingRect(rect)
+        body.offsetDescendantRectToMyCoords(view, rect)
+        return rect.top
+    }
+
     private fun visibleAnchor(): View? {
+        if (tv) return anchor?.takeIf { it.isAttachedToWindow }
         fun visible(v: View) = v.parent === body && v.tag is String &&
             v.bottom > scroll.scrollY && v.top < scroll.scrollY + scroll.height
         return anchor?.takeIf(::visible)
@@ -237,12 +298,16 @@ internal class SportsMenu(
         Toast.makeText(host, "Refreshing menu…", Toast.LENGTH_SHORT).show()
     }
 
-    private fun providers() {
+    private fun providers(jump: Provider? = null) {
         selectedProvider?.let { lastProvider = it }
+        if (jump != null) lastProvider = jump
         selectedProvider = null
         reset(Tab.PROVIDERS)
-        heading("PROVIDERS")
-        Provider.entries.forEachIndexed { index, provider ->
+        if (!tv) heading("PROVIDERS")
+        val ordered = if (tv) Provider.entries.sortedBy { it.sports.isEmpty() } else Provider.entries
+        ordered.forEachIndexed { index, provider ->
+            if (tv && index == 0) heading("Sport guides")
+            if (tv && index == ordered.count { it.sports.isNotEmpty() }) heading("Live TV providers")
             val detail = listOfNotNull(
                 provider.channels.size.takeIf { it > 0 }?.let { if (it == 1) "1 channel" else "$it channels" },
                 provider.sports.joinToString().takeIf { provider.sports.size in 1..2 },
@@ -255,7 +320,7 @@ internal class SportsMenu(
                 if (provider.channels.isEmpty()) sports() else channelList()
             }
         }
-        focus(body.getChildAt(1 + (lastProvider?.ordinal ?: 0)), if ((lastProvider?.ordinal ?: 0) == 0) 0 else null)
+        focus(body.findViewWithTag((lastProvider ?: ordered.first()).title), 0)
     }
 
     private fun reset(tab: Tab) {
@@ -276,7 +341,7 @@ internal class SportsMenu(
         tabs.removeAllViews()
         val provider = selectedProvider
         providerHeading.visibility = if (provider == null) View.GONE else View.VISIBLE
-        wordmark.visibility = if (provider == null) View.VISIBLE else View.GONE
+        wordmark.visibility = if (tv || provider == null) View.VISIBLE else View.GONE
         val detail = page != null || sport != null
         val backLabel = if (page != null && sport != null) sport else provider?.title
         providerHeading.text = "‹   ${backLabel.orEmpty()}"
@@ -286,6 +351,10 @@ internal class SportsMenu(
             if (!provider?.sports.isNullOrEmpty()) add(Tab.SPORTS)
         }
         tabs.visibility = if (!detail && available.size > 1) View.VISIBLE else View.GONE
+        if (tv) {
+            heroTitle.text = page?.name ?: sport ?: provider?.title ?: "Providers"
+            heroDetail.text = ""
+        }
         if (tabs.visibility == View.GONE) return
         for (item in available) {
             val button = chip(item.title, item == section) {
@@ -296,17 +365,19 @@ internal class SportsMenu(
                 }
             }
             button.tag = item
-            tabs.addView(button, LinearLayout.LayoutParams(0, -1, 1f))
+            tabs.addView(button, if (tv) LinearLayout.LayoutParams(-1, 46.px()) else LinearLayout.LayoutParams(0, -1, 1f))
         }
     }
 
-    private fun activeTab(): View = if (selectedProvider == null) refreshButton
+    private fun View.topInLiveTv() = Provider.entries.any { it.title == tag && it.sports.isEmpty() }
+
+    private fun activeTab(): View = if (selectedProvider == null) { if (!tv) refreshButton else if (anchor?.topInLiveTv() == true) liveTv else browse }
         else tabs.findViewWithTag<View>(section) ?: providerHeading
 
     private fun heading(text: String) {
-        body.addView(host.caption(text, 11, muted, true).apply {
-            letterSpacing = .10f
-            pad(this, 12, 6)
+        body.addView(host.caption(text, if (tv) 17 else 11, if (tv) Color.WHITE else muted, true).apply {
+            letterSpacing = if (tv) 0f else .10f
+            pad(this, if (tv) 0 else 12, 6)
         })
     }
 
@@ -317,11 +388,12 @@ internal class SportsMenu(
         keepHeader = null
         val saved = key?.let { body.findViewWithTag<View>(it) }
         val destination = saved ?: target
+        (body as? TvShelf)?.pack()
         val offset = restoreOffset
         val id = request
         scroll.post {
-            if (request == id && isShowing && destination != null && destination.parent === body) {
-                val y = if (saved != null) saved.top - offset else scrollY ?: destination.top
+            if (request == id && isShowing && destination != null && destination.isAttachedToWindow) {
+                val y = if (saved != null) topInBody(saved) - offset else scrollY ?: if (tv) 0 else destination.top
                 scroll.scrollTo(0, y)
                 if (header == null) destination.requestFocus() else header.requestFocus()
                 anchor = destination
@@ -349,16 +421,19 @@ internal class SportsMenu(
         reset(Tab.CHANNELS)
         val items = requireNotNull(selectedProvider).channels
         val original = Availability.sorted(items)
-        original.forEachIndexed { index, item -> channel(item, index) }
+        original.forEachIndexed { index, item ->
+            if (tv && index % 8 == 0) heading(if (index == 0) "Channels" else "Channels  ·  ${index + 1}–${minOf(index + 8, original.size)}")
+            channel(item, index)
+        }
         val selectedIndex = original.indexOfFirst { it.url == current }.coerceAtLeast(0)
-        focus(body.getChildAt(selectedIndex), if (selectedIndex == 0) 0 else null)
+        focus(original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }, if (selectedIndex == 0) 0 else null)
         val id = request
         Availability.check(items, { request == id }) {
             host.runOnUiThread {
                 if (id == request && isShowing) {
                     // Update labels in place. Apply live-first ordering on the next visit.
-                    original.forEachIndexed { index, item ->
-                        val tile = body.getChildAt(index)
+                    original.forEachIndexed { _, item ->
+                        val tile = body.findViewWithTag<View>(item.url) ?: return@forEachIndexed
                         val badge = tile.findViewWithTag<TextView>(statusTag) ?: return@forEachIndexed
                         val status = Availability.status(item)
                         badge.text = status.label
@@ -392,13 +467,14 @@ internal class SportsMenu(
         val sports = requireNotNull(selectedProvider).sports
         heading("MATCH GUIDES   ·   ${sports.size}")
         sports.forEachIndexed { index, label ->
+            if (tv && index > 0 && index % 8 == 0) heading("More sports  ·  ${index + 1}–${minOf(index + 8, sports.size)}")
             row(label, marker = (index + 1).toString().padStart(2, '0')) {
                 sportScroll = scroll.scrollY
                 fixtures(label)
             }
         }
         val offset = sports.indexOfFirst { it == selected }.coerceAtLeast(0)
-        focus(body.getChildAt(1 + offset), if (restore) sportScroll else 0)
+        focus(sports.getOrNull(offset)?.let { body.findViewWithTag<View>(it) }, if (restore) sportScroll else 0)
     }
 
     private fun fixtures(label: String, restore: Boolean = false) {
@@ -449,7 +525,7 @@ internal class SportsMenu(
                 if (isShowing && request == id) {
                     val anchor = visibleAnchor()
                     restoreKey = anchor?.tag as? String
-                    restoreOffset = (anchor?.top ?: 0) - scroll.scrollY
+                    restoreOffset = (anchor?.let(::topInBody) ?: 0) - scroll.scrollY
                     val header = currentFocus?.takeIf { it.parent !== body }
                     fixtures(requireNotNull(sport), restore = true)
                     if (header != null) scroll.post { if (isShowing && header.isAttachedToWindow) header.requestFocus() }
@@ -535,9 +611,11 @@ internal class SportsMenu(
             row.orientation = LinearLayout.VERTICAL
             row.gravity = Gravity.CENTER_VERTICAL
             row.minimumHeight = 106.px()
-            row.background = (body as TvShelf).tileBackground(selected)
+            row.background = (body as TvShelf).tileBackground(title, selected)
             name.textSize = 16f
             sub.textSize = 12f
+            mark.includeFontPadding = false
+            end.textSize = if (playable) 12f else 18f
             val strip = LinearLayout(host)
             strip.addView(mark, LinearLayout.LayoutParams(0, 24.px(), 1f))
             strip.addView(end, -2, 24.px())
@@ -558,7 +636,14 @@ internal class SportsMenu(
             row.addView(end)
         }
         row.setOnFocusChangeListener { _, focused ->
-            if (focused) anchor = row
+            if (focused) {
+                anchor = row
+                if (tv) {
+                    heroTitle.text = title
+                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, description.takeIf { it.isNotBlank() }
+                        ?: selectedProvider?.title).joinToString("   ·   ")
+                }
+            }
             name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
             mark.setTextColor(if (focused) ink else if (selected || timed) lime else muted)
             val offline = sub.text == Availability.Status.OFFLINE.label
@@ -576,6 +661,22 @@ internal class SportsMenu(
         if (event.action == KeyEvent.ACTION_DOWN) {
             val row = currentFocus
             val key = event.keyCode
+            if (tv && row != null) {
+                if (row.tag is String && (body as TvShelf).move(row, key, activeTab())) return true
+                if ((row.parent === rail || row.parent === tabs) && key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    return anchor?.requestFocus() ?: false
+                }
+                if (row.parent === rail || row.parent === tabs) {
+                    if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        val controls = rail.getFocusables(View.FOCUS_FORWARD)
+                        val step = if (key == KeyEvent.KEYCODE_DPAD_UP) -1 else 1
+                        controls.getOrNull(controls.indexOf(row) + step)?.requestFocus()
+                        return true
+                    }
+                    if (key == KeyEvent.KEYCODE_DPAD_LEFT) return true
+                    return super.dispatchKeyEvent(event)
+                }
+            }
             if (row != null && row.parent === body) {
                 lastRow = row
                 val first = (0 until body.childCount).firstOrNull { body.getChildAt(it).isFocusable }

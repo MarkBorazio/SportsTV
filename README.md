@@ -25,7 +25,7 @@ World Darts Championship offers SPORT1’s German linear channel under FootyStre
 
 The channel list checks playlist availability without starting video decoders. Live entries sort first, unknowns next and unavailable entries last. Status is a snapshot. Retry remains available. Fixture dates and times use the device zone.
 
-Browse remembers the last page and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. In landscape the video fits alongside the menu.
+Browse remembers the last page and visible row during the activity session. Use the circular arrow to clear cached checks and reload the current view. Other guide pages load fresh when visited. The menu keeps the same selection when it still exists. On landscape phones the video fits alongside the menu.
 
 The [CricHD directory](https://crichd.lc/) points to CricHD, CricGo and FootyStreams. The crichd.pk link leads to the same FootyStreams site. The existing CricHD SBS football guide remains available. Listings refresh when opened. Some sports have no events between rounds. A schedule listing does not guarantee a playable feed. Some links only appear near kickoff or require a browser. Sports TV only offers native sources.
 
@@ -62,4 +62,4 @@ Start with [AGENTS.md](AGENTS.md) for repository conventions and the full skill 
 
 Use `$release-version patch`, `$release-version major` or `$release-version 1.10.1` to override the default. Ask for a preview to check the proposed version and Android version code without making changes.
 
-On TV, browse using the four directional buttons. Left from the first column returns to the tabs or header. Channel availability updates in place. Refresh reorders live channels first and keeps your selection when possible.
+On TV, browse using the four directional buttons. Browse fills the screen. Move horizontally through cards or vertically between rows. Left from the first card opens the sidebar controls. Right returns to the cards. Channel availability updates in place. Refresh reorders live channels first and keeps your selection when possible.
