@@ -19,6 +19,7 @@ object Availability {
 
     fun invalidate() = results.clear()
 
+    fun pending(channel: Channel) = recent(channel.url) == null
     fun status(channel: Channel) = recent(channel.url)?.status ?: Status.UNKNOWN
     fun sorted(items: List<Channel>): List<Channel> {
         val snapshot = items.associateWith(::status)
@@ -29,10 +30,8 @@ object Availability {
         if (channelFor(url) != null) results[url] = Entry(if (live) Status.LIVE else Status.OFFLINE)
     }
 
-    fun check(items: List<Channel>, active: () -> Boolean, finished: () -> Unit) {
+    fun check(items: List<Channel>, active: () -> Boolean, onChecked: (Channel) -> Unit) {
         val pending = items.filter { recent(it.url) == null }
-        if (pending.isEmpty()) return
-        val remaining = java.util.concurrent.atomic.AtomicInteger(pending.size)
         pending.forEach { channel ->
             pool.execute {
                 if (!active()) return@execute
@@ -44,7 +43,7 @@ object Availability {
                     if (previous == null) results.putIfAbsent(url, updated)
                     else results.replace(url, previous, updated)
                 }
-                if (remaining.decrementAndGet() == 0 && active()) finished()
+                if (active()) onChecked(channel)
             }
         }
     }

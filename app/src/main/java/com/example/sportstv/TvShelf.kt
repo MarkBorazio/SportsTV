@@ -1,6 +1,8 @@
 package com.example.sportstv
 
 import android.content.Context
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -11,11 +13,34 @@ import android.widget.LinearLayout
 
 /** Each rail owns its horizontal position. Vertical navigation remembers the last card per rail. */
 internal class TvShelf(context: Context) : LinearLayout(context) {
-    init { orientation = VERTICAL }
+    init {
+        orientation = VERTICAL
+        setPadding(0, context.dp(10), 0, context.dp(12))
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val gap = context.dp(12)
+        val columns = (width / context.dp(180)).coerceIn(1, 6)
+        val cardWidth = (width - (columns - 1) * gap) / columns
+        rails.forEach { line ->
+            for (i in 0 until line.childCount) {
+                val params = line.getChildAt(i).layoutParams as LayoutParams
+                params.width = cardWidth
+                params.marginEnd = if (i == line.childCount - 1) 0 else gap
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
     private val rails = mutableListOf<LinearLayout>()
     private val remembered = mutableMapOf<LinearLayout, View>()
 
+    private var horizontal: ObjectAnimator? = null
+    private var vertical: ObjectAnimator? = null
+
     fun pack() {
+        horizontal?.cancel()
+        vertical?.cancel()
         rails.clear()
         remembered.clear()
         val children = (0 until childCount).map { getChildAt(it) }
@@ -31,6 +56,7 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
                 line = LinearLayout(context)
                 rails.add(line)
                 val viewport = HorizontalScrollView(context).apply {
+                    overScrollMode = OVER_SCROLL_NEVER
                     isHorizontalScrollBarEnabled = false
                     isFocusable = false
                     addView(line)
@@ -57,9 +83,51 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
             }
             else -> return false
         }
-        target?.requestFocus()
+        if (target === sidebar) sidebar.requestFocus()
+        else if (target != null) reveal(target, true)
         return true
     }
+
+    fun reveal(card: View, animate: Boolean) {
+        val line = card.parent as? LinearLayout ?: return
+        val viewport = line.parent as? HorizontalScrollView ?: return
+        val column = parent as? android.widget.ScrollView ?: return
+        horizontal?.end()
+        vertical?.cancel()
+        val oldX = viewport.scrollX
+        val oldY = column.scrollY
+        if (animate) card.requestFocus()
+        val gap = context.dp(12)
+        val maxX = (line.width - viewport.width).coerceAtLeast(0)
+        val stride = card.width + gap
+        val columns = ((viewport.width + gap) / stride).coerceAtLeast(1)
+        val first = ((oldX + stride / 2) / stride).coerceIn(
+            line.indexOfChild(card) - columns + 1, line.indexOfChild(card))
+        val x = (first * stride).coerceIn(0, maxX)
+        val maxY = (height - column.height).coerceAtLeast(0)
+        val y = when (line) {
+            rails.firstOrNull() -> 0
+            rails.lastOrNull() -> maxY
+            else -> {
+                val heading = getChildAt(indexOfChild(viewport) - 1)
+                val top = heading?.top ?: viewport.top
+                oldY.coerceIn((viewport.bottom + gap - column.height).coerceAtMost(top), top).coerceIn(0, maxY)
+            }
+        }
+        viewport.scrollTo(x, 0)
+        column.scrollTo(0, y)
+        if (animate) {
+            if (oldX != x) horizontal = slide(viewport, "scrollX", oldX, x)
+            if (oldY != y) vertical = slide(column, "scrollY", oldY, y)
+        }
+    }
+
+    private fun slide(view: View, property: String, from: Int, to: Int) =
+        ObjectAnimator.ofInt(view, property, from, to).apply {
+            duration = 145
+            interpolator = android.view.animation.DecelerateInterpolator()
+            start()
+        }
 
     fun tileBackground(title: String, selected: Boolean): StateListDrawable {
         val colors = intArrayOf(0xff184c61.toInt(), 0xff413770.toInt(), 0xff763440.toInt(),
@@ -93,5 +161,31 @@ internal class Pitch(context: Context) : View(context) {
         canvas.drawRect(-1.32f*h, -.83f*h, 1.32f*h, .83f*h, pen)
         canvas.drawRect(.93f*h, -.46f*h, 1.32f*h, .46f*h, pen)
         canvas.drawCircle(0f, 0f, h * .025f, pen)
+    }
+}
+
+internal class LiveDot(context: Context) : View(context) {
+    private val pulse = ObjectAnimator.ofFloat(this, "alpha", 1f, .35f).apply {
+        duration = 750
+        repeatMode = ValueAnimator.REVERSE
+        repeatCount = ValueAnimator.INFINITE
+    }
+
+    init {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xffff343e.toInt())
+        }
+        contentDescription = "Now playing"
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        pulse.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        pulse.cancel()
+        super.onDetachedFromWindow()
     }
 }

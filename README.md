@@ -63,3 +63,5 @@ Start with [AGENTS.md](AGENTS.md) for repository conventions and the full skill 
 Use `$release-version patch`, `$release-version major` or `$release-version 1.10.1` to override the default. Ask for a preview to check the proposed version and Android version code without making changes.
 
 On TV, browse using the four directional buttons. Browse fills the screen. Move horizontally through cards or vertically between rows. Left from the first card opens the sidebar controls. Right returns to the cards. Channel availability updates in place. Refresh reorders live channels first and keeps your selection when possible.
+
+The TV sidebar offers Back, Refresh and Back to video. For providers with both channels and events, scroll below the channels to find match guides. A pulsing red dot identifies the current selection.

@@ -93,8 +93,6 @@ internal class SportsMenu(
     private val rail = LinearLayout(host)
     private val heroTitle = host.caption("", 32, Color.WHITE, true)
     private val heroDetail = host.caption("", 15, muted)
-    private val browse = chip("Sport guides") { providers(Provider.entries.first { it.sports.isNotEmpty() }) }
-    private val liveTv = chip("Live TV") { providers(Provider.entries.first { it.sports.isEmpty() }) }
     private var keepHeader: View? = null
     private val scroll = ScrollView(host)
     private val tabs = LinearLayout(host)
@@ -151,11 +149,7 @@ internal class SportsMenu(
             rail.setBackgroundColor(0xff090b10.toInt())
             pad(rail, 14, 22)
             rail.addView(wordmark, -1, 64.px())
-            rail.addView(browse, -1, 46.px())
-            rail.addView(liveTv, -1, 46.px())
             rail.addView(providerHeading, -1, 46.px())
-            tabs.orientation = LinearLayout.VERTICAL
-            rail.addView(tabs, -1, -2)
             rail.addView(View(host), LinearLayout.LayoutParams(-1, 0, 1f))
             refreshButton.text = "↻   Refresh"
             refreshButton.textSize = 15f
@@ -188,8 +182,10 @@ internal class SportsMenu(
             }
             hero.addView(labels, -1, -1)
             content.addView(hero, -1, 146.px())
-            scroll.setPadding(28.px(), 10.px(), 0, 16.px())
-            content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            scroll.overScrollMode = View.OVER_SCROLL_NEVER
+            content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+                setMargins(28.px(), 0, 28.px(), 0)
+            })
             panel.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
         } else panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
         root.addView(panel)
@@ -298,9 +294,8 @@ internal class SportsMenu(
         Toast.makeText(host, "Refreshing menu…", Toast.LENGTH_SHORT).show()
     }
 
-    private fun providers(jump: Provider? = null) {
+    private fun providers() {
         selectedProvider?.let { lastProvider = it }
-        if (jump != null) lastProvider = jump
         selectedProvider = null
         reset(Tab.PROVIDERS)
         if (!tv) heading("PROVIDERS")
@@ -314,7 +309,7 @@ internal class SportsMenu(
                 provider.sports.size.takeIf { it > 2 }?.let { "$it sports" }
             ).joinToString("  ·  ")
             val playing = provider == playingProvider
-            row(provider.title, detail, if (playing) "●" else (index + 1).toString().padStart(2, '0'),
+            row(provider.title, detail, if (playing && !tv) "●" else (index + 1).toString().padStart(2, '0'),
                 selected = playing) {
                 selectedProvider = provider
                 if (provider.channels.isEmpty()) sports() else channelList()
@@ -340,17 +335,17 @@ internal class SportsMenu(
         scroll.scrollTo(0, 0)
         tabs.removeAllViews()
         val provider = selectedProvider
-        providerHeading.visibility = if (provider == null) View.GONE else View.VISIBLE
+        providerHeading.visibility = if (!tv && provider == null) View.GONE else View.VISIBLE
         wordmark.visibility = if (tv || provider == null) View.VISIBLE else View.GONE
         val detail = page != null || sport != null
         val backLabel = if (page != null && sport != null) sport else provider?.title
-        providerHeading.text = "‹   ${backLabel.orEmpty()}"
-        providerHeading.contentDescription = if (detail) "Back to $backLabel" else "Back to Providers"
+        providerHeading.text = if (tv) "‹   Back" else "‹   ${backLabel.orEmpty()}"
+        providerHeading.contentDescription = if (tv) "Back" else if (detail) "Back to $backLabel" else "Back to Providers"
         val available = buildList {
             if (!provider?.channels.isNullOrEmpty()) add(Tab.CHANNELS)
             if (!provider?.sports.isNullOrEmpty()) add(Tab.SPORTS)
         }
-        tabs.visibility = if (!detail && available.size > 1) View.VISIBLE else View.GONE
+        tabs.visibility = if (!tv && !detail && available.size > 1) View.VISIBLE else View.GONE
         if (tv) {
             heroTitle.text = page?.name ?: sport ?: provider?.title ?: "Providers"
             heroDetail.text = ""
@@ -369,10 +364,11 @@ internal class SportsMenu(
         }
     }
 
-    private fun View.topInLiveTv() = Provider.entries.any { it.title == tag && it.sports.isEmpty() }
-
-    private fun activeTab(): View = if (selectedProvider == null) { if (!tv) refreshButton else if (anchor?.topInLiveTv() == true) liveTv else browse }
-        else tabs.findViewWithTag<View>(section) ?: providerHeading
+    private fun activeTab(): View = when {
+        tv -> providerHeading
+        selectedProvider == null -> refreshButton
+        else -> tabs.findViewWithTag<View>(section) ?: providerHeading
+    }
 
     private fun heading(text: String) {
         body.addView(host.caption(text, if (tv) 17 else 11, if (tv) Color.WHITE else muted, true).apply {
@@ -397,6 +393,7 @@ internal class SportsMenu(
                 scroll.scrollTo(0, y)
                 if (header == null) destination.requestFocus() else header.requestFocus()
                 anchor = destination
+                if (header == null) (body as? TvShelf)?.reveal(destination, false)
             }
         }
     }
@@ -426,21 +423,28 @@ internal class SportsMenu(
             channel(item, index)
         }
         val selectedIndex = original.indexOfFirst { it.url == current }.coerceAtLeast(0)
-        focus(original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }, if (selectedIndex == 0) 0 else null)
+        val guides = requireNotNull(selectedProvider).sports
+        if (tv && guides.isNotEmpty()) {
+            heading("Match guides")
+            guides.forEachIndexed { index, label ->
+                row(label, marker = (index + 1).toString().padStart(2, '0')) { fixtures(label) }
+            }
+        }
+        val target = original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }
+        focus(target, if (selectedIndex == 0) 0 else null)
         val id = request
-        Availability.check(items, { request == id }) {
+        Availability.check(items, { request == id }) { item ->
             host.runOnUiThread {
                 if (id == request && isShowing) {
                     // Update labels in place. Apply live-first ordering on the next visit.
-                    original.forEachIndexed { _, item ->
-                        val tile = body.findViewWithTag<View>(item.url) ?: return@forEachIndexed
-                        val badge = tile.findViewWithTag<TextView>(statusTag) ?: return@forEachIndexed
-                        val status = Availability.status(item)
-                        badge.text = status.label
-                        badge.visibility = if (status.label.isEmpty()) View.INVISIBLE else View.VISIBLE
-                        badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
-                        badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
-                    }
+                    val tile = body.findViewWithTag<View>(item.url) ?: return@runOnUiThread
+                    val badge = tile.findViewWithTag<TextView>(statusTag) ?: return@runOnUiThread
+                    val status = Availability.status(item)
+                    if (tv && tile.hasFocus()) heroDetail.text = status.label.ifBlank { selectedProvider?.title.orEmpty() }
+                    badge.text = status.label
+                    badge.visibility = if (status.label.isEmpty()) View.INVISIBLE else View.VISIBLE
+                    badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
+                    badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
                 }
             }
         }
@@ -448,10 +452,11 @@ internal class SportsMenu(
 
     private fun channel(item: Channel, index: Int, from: Channel? = null) {
         val selected = item.url == current
-        val marker = if (selected) "●" else (index + 1).toString().padStart(2, '0')
+        val marker = if (selected && !tv) "●" else (index + 1).toString().padStart(2, '0')
         val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
         val status = Availability.status(item)
-        row(title, status.label, marker = marker, selected = selected, playable = true, key = item.url,
+        val badge = if (tv && from == null && Availability.pending(item)) "Checking availability…" else status.label
+        row(title, badge, marker = marker, selected = selected, playable = true, key = item.url,
             unavailable = status == Availability.Status.OFFLINE) {
             dismiss()
             select(item.url, item.name, from)
@@ -526,7 +531,7 @@ internal class SportsMenu(
                     val anchor = visibleAnchor()
                     restoreKey = anchor?.tag as? String
                     restoreOffset = (anchor?.let(::topInBody) ?: 0) - scroll.scrollY
-                    val header = currentFocus?.takeIf { it.parent !== body }
+                    val header = currentFocus?.takeIf { it.parent === rail || it.parent === tabs }
                     fixtures(requireNotNull(sport), restore = true)
                     if (header != null) scroll.post { if (isShowing && header.isAttachedToWindow) header.requestFocus() }
                 }
@@ -557,7 +562,7 @@ internal class SportsMenu(
         pageTitle()
         val loading = host.caption("Loading…", 16, muted).apply { pad(this, 12, 22) }
         body.addView(loading)
-        val loadingTab = activeTab()
+        val loadingTab = if (tv) loading.apply { isFocusable = true } else activeTab()
         loadingTab.requestFocus()
         worker.execute {
             val result = runCatching { fetch() }
@@ -624,8 +629,15 @@ internal class SportsMenu(
         end.setPadding(8.px(), 0, 0, 0)
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
-            addView(name)
-            if (section == Tab.CHANNELS) {
+            if (tv && selected) {
+                val titleLine = LinearLayout(host).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 7.px() })
+                    addView(name)
+                }
+                addView(titleLine)
+            } else addView(name)
+            if (section == Tab.CHANNELS && playable) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
                 addView(sub)
@@ -640,7 +652,7 @@ internal class SportsMenu(
                 anchor = row
                 if (tv) {
                     heroTitle.text = title
-                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, description.takeIf { it.isNotBlank() }
+                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, sub.text.toString().takeIf { it.isNotBlank() }
                         ?: selectedProvider?.title).joinToString("   ·   ")
                 }
             }
@@ -662,6 +674,7 @@ internal class SportsMenu(
             val row = currentFocus
             val key = event.keyCode
             if (tv && row != null) {
+                if (row.parent === body && key == KeyEvent.KEYCODE_DPAD_LEFT) return providerHeading.requestFocus()
                 if (row.tag is String && (body as TvShelf).move(row, key, activeTab())) return true
                 if ((row.parent === rail || row.parent === tabs) && key == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     return anchor?.requestFocus() ?: false
@@ -700,7 +713,13 @@ internal class SportsMenu(
         val activeSport = sport
         when {
             section == Tab.SPORTS && page != null && activeSport != null -> fixtures(activeSport, true)
-            section == Tab.SPORTS && (page != null || activeSport != null) -> sports(true)
+            section == Tab.SPORTS && (page != null || activeSport != null) -> {
+                if (tv && !selectedProvider?.channels.isNullOrEmpty()) {
+                    restoreKey = activeSport
+                    restoreOffset = 0
+                    channelList()
+                } else sports(true)
+            }
             selectedProvider != null -> providers()
             else -> dismiss()
         }

@@ -6,13 +6,13 @@
 | Browse button | Down | Return to Play or Pause |
 | Playback | Menu | Open Browse at its previous location |
 | Playback | Info | Open Sports for the current provider |
-| Providers | Up from first row, then Down | Focus Refresh and return to the provider |
+| Guide loading | Left | Move from the neutral loading state to Back |
 | Cards | Left or Right | Move across the shelf |
 | Cards | Up or Down | Move between rows |
 | First card | Left | Move to the sidebar |
-| Sidebar | Up or Down, then OK | Jump to Sport guides or Live TV, change section, refresh or return to playback |
+| Sidebar | Up or Down, then OK | Choose Back, Refresh or Back to video |
 | Sidebar | Right | Return to the last focused card |
-| Sidebar tabs | Up or Down, then OK | Choose a tab available on the selected provider |
+| Mixed provider | Down past channels | Reach match guides without opening a tab |
 | Sport | OK | Load fixtures in device local time |
 | Fixture | OK | Show available native feeds |
 | Feed list | Back | Return to fixtures with position restored |
