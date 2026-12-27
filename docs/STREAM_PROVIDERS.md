@@ -52,6 +52,14 @@ Each playlist advanced and decoded at least 24 video frames in the local check o
 
 The official [ACL schedule](https://www.iplaycornhole.com/event-schedule/find-the-acl/event-schedule) also lists event broadcasts on other platforms. Those events need a separate native source and were not added as direct channels.
 
+## General sports channels
+
+FIFA+ and FIFA+ Women, Fubo Sports Network, HBCU-GO Sports, NBC Sports NOW, Sportitalia Solocalcio, TyC Sports, Pac-12 Insider and Tennis Channel International use direct HTTPS playlists. The mixed and college sports networks carry changing schedules, including basketball and baseball. Their catalogue entries use a general sports icon because the current programme can vary.
+
+Scripps Sports Network and Ryz Sports Network use the public Xumo channel ID in a playlist request. [Xumo.kt](../app/src/main/java/com/example/sportstv/Xumo.kt) derives that ID from the stable channel path at selection time. The catalogue stores no advertising identifiers or session parameters. Keep this handling limited to the recognized Xumo host and path.
+
+The [IPTV-org directory](https://iptv-org.github.io/) and [Xumo channel directory](https://github.com/BuddyChewChew/xumo-playlist-generator) supplied candidate endpoints. Confirm the picture and advancing playlist before adding a channel. Availability and programme rights vary by territory. No dedicated MLB or NBA TV feed was verified for this addition.
+
 ## Integration boundaries
 
 The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. PngSegmentDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.

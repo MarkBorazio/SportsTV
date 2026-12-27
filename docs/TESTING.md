@@ -198,3 +198,8 @@ The guide review checked all 24 LiveLeagues sport listings and the nine FootyStr
 ## Specialist channel verification
 
 The nine specialist channels were checked locally on 27 December 2026. Each HLS media sequence advanced across two requests and FFmpeg decoded at least 24 video frames. This establishes local decoding and playlist activity. Android playback, sustained event coverage and regional availability remain unverified. TG4 showed a rights notice on the sampled programme. Pickleball Now is marked as regional in the source index.
+
+
+## General sports channel verification
+
+On 27 December 2026, the added direct channels advanced their HLS media sequences and decoded at least 24 video frames locally. Scripps Sports Network and Ryz Sports Network advanced their sequences and decoded a downloaded media segment. Sampled pictures included soccer, tennis and college basketball. Mixed-sports channels change programmes, so these checks do not establish continuous baseball coverage. Android playback was not checked.

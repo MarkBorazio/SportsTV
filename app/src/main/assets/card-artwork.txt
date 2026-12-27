@@ -66,3 +66,13 @@ card_sport_1f3b3.png https://raw.githubusercontent.com/jdecked/twemoji/main/asse
 card_sport_1f6f9.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f6f9.png
 card_sport_1f3c6.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c6.png
 Sport pictograms sport_cornhole, sport_gaelic, sport_kabaddi, sport_pickleball and sport_strongman are original artwork.
+card_fifa.png https://upload.wikimedia.org/wikipedia/commons/9/9c/FIFA%2B_%282025%29.svg
+card_fifawomen.png https://i.ibb.co/LhpwRm8V/GB3800009-F0-20251028-T010335-SQUARE.png
+card_fubo.png https://i.imgur.com/qFNRJLb.png
+card_hbcu.png https://i.imgur.com/TY6sx5W.png
+card_nbcsports.png https://i.imgur.com/EzNf2Yx.png
+card_pac12.png https://i.imgur.com/736QREy.png
+card_ryzsports.png https://image.xumo.com/v1/channels/channel/99951373/168x168.png?type=color_onBlack
+card_scrippssports.png https://ewscripps.brightspotcdn.com/1a/18/0296aa52411992eb24e657bf120b/sports-logo-2x.png
+card_sportitalia.png https://i.imgur.com/0CJGGgd.png
+card_tyc.png https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/TyC_Sports_logo.svg/960px-TyC_Sports_logo.svg.png

@@ -38,6 +38,15 @@ internal object CardArt {
     }
 
     fun brand(provider: Provider) = when (provider) {
+        Provider.FIFA -> R.drawable.card_fifa
+        Provider.FUBOSPORTS -> R.drawable.card_fubo
+        Provider.HBCUGO -> R.drawable.card_hbcu
+        Provider.NBCSPORTSNOW -> R.drawable.card_nbcsports
+        Provider.SPORTITALIA -> R.drawable.card_sportitalia
+        Provider.TYCSPORTS -> R.drawable.card_tyc
+        Provider.PAC12 -> R.drawable.card_pac12
+        Provider.SCRIPPS -> R.drawable.card_scrippssports
+        Provider.RYZSPORTS -> R.drawable.card_ryzsports
         Provider.CORNHOLE -> R.drawable.card_cornhole
         Provider.TG4 -> R.drawable.card_tg4
         Provider.KABADDI -> R.drawable.card_kabaddi
@@ -64,6 +73,7 @@ internal object CardArt {
     }
 
     fun channel(title: String) = when (title.substringBefore(" · ").removeSuffix(" HD")) {
+        "FIFA+ Women" -> R.drawable.card_fifawomen
         "Fox 501", "Fox Cricket" -> R.drawable.card_foxcricket
         "A Sports" -> R.drawable.card_asports
         "Astro Cricket" -> R.drawable.card_astrocricket
@@ -85,5 +95,5 @@ internal object CardArt {
 
     fun lightPlate(id: Int) = id in setOf(R.drawable.card_foxcricket, R.drawable.card_horsetv,
         R.drawable.card_tennischannel, R.drawable.card_beinsportsxtra, R.drawable.card_asports, R.drawable.card_kabaddi,
-        R.drawable.card_bowling, R.drawable.card_freesports, R.drawable.card_pickleball)
+        R.drawable.card_bowling, R.drawable.card_freesports, R.drawable.card_pickleball, R.drawable.card_fubo, R.drawable.card_tyc, R.drawable.card_pac12)
 }
