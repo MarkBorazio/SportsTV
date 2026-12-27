@@ -8,25 +8,31 @@ import java.io.*
 import java.nio.ByteBuffer
 import java.util.zip.GZIPInputStream
 
-/** Decode the two PNG video segment formats used by SBS and Streamer. */
+/** Decode wrapped SBS and Streamer segments, passing ordinary media through. */
 @androidx.media3.common.util.UnstableApi
 internal class PngSegmentDataSource(private val upstream: DataSource) : DataSource by upstream {
     private var decoded: InputStream? = null
 
     override fun open(dataSpec: DataSpec): Long {
         val length = upstream.open(dataSpec)
-        if (upstream.responseHeaders.entries.none {
-                it.key.equals("Content-Type", true) && it.value.any { v -> v.startsWith("image/png") }
-            }) return length
-        val input = object : InputStream() {
+        val raw = object : InputStream() {
             override fun read(): Int {
                 val one = ByteArray(1)
                 return if (read(one) < 0) -1 else one[0].toInt() and 255
             }
             override fun read(b: ByteArray, off: Int, len: Int) = upstream.read(b, off, len)
         }
-        decoded = unpack(input)
-        return C.LENGTH_UNSET.toLong()
+        val input = PushbackInputStream(raw, 8)
+        val prefix = ByteArray(8)
+        var size = 0
+        while (size < prefix.size) {
+            val n = input.read(prefix, size, prefix.size - size)
+            if (n < 0) break
+            size += n
+        }
+        input.unread(prefix, 0, size)
+        decoded = if (isPng(prefix, size) || isGif(prefix, size)) unpack(input) else input
+        return if (isPng(prefix, size) || isGif(prefix, size)) C.LENGTH_UNSET.toLong() else length
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
@@ -42,6 +48,44 @@ internal class PngSegmentDataSource(private val upstream: DataSource) : DataSour
     }
 
     companion object {
+        internal fun isPng(bytes: ByteArray, size: Int = bytes.size) = size >= 8 &&
+            ByteBuffer.wrap(bytes).long == 0x89504E470D0A1A0AuL.toLong()
+
+        internal fun isGif(bytes: ByteArray, size: Int = bytes.size) = size >= 6 &&
+            bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
+            bytes[2] == 'F'.code.toByte() && bytes[3] == '8'.code.toByte() &&
+            (bytes[4] == '7'.code.toByte() || bytes[4] == '9'.code.toByte()) && bytes[5] == 'a'.code.toByte()
+
+        private fun gif(input: InputStream, width: Int, height: Int): InputStream {
+            if (width !in 1..4096 || height !in 1..16384 || width.toLong() * height > 6_000_000)
+                throw IOException("Invalid SBS GIF dimensions")
+            val image = BitmapFactory.decodeStream(input) ?: throw IOException("Invalid SBS GIF image")
+            val pixels = object : InputStream() {
+                private val row = IntArray(width)
+                private var x = width
+                private var y = 0
+                override fun read(): Int {
+                    if (x == width) {
+                        if (y == height) return -1
+                        image.getPixels(row, 0, width, 0, y++, width, 1)
+                        x = 0
+                    }
+                    val pixel = row[x++]
+                    // GIF marks palette index 255 transparent. Android may discard its RGB.
+                    if ((pixel ushr 24) == 0) return 255
+                    val r = (pixel shr 16) and 255
+                    if (r != ((pixel shr 8) and 255) || r != (pixel and 255))
+                        throw IOException("Invalid SBS GIF palette")
+                    return r
+                }
+            }
+            return try {
+                SbsGifPayload.decode(pixels, width * height)
+            } finally {
+                image.recycle()
+            }
+        }
+
         // Only buffer a packet at a time. The final 12 bytes are a PNG IEND chunk.
         private fun transportPackets(input: InputStream): InputStream = object : InputStream() {
             private val packet = ByteArray(188)
@@ -87,7 +131,11 @@ internal class PngSegmentDataSource(private val upstream: DataSource) : DataSour
             val header = ByteBuffer.allocate(26)
             DataInputStream(input).readFully(header.array())
             input.reset()
-            if (header.long != 0x89504E470D0A1A0AuL.toLong()) return input
+            if (isGif(header.array())) {
+                val little = header.order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                return gif(input, little.getShort(6).toInt() and 65535, little.getShort(8).toInt() and 65535)
+            }
+            if (!isPng(header.array())) return input
             val width = header.getInt(16)
             val height = header.getInt(20)
             if (width !in 1..4096 || height !in 1..16384 || width.toLong() * height > 6_000_000)

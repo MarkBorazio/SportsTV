@@ -62,8 +62,8 @@ object Football {
         val playlist = direct?.takeUnless { refresh }
             ?: feeds(page, Sources.readPage(page)).first { it.first.url == url }.second
         val parent = "https://ondemand.st/"
-        val session = JSONObject(Sources.readPage("https://messi.damitv.st/papi/ch-token", parent))
-        return Stream(playbackUrl(playlist, session), mapOf("Referer" to parent, "Origin" to parent.dropLast(1)),
+        val session = JSONObject(Sources.read("https://messi.damitv.st/papi/ch-token", parent, null, Sources.browserAgent))
+        return Stream(playbackUrl(playlist, session), mapOf("Referer" to parent, "Origin" to parent.dropLast(1), "User-Agent" to Sources.browserAgent),
             pngSegments = true)
     }
 

@@ -20,6 +20,8 @@ data class Stream(
 )
 
 object Sources {
+    internal const val browserAgent = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Mobile Safari/537.36"
+
     fun isStreamerPlaylist(url: String): Boolean {
         val uri = URI(url)
         return uri.host?.endsWith(".indianservers.st") == true && uri.path.endsWith(".m3u8")
@@ -39,7 +41,7 @@ object Sources {
 
     internal fun readPage(url: String, parent: String? = null): String = read(url, parent, null)
 
-    internal fun read(url: String, parent: String?, accept: String?): String {
+    internal fun read(url: String, parent: String?, accept: String?, userAgent: String? = null): String {
         require(validSource(url))
         // An Accept value can contain a provider policy. Never forward it to a redirect.
         return HttpRecovery.retry(allowRedirects = accept == null) {
@@ -55,6 +57,7 @@ object Sources {
                     connection.useCaches = false
                     connection.instanceFollowRedirects = false
                     accept?.let { connection.setRequestProperty("Accept", it) }
+                    userAgent?.let { connection.setRequestProperty("User-Agent", it) }
                     referrer?.let { connection.setRequestProperty("Referer", it) }
                     val status = connection.responseCode
                     if (status in HttpRecovery.redirects && accept == null && visited.size <= 5) {

@@ -33,6 +33,9 @@ object Playback {
 
     fun local(context: Context, stream: Stream): ExoPlayer {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
+        val segmentHttp = DefaultHttpDataSource.Factory().setDefaultRequestProperties(
+            stream.headers.filterKeys { it.equals("User-Agent", true) }
+        )
         val factory: MediaSource.Factory = if (stream.clearKeyResponse != null) {
             val drm = DefaultDrmSessionManager.Builder()
                 .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
@@ -49,7 +52,7 @@ object Playback {
             })
         } else if (stream.pngSegments) {
             HlsMediaSource.Factory(HlsDataSourceFactory { type ->
-                if (type == C.DATA_TYPE_MEDIA) PngSegmentDataSource(DefaultHttpDataSource.Factory().createDataSource())
+                if (type == C.DATA_TYPE_MEDIA) PngSegmentDataSource(segmentHttp.createDataSource())
                 else if (type == C.DATA_TYPE_MANIFEST && stream.segmentList) SegmentListDataSource(http.createDataSource())
                 else http.createDataSource()
             })

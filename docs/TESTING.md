@@ -213,3 +213,8 @@ On 27 December 2026, a basketball listing redirected some event URLs to the home
 ## Shared recovery checks
 
 JVM tests cover secure redirect targets, origin changes, transient GET retries, Retry-After limits and media-load retry limits. Verify direct and provider streams separately on Android when device testing is authorized. Cast receivers use their own network stack.
+
+
+## SBS GIF segments
+
+On 27 December 2026, the Melbourne City–Auckland TNT Sports 2 UK selection returned three GIF segments. Their grayscale payloads passed gzip integrity checks after unescaping, and FFmpeg decoded 24 video frames from the first segment. The browser player did not advance during this check. JVM tests cover payload decoding and invalid data. An Android bitmap round-trip test was added and remains unrun on a device.
