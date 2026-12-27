@@ -16,7 +16,7 @@ internal object LiveTv {
         it.groupValues[1].contains("BroadcastEvent") && completed.containsMatchIn(it.groupValues[1])
     }
     const val home = "https://livetv.sx/"
-    private val routes = linkedMapOf("Football" to 1, "Ice Hockey" to 2, "Basketball" to 3, "Tennis" to 4)
+    private val routes = linkedMapOf("Football" to 1, "Ice Hockey" to 2, "Basketball" to 3, "Tennis" to 4, "Cricket" to 41)
     val sports = routes.keys.toList()
     private val event = Regex("""/enx/eventinfo/\d+_[a-z0-9_]+/""")
     private val player = Regex("""/webplayer2\.php\?t=tvope&c=\d+&lang=en&eid=\d+&lid=\d+&ci=\d+&si=\d+""")

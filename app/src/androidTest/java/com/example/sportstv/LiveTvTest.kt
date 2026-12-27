@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LiveTvTest {
+    @Test fun cricketListingExcludesOtherLiveSports() {
+        val html = """
+            UTC +1 <span class="date">Today (27 December, Sunday)</span>
+            <table><tr><td><img alt="Cricket. ODI"></td><td>
+            <a href="/enx/eventinfo/816016099_south_africa_england/">South Africa &ndash; England</a>
+            <span class="evdesc">9:00 (ODI)</span></td></tr></table>
+            <table><tr><td><img alt="Football. EPL"></td><td>
+            <a href="/enx/eventinfo/123456789_team_a/">Team A</a>
+            <span class="evdesc">9:00 (EPL)</span></td></tr></table>
+        """.trimIndent()
+        val results = LiveTv.listings("Cricket", html)
+        assertEquals(1, results.size)
+        assertEquals("Cricket", results.single().sport)
+        assertTrue(results.single().url.contains("south_africa_england"))
+    }
+
     @Test fun parsesFootballAndBroadcasts() {
         val html = """Your current time zone: 10:50 (UTC +1)
             <span class="date">Today (27 December, Sunday)</span>

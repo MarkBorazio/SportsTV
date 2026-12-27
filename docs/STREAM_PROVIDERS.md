@@ -11,6 +11,14 @@
 | [JustinTV](https://justintv.me/), [MainSports](https://mainsports.im/), [VIPLeague](https://vipleague.gd/) | Event and published server URL | [SharedGuides.kt](../app/src/main/java/com/example/sportstv/SharedGuides.kt) and [VipLeague.kt](../app/src/main/java/com/example/sportstv/VipLeague.kt) parse their guides and server selectors. The shared LiveLeagues player resolver obtains the session. |
 | Live broadcaster channels | Stable public HLS playlist | ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten are separate provider cards. Their channel files use public linear playlists. The [IPTV-org sports directory](https://iptv-org.github.io/iptv/categories/sports.m3u) was used for discovery. Availability may vary by region. |
 
+## Cricket coverage
+
+LiveTV’s published cricket category uses sport ID 41. JustinTV uses `guide/cricket`, MainSports uses `cricketstreams/live`, and VIPLeague uses `fixtures/cricket`. These guides resolve broadcast selections on demand through their existing native players. The latter three reported no cricket events during the December 2026 check.
+
+[Cricket Gold](https://www.cricket.com.au/cricket-gold) is a separate linear channel with classic cricket and some live domestic coverage. Its public HTTPS playlist was found in the IPTV-org sports directory and decoded locally. The official Cricket Australia artwork is recorded in [card-artwork.txt](../app/src/main/assets/card-artwork.txt). Availability and live match coverage can vary.
+
+For a LiveTV South Africa–England listing, two sampled TVope broadcasts decoded to the advertised cricket match. Another decoded to an unrelated football match. Select another broadcast if the picture does not match the listing. These checks do not establish Android playback or future availability.
+
 ## Shared HTTP recovery
 
 [HttpRecovery.kt](../app/src/main/java/com/example/sportstv/HttpRecovery.kt) handles public GET retries and secure redirects for provider requests. Follow at most five redirects, remove the referrer when the origin changes, and never redirect requests carrying an Accept policy. Session POSTs retain their provider-specific handling. Media3 follows supported media redirects and [PlaybackLoadPolicy.kt](../app/src/main/java/com/example/sportstv/PlaybackLoadPolicy.kt) bounds retries for playlist and segment loads. The player can reopen any selected stream once after a recoverable failure. Recovery becomes available again after 30 seconds of resumed playback. Authentication and DRM requirements still apply.

@@ -8,7 +8,7 @@ internal object VipLeague {
     const val home = "https://vipleague.gd/"
     val sports = listOf("Football", "Basketball", "Baseball", "American Football", "Ice Hockey",
         "Tennis", "Rugby", "Boxing", "Golf", "Motorsports", "Darts", "Snooker", "Volleyball",
-        "Aussie Rules", "Cycling")
+        "Aussie Rules", "Cycling", "Cricket")
     private val path = Regex("""/stream/[a-z0-9-]+/(?:\d+/)?[a-z0-9-]+""")
     private val rows = Regex("""(?is)<a\b[^>]*class="vp-game[^"]*"[^>]*>.*?</a>""")
     private val title = Regex("""(?is)class="vip-match"[^>]*>([^<]+)</span>""")
@@ -21,7 +21,8 @@ internal object VipLeague {
     }
 
     fun current(sport: String): List<Fixture> =
-        fixtures(sport, Sources.read(home + "schedule", home, null, Sources.browserAgent))
+        fixtures(sport, Sources.read(home + if (sport == "Cricket") "fixtures/cricket" else "schedule",
+            home, null, Sources.browserAgent))
 
     internal fun fixtures(sport: String, html: String): List<Fixture> {
         require(sport in sports)

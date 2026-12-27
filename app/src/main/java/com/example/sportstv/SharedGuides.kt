@@ -8,12 +8,12 @@ import java.util.Locale
 internal enum class SharedGuides(val home: String, val routes: Map<String, String>) {
     JUSTIN("https://justintv.me/", linkedMapOf(
         "Football" to "football", "Basketball" to "basketball", "Baseball" to "baseball",
-        "Tennis" to "tennis", "American Football" to "american-football")),
+        "Tennis" to "tennis", "American Football" to "american-football", "Cricket" to "cricket")),
     MAIN("https://mainsports.im/", linkedMapOf(
         "Football" to "soccerstreams", "Basketball" to "nbastreams", "Baseball" to "mlbstreams",
         "Ice Hockey" to "nhlstreams", "American Football" to "nflstreams", "Tennis" to "tennisstreams",
         "Rugby" to "rugbystreams", "Boxing" to "boxingstreams", "MMA" to "mmastreams",
-        "Golf" to "golfstreams"));
+        "Golf" to "golfstreams", "Cricket" to "cricketstreams"));
 
     val sports get() = routes.keys.toList()
     private val justinPath = Regex("""/[a-z0-9-]+/stream/(?:\d+/)?[a-z0-9-]+""")

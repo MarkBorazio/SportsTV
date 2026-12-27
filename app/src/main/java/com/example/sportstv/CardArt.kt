@@ -72,6 +72,7 @@ internal object CardArt {
         Provider.FREESPORTS -> R.drawable.card_freesports
         Provider.OCHO -> R.drawable.card_ocho
         Provider.ACCDN -> R.drawable.card_acc
+        Provider.CRICKETGOLD -> R.drawable.card_cricketgold
         Provider.REDBULL -> R.drawable.card_bull
         Provider.FUELTV -> R.drawable.card_fueltv
         Provider.BEINXTRA -> R.drawable.card_beinsportsxtra

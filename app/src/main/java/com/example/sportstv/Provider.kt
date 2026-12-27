@@ -36,6 +36,7 @@ enum class Provider(
             val html = Sources.readPage(Guide.footyHome + Guide.routes.getValue(sport))
             Guide.footy(html, sport).checkedListing(html, "/events/") },
         FootyStreams::feeds),
+    CRICKETGOLD("Cricket Gold", "https://www.cricket.com.au/cricket-gold"),
     REDBULL("Red Bull TV", "https://www.redbull.com/int-en/"),
     FUELTV("FUEL TV", "https://plus.fuel.tv/watch-live"),
     BEINXTRA("beIN SPORTS XTRA", "https://www.beinsportsxtra.com/es"),
