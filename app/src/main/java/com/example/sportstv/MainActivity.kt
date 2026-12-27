@@ -118,28 +118,31 @@ class MainActivity : AppCompatActivity() {
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        video = PlayerView(this).apply {
+        video = layoutInflater.inflate(R.layout.player_view, root, false) as PlayerView
+        video.apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
             setShowPreviousButton(false)
-            // Extend the gradient behind the time bar without moving the transport buttons.
-            findViewById<View>(androidx.media3.ui.R.id.exo_bottom_bar)?.apply {
-                val extra = dp(44)
-                layoutParams = layoutParams.apply { height += extra }
-                setPadding(paddingLeft, paddingTop + extra, paddingRight, paddingBottom)
-                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Color.TRANSPARENT, 0x99000000.toInt(), 0xe6000000.toInt()))
-            }
-            findViewById<androidx.media3.ui.DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.apply {
-                setPlayedColor(lime)
-                setScrubberColor(lime)
-            }
-            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_play_pause)?.apply {
-                background = surface(0xcc13171c.toInt(), lime, 48)
-                setOnFocusChangeListener { _, focused ->
-                    setColorFilter(if (focused) Color.BLACK else Color.WHITE)
+            listOf(
+                androidx.media3.ui.R.id.exo_play_pause,
+                androidx.media3.ui.R.id.exo_rew,
+                androidx.media3.ui.R.id.exo_ffwd
+            ).forEach { id ->
+                findViewById<ImageButton>(id)?.apply {
+                    fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
+                    background = StateListDrawable().apply {
+                        addState(intArrayOf(android.R.attr.state_focused), highlighted())
+                        addState(intArrayOf(android.R.attr.state_pressed), highlighted())
+                        addState(intArrayOf(), rounded(Color.TRANSPARENT, 24))
+                    }
+                    setOnFocusChangeListener { _, focused ->
+                        setColorFilter(if (focused) Color.BLACK else Color.WHITE)
+                    }
+                    setColorFilter(Color.WHITE)
                 }
             }
+            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_rew)?.setImageResource(R.drawable.player_rewind_5)
+            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_ffwd)?.setImageResource(R.drawable.player_forward_15)
         }
         root.addView(video)
         bar = LinearLayout(this).apply {
@@ -155,12 +158,23 @@ class MainActivity : AppCompatActivity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         title.setPadding(0, 0, dp(8), 0)
-        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val channelButton = focusButton("Browse") { showChannels() }
-        channelButton.setOnFocusChangeListener { _, focused ->
-            video.controllerShowTimeoutMs = if (focused) 0 else 5000
+        val channelButton = ImageButton(this).apply {
+            contentDescription = "Back to providers"
+            setImageResource(R.drawable.player_back)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
+            background = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), highlighted())
+                addState(intArrayOf(android.R.attr.state_pressed), highlighted())
+                addState(intArrayOf(), rounded(Color.WHITE, 24))
+            }
+            setOnClickListener { showChannels() }
+            setOnFocusChangeListener { _, focused ->
+                video.controllerShowTimeoutMs = if (focused) 0 else 5000
+            }
         }
-        bar.addView(channelButton, dp(102), dp(48))
+        bar.addView(channelButton, dp(48), dp(48))
+        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         val panel = LinearLayout(this).apply {
@@ -465,11 +479,24 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
+            val focusedId = video.findFocus()?.id
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
-                (video.findFocus()?.id == androidx.media3.ui.R.id.exo_play_pause ||
-                    !video.isControllerFullyVisible)) {
+                focusedId in listOf(androidx.media3.ui.R.id.exo_play_pause,
+                    androidx.media3.ui.R.id.exo_rew, androidx.media3.ui.R.id.exo_ffwd)) {
+                val progress = video.findViewById<View>(androidx.media3.ui.R.id.exo_progress)
+                if (progress?.isEnabled == true && progress.requestFocus()) return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
+                (focusedId in listOf(androidx.media3.ui.R.id.exo_play_pause,
+                    androidx.media3.ui.R.id.exo_rew, androidx.media3.ui.R.id.exo_ffwd,
+                    androidx.media3.ui.R.id.exo_progress) || !video.isControllerFullyVisible)) {
                 video.showController()
-                bar.getChildAt(1).requestFocus()
+                bar.getChildAt(0).requestFocus()
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+                focusedId == androidx.media3.ui.R.id.exo_progress) {
+                video.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause).requestFocus()
                 return true
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && bar.hasFocus()) {

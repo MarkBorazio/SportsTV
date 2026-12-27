@@ -2,8 +2,8 @@
 
 | Context | Remote action | Expected result |
 | --- | --- | --- |
-| Playback with controls hidden or Play focused | Up, then OK | Focus Browse, then restore the last menu page |
-| Browse button | Down | Return to Play or Pause |
+| Playback with controls hidden or a transport control focused | Up, then OK | Focus Back to providers, then open Browse |
+| Back to providers button | Down | Return to Play or Pause |
 | Playback | Menu | Open Browse at its previous location |
 | Playback | Info | Open Sports for the current provider |
 | Guide loading | Left | Move from the neutral loading state to Back |

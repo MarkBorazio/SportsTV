@@ -29,3 +29,5 @@ TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide 
 Channel entries with an explicit sport show the broadcaster logo and a sport pictogram together on phones and TV. Keep both decorative for accessibility. Use the channel title as the accessible label.
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
+
+Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place the scrubber above the left-aligned Play/Pause, rewind 5 seconds and forward 15 seconds actions. Keep the centre of the video clear and omit elapsed time from the overlay.
