@@ -25,3 +25,5 @@ On TV, preserve card numbers and show a pulsing red dot immediately left of the 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.
 
 TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
+
+Channel entries with an explicit sport show the broadcaster logo and a sport pictogram together on phones and TV. Keep both decorative for accessibility. Use the channel title as the accessible label.

@@ -193,3 +193,8 @@ A local audit checked all 55 bundled channels. It fetched the published player a
 The 21 missing manifests returned 404 again after reading the original Watch pages. Their player IDs matched the bundled mappings. No replacement IDs were established.
 
 The guide review checked all 24 LiveLeagues sport listings and the nine FootyStreams routes. LiveLeagues had three empty listings. Of the remaining first broadcasts, 19 exposed the supported player markup and two, volleyball and snooker, lacked it. Other broadcasts on those two pages exposed the supported markup. FootyStreams had five empty routes, three first events without published player links, and one darts event with a player link. CricHD and CricGo each listed four fixtures, and the football schedule listed 170. The AFL API returned no events. These guide checks did not verify video playback.
+
+
+## Specialist channel verification
+
+The nine specialist channels were checked locally on 27 December 2026. Each HLS media sequence advanced across two requests and FFmpeg decoded at least 24 video frames. This establishes local decoding and playlist activity. Android playback, sustained event coverage and regional availability remain unverified. TG4 showed a rights notice on the sampled programme. Pickleball Now is marked as regional in the source index.

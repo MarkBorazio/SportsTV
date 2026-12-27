@@ -468,7 +468,7 @@ internal class SportsMenu(
         val status = Availability.status(item)
         val badge = if (from == null && Availability.pending(item)) checkingLabel else status.label
         val logo = CardArt.channel(title) ?: selectedProvider?.takeIf { from == null }?.let(CardArt::brand)
-        row(title, badge, logo = logo, icon = CardArt.sport(sport), marker = marker, selected = selected, playable = true, key = item.url,
+        row(title, badge, logo = logo, icon = CardArt.sport(item.sport ?: sport), sportIcon = CardArt.sport(item.sport), marker = marker, selected = selected, playable = true, key = item.url,
             unavailable = status == Availability.Status.OFFLINE) {
             dismiss()
             select(item.url, item.name, from)
@@ -613,7 +613,7 @@ internal class SportsMenu(
     private fun row(
         title: String, description: String = "", marker: String, timed: Boolean = false,
         selected: Boolean = false, playable: Boolean = false, key: String = title,
-        unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, click: () -> Unit
+        unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
@@ -630,6 +630,11 @@ internal class SportsMenu(
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
         }
         val end = host.caption(if (playable) "▶" else "›", if (playable) 12 else 24, muted)
+        fun sportImage(id: Int) = ImageView(host).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setImageResource(id)
+        }
         if (tv) {
             row.orientation = LinearLayout.VERTICAL
             row.gravity = Gravity.CENTER_VERTICAL
@@ -658,8 +663,21 @@ internal class SportsMenu(
                 strip.addView(image, (if (logo == null) 39 else 62).px(), 39.px())
                 strip.setPadding(0, 0, 0, 5.px())
             } else strip.addView(end, -2, 24.px())
+            sportIcon?.let { strip.addView(sportImage(it), LinearLayout.LayoutParams(24.px(), 24.px()).apply { marginStart = 8.px() }) }
             row.addView(strip, -1, -2)
-        } else row.addView(mark, (if (timed) 82 else 36).px(), -2)
+        } else {
+            row.addView(mark, (if (timed) 82 else 36).px(), -2)
+            if (sportIcon != null && logo != null) {
+                row.addView(ImageView(host).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
+                    pad(this, 4, 3)
+                    setImageResource(logo)
+                }, LinearLayout.LayoutParams(44.px(), 32.px()).apply { marginEnd = 6.px() })
+                row.addView(sportImage(sportIcon), LinearLayout.LayoutParams(22.px(), 22.px()).apply { marginEnd = 8.px() })
+            }
+        }
         end.setPadding(8.px(), 0, 0, 0)
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL

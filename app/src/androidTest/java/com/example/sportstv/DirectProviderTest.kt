@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DirectProviderTest {
+    @Test fun specialistChannelsHaveNativeRoutesAndArtwork() {
+        val providers = listOf(Provider.CORNHOLE, Provider.TG4, Provider.KABADDI, Provider.TVSBOWLING,
+            Provider.PICKLEBALL, Provider.STRONGMAN, Provider.FREESPORTS, Provider.OCHO, Provider.ACCDN)
+        for (provider in providers) {
+            val channel = provider.channels.single()
+            assertEquals(provider, Provider.forUrl(channel.url))
+            assertEquals(channel.url, Sources.resolve(channel.url).url)
+            assertNotNull(CardArt.brand(provider))
+            assertNotNull(CardArt.sport(channel.sport))
+        }
+    }
+
     @Test fun footballTableAndPageFallback() {
         val row = """<a href="https://crichd.sbs/live/example/"><span class="ch-match-title">Team A vs Team B</span>"""
         var requests = 0

@@ -32,6 +32,26 @@ Register a channel-only Provider with a title and home URL. Add a JSON array of 
 
 The World Darts Championship opens the labelled SPORT1 option immediately. Refresh the feed list or use Match feeds after a playback error to check the original event for extra published links. Any native alternatives found appear above SPORT1. This is [scheduled German coverage](https://www.sport1.de/news/darts-sport/pdc-darts-wm/2026/12/darts-wm-live-hier-gehts-zum-gratis-livestream-auf-sport1). Review broadcast rights each season. Do not redirect other darts events.
 
+## Specialist channels
+
+The following channels use published HTTPS HLS addresses from the [IPTV-org sports index](https://iptv-org.github.io/iptv/categories/sports.m3u) and [Ireland index](https://iptv-org.github.io/iptv/countries/ie.m3u). They need no HTML discovery. Keep the stable playlist address in the channel catalogue and resolve it through Media3.
+
+| Priority | Channel | Coverage |
+| --- | --- | --- |
+| 1 | ACL Cornhole TV | Cornhole competitions and programmes |
+| 2 | TG4 | Gaelic football and hurling when scheduled |
+| 3 | Kabaddi 24x7 | Kabaddi |
+| 4 | TVS Bowling Network | Bowling programming |
+| 5 | Pickleball Now | Pickleball programming, regional availability |
+| 6 | Strongman Champions League | Strongman |
+| 7 | World of Freesports | Action and outdoor sports |
+| 8 | ESPN8: The Ocho | Mixed sports |
+| 9 | ACC Digital Network | College sports |
+
+Each playlist advanced and decoded at least 24 video frames in the local check on 27 December 2026. Programme identity and Android playback were not verified for every stream. TG4 displayed a rights notice on the sampled programme. Its [sports schedule](https://dev.tg4.ie/en/irish-tv-schedule/live-sport/) identifies where each event is available. TG4 is a general channel and does not provide a dedicated Gaelic game feed. Pickleball Now is listed with regional restrictions. Check the current programme and territory before claiming event coverage.
+
+The official [ACL schedule](https://www.iplaycornhole.com/event-schedule/find-the-acl/event-schedule) also lists event broadcasts on other platforms. Those events need a separate native source and were not added as direct channels.
+
 ## Integration boundaries
 
 The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives its own URLs without the manifest headers. PngSegmentDataSource decodes PNG segments containing gzip-compressed MPEG-TS in RGB pixels and passes ordinary media through. This conversion runs locally and does not run on a standard Cast receiver.

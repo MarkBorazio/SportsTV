@@ -5,6 +5,14 @@ import java.util.Locale
 /** Match explicit catalogue identities first. Never infer a sport from a team name. */
 internal object CardArt {
     fun sport(name: String?) = when (name?.lowercase(Locale.ROOT)) {
+        "cornhole" -> R.drawable.sport_cornhole
+        "gaelic games" -> R.drawable.sport_gaelic
+        "kabaddi" -> R.drawable.sport_kabaddi
+        "bowling" -> R.drawable.card_sport_1f3b3
+        "pickleball" -> R.drawable.sport_pickleball
+        "strongman" -> R.drawable.sport_strongman
+        "extreme sports" -> R.drawable.card_sport_1f6f9
+        "mixed sports", "college sports" -> R.drawable.card_sport_1f3c6
         "basketball", "nba" -> R.drawable.card_sport_1f3c0
         "cricket" -> R.drawable.card_sport_1f3cf
         "football", "soccer" -> R.drawable.card_sport_26bd
@@ -30,6 +38,15 @@ internal object CardArt {
     }
 
     fun brand(provider: Provider) = when (provider) {
+        Provider.CORNHOLE -> R.drawable.card_cornhole
+        Provider.TG4 -> R.drawable.card_tg4
+        Provider.KABADDI -> R.drawable.card_kabaddi
+        Provider.TVSBOWLING -> R.drawable.card_bowling
+        Provider.PICKLEBALL -> R.drawable.card_pickleball
+        Provider.STRONGMAN -> R.drawable.card_strongman
+        Provider.FREESPORTS -> R.drawable.card_freesports
+        Provider.OCHO -> R.drawable.card_ocho
+        Provider.ACCDN -> R.drawable.card_acc
         Provider.REDBULL -> R.drawable.card_bull
         Provider.FUELTV -> R.drawable.card_fueltv
         Provider.BEINXTRA -> R.drawable.card_beinsportsxtra
@@ -67,5 +84,6 @@ internal object CardArt {
     }
 
     fun lightPlate(id: Int) = id in setOf(R.drawable.card_foxcricket, R.drawable.card_horsetv,
-        R.drawable.card_tennischannel, R.drawable.card_beinsportsxtra, R.drawable.card_asports)
+        R.drawable.card_tennischannel, R.drawable.card_beinsportsxtra, R.drawable.card_asports, R.drawable.card_kabaddi,
+        R.drawable.card_bowling, R.drawable.card_freesports, R.drawable.card_pickleball)
 }

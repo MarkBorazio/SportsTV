@@ -4,7 +4,7 @@ import android.app.Application
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Channel(val name: String, val url: String, val videoOnly: Boolean = false)
+data class Channel(val name: String, val url: String, val videoOnly: Boolean = false, val sport: String? = null)
 
 val channels get() = Catalog.all
 fun channelFor(url: String) = Catalog.byUrl[url]
@@ -51,7 +51,7 @@ object Catalog {
                 if (site.directCatalog) {
                     val url = row.getString("url")
                     require(validSource(url) && java.net.URI(url).rawQuery == null)
-                    return@List Channel(name, url)
+                    return@List Channel(name, url, sport = row.optString("sport").takeIf { it.isNotBlank() })
                 }
                 val id = row.getString("id")
                 require(id.matches(Regex("[A-Za-z0-9_-]+")))

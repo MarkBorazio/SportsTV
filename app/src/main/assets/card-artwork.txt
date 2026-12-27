@@ -52,3 +52,17 @@ card_tsports.png https://i.imgur.com/2JzlorD.png
 card_willow.png https://cricket.willow.tv/_nuxt/img/willow_blue_logo.362ed8e.png
 card_worldpokertour.png https://i.imgur.com/98kLMjj.png
 card_sport_26be.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/26be.png
+
+card_cornhole.png https://i.imgur.com/lBIq2ZD.png
+card_tg4.png https://upload.wikimedia.org/wikipedia/commons/0/06/TG4_logo.svg
+card_kabaddi.png https://papaji.freetvindia.com/media/kabaddi_24x7.png
+card_bowling.png https://www.watchyour.tv/channels/logo/tvs-bowling-network.jpg
+card_pickleball.png https://jiotvimages.cdn.jio.com/dare_images/images/Pickleball_Now.png
+card_strongman.png https://strongmancl.com/wp-content/uploads/2019/08/SCL-logo.png
+card_freesports.png https://i.imgur.com/lta5Mog.png
+card_ocho.png https://images.fubo.tv/channel-config-ui/station-logos/on-dark/espn_8_the_ocho_bw.png
+card_acc.png https://i.imgur.com/V6Kaqha.png
+card_sport_1f3b3.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3b3.png
+card_sport_1f6f9.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f6f9.png
+card_sport_1f3c6.png https://raw.githubusercontent.com/jdecked/twemoji/main/assets/72x72/1f3c6.png
+Sport pictograms sport_cornhole, sport_gaelic, sport_kabaddi, sport_pickleball and sport_strongman are original artwork.
