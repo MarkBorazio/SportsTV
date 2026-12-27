@@ -4,6 +4,12 @@ import java.io.*
 import java.net.*
 import javax.net.ssl.SSLException
 
+internal class ProviderVerification(val status: Int) : IOException("Provider requires browser verification")
+
+internal fun isVerificationPage(body: String) =
+    body.contains("challenge-platform", ignoreCase = true) &&
+        (body.contains("Just a moment", ignoreCase = true) || body.contains("cf-chl", ignoreCase = true))
+
 internal class HttpFailure(val status: Int, val retryAfter: String? = null, val redirectedHome: Boolean = false) : IOException("HTTP $status")
 
 internal const val UPDATE_HINT = "The provider’s format may have changed. Sports TV probably needs an update."
@@ -12,6 +18,7 @@ internal const val UPDATE_HINT = "The provider’s format may have changed. Spor
 internal fun Throwable.failureDetail(): String? {
     for (cause in generateSequence(this) { it.cause }) {
         when (cause) {
+            is ProviderVerification -> return "HTTP ${cause.status} · Browser verification required"
             is HttpFailure -> return "HTTP ${cause.status}"
             is FileNotFoundException -> return "HTTP 404"
             is UnknownHostException -> return "No internet connection or provider address unavailable"

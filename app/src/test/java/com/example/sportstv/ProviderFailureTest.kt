@@ -23,4 +23,22 @@ class ProviderFailureTest {
         val broken = runCatching { LiveLeagues.options(LiveLeagues.home, "Stream Links <a class='stream-link-item'>") }
         assertTrue(broken.exceptionOrNull()!!.formatFailure())
     }
+
+    @Test fun distinguishesHumanVerificationFromOrdinaryDenials() {
+        assertTrue(isVerificationPage("<title>Just a moment...</title><script src='/challenge-platform/test'></script>"))
+        assertFalse(isVerificationPage("<title>Access denied</title>"))
+        assertFalse(isVerificationPage("<title>Live cricket</title>"))
+        assertEquals("HTTP 403 · Browser verification required", ProviderVerification(403).failureDetail())
+    }
+
+    @Test fun completedLiveTvEventWithoutFeedsIsNotAFormatFailure() {
+        val completed = """<script type="application/ld+json">
+            {"@type":"BroadcastEvent","eventStatus":"https://schema.org/EventCompleted"}
+            </script>"""
+        assertTrue(LiveTv.hasCompletedEvent(completed))
+        assertThrows(LiveTv.Ended::class.java) { LiveTv.parseFeeds(completed) }
+        assertFalse(LiveTv.hasCompletedEvent(completed.replace("EventCompleted", "EventScheduled")))
+        assertFalse(LiveTv.hasCompletedEvent("<p>EventCompleted</p>"))
+        assertThrows(IllegalArgumentException::class.java) { LiveTv.parseFeeds("<p>Unexpected page</p>") }
+    }
 }

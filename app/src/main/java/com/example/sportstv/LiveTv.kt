@@ -9,6 +9,12 @@ import java.util.TimeZone
 
 /** LiveTV's published broadcast guide and its native HLS player configuration. */
 internal object LiveTv {
+    class Ended : java.io.IOException()
+    private val ldJson = Regex("""(?is)<script\b[^>]*type\s*=\s*["']application/ld\+json["'][^>]*>(.*?)</script>""")
+    private val completed = Regex(""""eventStatus"\s*:\s*"https?://schema\.org/EventCompleted"""")
+    internal fun hasCompletedEvent(html: String) = ldJson.findAll(html).any {
+        it.groupValues[1].contains("BroadcastEvent") && completed.containsMatchIn(it.groupValues[1])
+    }
     const val home = "https://livetv.sx/"
     private val routes = linkedMapOf("Football" to 1, "Ice Hockey" to 2, "Basketball" to 3, "Tennis" to 4)
     val sports = routes.keys.toList()
@@ -70,14 +76,17 @@ internal object LiveTv {
         return parseFeeds(Sources.read(page, home, null, Sources.browserAgent))
     }
 
-    internal fun parseFeeds(html: String): List<Channel> = html.split(Regex("""(?i)</tr\s*>""")).mapNotNull { row ->
-        val path = Markup.elements(row).firstOrNull { it.name == "a" && player.matches(it.attrs["href"].orEmpty()) }
-            ?.attrs?.get("href") ?: return@mapNotNull null
-        val name = Regex("""(?is)class="lnktyt"[^>]*>.*?<span[^>]*>(.*?)</span>""")
-            .find(row)?.groupValues?.get(1)?.let(Guide::label)?.takeIf { it.isNotBlank() }
-        Channel(name ?: "Broadcast", home.dropLast(1) + path)
-    }.distinctBy { it.url }.mapIndexed { index, channel -> channel.copy(name = "${channel.name} · ${index + 1}") }
-        .checkedListing(html, "webplayer2.php")
+    internal fun parseFeeds(html: String): List<Channel> {
+        val feeds = html.split(Regex("""(?i)</tr\s*>""")).mapNotNull { row ->
+            val path = Markup.elements(row).firstOrNull { it.name == "a" && player.matches(it.attrs["href"].orEmpty()) }
+                ?.attrs?.get("href") ?: return@mapNotNull null
+            val name = Regex("""(?is)class="lnktyt"[^>]*>.*?<span[^>]*>(.*?)</span>""")
+                .find(row)?.groupValues?.get(1)?.let(Guide::label)?.takeIf { it.isNotBlank() }
+            Channel(name ?: "Broadcast", home.dropLast(1) + path)
+        }.distinctBy { it.url }.mapIndexed { index, channel -> channel.copy(name = "${channel.name} · ${index + 1}") }
+        if (feeds.isEmpty() && hasCompletedEvent(html)) throw Ended()
+        return feeds.checkedListing(html, "webplayer2.php")
+    }
 
     fun resolve(url: String, refresh: Boolean = false): Stream = resolve(url, Sources::readPage, refresh)
 

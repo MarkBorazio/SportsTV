@@ -106,3 +106,11 @@ Streamer playlists on indianservers.st subdomains are supported when published a
 A fixture may have no published links yet. Distinguish that case from inaccessible player pages and Streamer embeds without advertised media. Verify each new provider independently on phone and TV.
 
 Feed discovery reads HTML attributes without assuming their order, case or quote style. Cricket feed labels may contain nested markup. Keep provider host and path validation in place when extending these parsers.
+
+## Verification and completed events
+
+CricHD and CricGo use Playsza. If a Watch or embed request returns a recognizable browser verification challenge, show the provider restriction and stop that resolution attempt. Native playback cannot complete an interactive browser challenge. Do not retain browser clearance data.
+
+LiveTV can keep completed matches in its listings. When its event metadata explicitly reports EventCompleted and no supported broadcasts remain, show a finished-match message. An unrecognized page still reports a format error.
+
+On 27 December 2026, normal Brave playback advanced decoded frames on one CricHD and one CricGo Watch page. Native requests to their Playsza hosts received verification challenges. A separate LiveTV Tenerife–Bilbao TVope feed played on the Android TV emulator. These observations do not establish availability for every channel.

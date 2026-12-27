@@ -69,8 +69,21 @@ object Sources {
                             continue
                         }
                     }
-                    if (status !in 200..299) throw HttpFailure(status, connection.getHeaderField("Retry-After"))
-                    return@retry connection.inputStream.bufferedReader().use { it.readText() }
+                    if (status !in 200..299) {
+                        if (status in setOf(403, 503)) {
+                            val challenged = connection.getHeaderField("cf-mitigated").equals("challenge", true) ||
+                                connection.errorStream?.bufferedReader()?.use { reader ->
+                                    val buffer = CharArray(8192)
+                                    val count = reader.read(buffer)
+                                    count > 0 && isVerificationPage(String(buffer, 0, count))
+                                } == true
+                            if (challenged) throw ProviderVerification(status)
+                        }
+                        throw HttpFailure(status, connection.getHeaderField("Retry-After"))
+                    }
+                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                    if (isVerificationPage(body)) throw ProviderVerification(status)
+                    return@retry body
                 } finally {
                     connection.disconnect()
                 }

@@ -56,6 +56,8 @@ internal class PlayszaRoutes(
             try {
                 Resolution.record(Resolution.Step.DIRECT)
                 return fetch(url, candidate, recent?.learned ?: time, generation)
+            } catch (error: ProviderVerification) {
+                throw error
             } catch (_: IOException) {
                 Resolution.record(Resolution.Step.HTML_FALLBACK)
                 // Re-read the original Watch page if an embed has moved or changed format.

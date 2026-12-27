@@ -306,7 +306,8 @@ class MainActivity : AppCompatActivity() {
                 Resolution.appendAttempt(resolutionSteps, steps)
                 spinner.visibility = View.GONE
                 result.fold(::play) {
-                    fail(if (it is LiveLeagues.Offline) "This broadcast is offline. Try another feed."
+                    fail(if (it is ProviderVerification) "This provider requires browser verification. Try another source."
+                        else if (it is LiveLeagues.Offline) "This broadcast is offline. Try another feed."
                         else if (it is LiveLeagues.Expired) "This listing has moved or ended. Open Match feeds to refresh."
                         else if (it.formatFailure()) UPDATE_HINT
                         else "Couldn’t load the stream link.",

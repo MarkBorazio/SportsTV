@@ -614,6 +614,8 @@ internal class SportsMenu(
                 else {
                     val failure = result.exceptionOrNull()
                     val message = when {
+                        failure is LiveTv.Ended -> "This match has finished. Refresh the guide for current broadcasts."
+                        failure is ProviderVerification -> "This provider requires browser verification. Try another source."
                         failure is LiveLeagues.Expired -> "This listing has moved or ended. Refresh the guide to check for current events."
                         failure is FootyStreams.NoLinksPublished ->
                             "FootyStreams hasn’t posted any links for this game yet. Try again near the start."
@@ -626,6 +628,7 @@ internal class SportsMenu(
                     body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
                     val detail = failure?.failureDetail() ?: when {
                         message == UPDATE_HINT -> "Unrecognized provider response"
+                        failure is LiveTv.Ended -> null
                         failure is LiveLeagues.Expired -> null
                         failure is java.io.IOException -> "Provider request failed"
                         else -> null
