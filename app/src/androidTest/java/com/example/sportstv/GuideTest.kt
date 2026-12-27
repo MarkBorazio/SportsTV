@@ -60,6 +60,17 @@ class GuideTest {
         assertFalse(Sources.resolve("https://otherindianservers.st/index.m3u8").pngSegments)
     }
 
+    @Test fun feedMarkupAllowsNestedLabelsAndReorderedAttributes() {
+        val row = """<TR><TD class='name'><b>Fox Cricket</b></TD><TD>English</TD>
+            <TD><span><A target='_blank' HREF='https://playsza.st/player.php?id=fox'>Watch</A></span></TD></TR>"""
+        assertEquals("Fox Cricket · English", Guide.streams(row).single().name)
+        assertTrue(Guide.streams(row.replace("playsza.st", "example.org")).isEmpty())
+        val football = """<div DATA-EMBED='https://ondemand.st/player/hls/?name=Fox&amp;url=https%3A%2F%2Fmessi.damitv.st%2Fc%2F0123456789.m3u8'></div>"""
+        val feed = Football.feeds("https://crichd.sbs/live/game/", football).single().first
+        assertEquals("Fox", feed.name)
+        assertTrue(feed.url.endsWith("#0123456789.m3u8"))
+    }
+
     @Test fun sbsRefreshReplacesExpiredParameters() {
         val session = org.json.JSONObject().put("tk", "a+b").put("e", 42)
         val url = Football.playbackUrl("https://example.org/game.m3u8?ct=old&e=1", session)

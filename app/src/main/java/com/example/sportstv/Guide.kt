@@ -111,12 +111,16 @@ object Guide {
             instant(footyEnd.find(card)?.groupValues?.get(1)))
     }.distinctBy { it.url }
 
-    private val watch = Regex(
-        """<td>([^<]+)</td>\s*<td[^>]*>([^<]+)</td>\s*<td>\s*<a[^>]*href="(https://(?:playsza\.st/player|playsza\.ru/watch)\.php\?id=[\w-]+)"""")
-    fun streams(html: String) = watch.findAll(html).map {
-        val (name, language, url) = it.destructured
-        Channel("${label(name)} · ${label(language)}", url)
-    }.distinctBy { it.url }.toList()
+    private val watch = Regex("""https://(?:playsza\.st/player|playsza\.ru/watch)\.php\?id=[\w-]+""")
+    private val cells = Regex("""(?is)<td\b[^>]*>(.*?)</td\s*>""")
+    fun streams(html: String) = html.split(Regex("""(?i)</tr\s*>""")).mapNotNull { row ->
+        val text = cells.findAll(row).take(2).map { label(it.groupValues[1]) }.toList()
+        if (text.size < 2 || text.any { it.isBlank() }) return@mapNotNull null
+        val url = Markup.elements(row).filter { it.name == "a" }.mapNotNull { it.attrs["href"] }
+            .firstOrNull { watch.matches(it) } ?: return@mapNotNull null
+        Channel("${text[0]} · ${text[1]}", url)
+    }.distinctBy { it.url }
+
 }
 
 // Check only the final response, after any provider-specific fallback.

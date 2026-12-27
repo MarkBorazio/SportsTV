@@ -27,8 +27,6 @@ internal object LiveLeagues {
     private val match = Regex("""href="/([\w-]+/tag-[\w-]+-live)"""")
     private val title = Regex("""class="match-details">(.+?)</div>""", RegexOption.DOT_MATCHES_ALL)
     private val clock = Regex("""<time content="([^"]+)"""")
-    private val link = Regex("""href="/([\w-]+/[\w-]+-live-streaming)" class="stream-link-item"""")
-    private val mlbLink = Regex("""data-openuri="/([\w-]+/[\w-]+/stream-\d+)"""")
     private val mlbCard = Regex("""<a href="/([\w-]+/[\w-]+-stream)"[^>]*>.*?<h2[^>]*>(.*?)</h2>""", RegexOption.DOT_MATCHES_ALL)
     private val roots = setOf(home, baseball)
     fun owns(url: String) = roots.any { url.startsWith(it) }
@@ -67,7 +65,13 @@ internal object LiveLeagues {
     fun options(url: String, html: String): List<Channel> {
         val mlb = url.startsWith(baseball)
         val root = if (mlb) baseball else home
-        val paths = (if (mlb) mlbLink else link).findAll(html).map { root + it.groupValues[1] }.distinct().toList()
+        val pathPattern = if (mlb) Regex("""/([\w-]+/[\w-]+/stream-\d+)""")
+            else Regex("""/([\w-]+/[\w-]+-live-streaming)""")
+        val paths = Markup.elements(html).mapNotNull { tag ->
+            val address = if (mlb) tag.attrs["data-openuri"]
+                else tag.attrs["href"]?.takeIf { tag.name == "a" && tag.hasClass("stream-link-item") }
+            address?.let(pathPattern::matchEntire)?.groupValues?.get(1)?.let { root + it }
+        }.distinct().toList()
         require(paths.any() || !html.contains(if (mlb) "data-openuri=" else "stream-link-item"))
         return paths.mapIndexed { index, path -> Channel("Broadcast ${index + 1}", path) }
             .checkedListing(html, if (mlb) "data-openuri" else "Stream Links")

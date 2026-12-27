@@ -61,3 +61,5 @@ Streamer playlists on indianservers.st subdomains are supported when published a
 [FootyPlayer.kt](../app/src/main/java/com/example/sportstv/FootyPlayer.kt) resolves recognized frames on selection. Verified Vivtops ESPN source 0 frames map to HLS directly. Other formats and retries use the Clappr configuration. StreamEC uses the published EmbedCenter renewal request with the original player document as fallback. SegmentListDataSource translates each refresh into a live HLS playlist and preserves sequence numbers and discontinuities. Both routes use PNG segment decoding in local Media3. These routes need active links and are not supported by standard Cast receivers.
 
 A fixture may have no published links yet. Distinguish that case from inaccessible player pages and Streamer embeds without advertised media. Verify each new provider independently on phone and TV.
+
+Feed discovery reads HTML attributes without assuming their order, case or quote style. Cricket feed labels may contain nested markup. Keep provider host and path validation in place when extending these parsers.

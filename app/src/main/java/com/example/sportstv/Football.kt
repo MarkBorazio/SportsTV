@@ -9,7 +9,6 @@ object Football {
     private val league = Regex("""class="ch-league-cell"><a[^>]*>([^<]+)""")
     private val fixture = Regex("""href="(https://crichd\.sbs/live/[\w-]+/)"[^>]*>\s*<span class="ch-match-title">([^<]+)""")
     private val timestamp = Regex("""data-ts="(\d+)"""")
-    private val server = Regex("""data-embed="(https://ondemand\.st/player/hls/\?[^"]+)"""")
 
     private const val refreshTable = "https://crichd.sbs/wp-admin/admin-ajax.php?action=ch_refresh_table&league=football&sport=football"
 
@@ -28,8 +27,11 @@ object Football {
 
     // Keep the fixture and server identifier, not a temporary playlist, in preferences.
     fun feeds(page: String, html: String): List<Pair<Channel, String>> =
-        server.findAll(html).mapNotNull { match ->
-            val embed = Uri.parse(match.groupValues[1].replace("&amp;", "&"))
+        Markup.elements(html).mapNotNull { tag ->
+            val address = tag.attrs["data-embed"] ?: return@mapNotNull null
+            val embed = Uri.parse(address)
+            if (embed.scheme != "https" || embed.host != "ondemand.st" ||
+                embed.path != "/player/hls/" || embed.userInfo != null) return@mapNotNull null
             val url = embed.getQueryParameter("url") ?: return@mapNotNull null
             val media = Uri.parse(url)
             if (!validSource(url) || media.host != "messi.damitv.st" ||
