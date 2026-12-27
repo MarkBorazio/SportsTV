@@ -76,3 +76,14 @@ card_ryzsports.png https://image.xumo.com/v1/channels/channel/99951373/168x168.p
 card_scrippssports.png https://ewscripps.brightspotcdn.com/1a/18/0296aa52411992eb24e657bf120b/sports-logo-2x.png
 card_sportitalia.png https://i.imgur.com/0CJGGgd.png
 card_tyc.png https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/TyC_Sports_logo.svg/960px-TyC_Sports_logo.svg.png
+card_atg.png https://i.imgur.com/bPWFXkL.png
+card_fite.png https://i.imgur.com/ESV6qgH.png
+card_foxnews.png https://i.imgur.com/FhMQrJk.png
+card_glory.png https://i.imgur.com/tS7Ub7i.png
+card_pgatour.png https://i.imgur.com/J0TY9dG.png
+card_racerselect.png https://i.imgur.com/CurtYvn.png
+card_sportsfirst.png https://i.imgur.com/Vxnwrjm.png
+card_sportsgrid.png https://i.imgur.com/ulGKX30.png
+card_tracesport.png https://i.imgur.com/FabFP5A.png
+card_tsnocho.png https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/CA1400003R3_20240709T002034SQUARE.png
+card_unbeaten.png https://i.imgur.com/LmkNt3v.png

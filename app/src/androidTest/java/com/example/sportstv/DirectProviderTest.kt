@@ -16,6 +16,19 @@ class DirectProviderTest {
         }
     }
 
+    @Test fun additionalBroadcastersHaveNativeRoutesAndArtwork() {
+        val providers = listOf(Provider.ATG, Provider.FITE, Provider.FOXNEWS, Provider.GLORY,
+            Provider.PGATOUR, Provider.RACERSELECT, Provider.SPORTSFIRST, Provider.SPORTSGRID,
+            Provider.TRACESPORT, Provider.TSNOCHO, Provider.UNBEATEN)
+        for (provider in providers) {
+            val channel = provider.channels.single()
+            assertEquals(provider, Provider.forUrl(channel.url))
+            assertEquals(channel.url, Sources.resolve(channel.url).url)
+            assertNotNull(CardArt.brand(provider))
+            assertNotNull(CardArt.sport(channel.sport))
+        }
+    }
+
     @Test fun vivtopsSkipsHtmlForVerifiedSourceOnly() {
         val url = "https://vivtops.st/frame/espn-123?source=0"
         val direct = FootyPlayer.resolve(url, { _, _ -> error("Unexpected page lookup") }, refresh = false)

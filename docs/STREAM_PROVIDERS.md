@@ -9,6 +9,7 @@
 | [LiveTV](https://livetv.sx/) | Event URL and published TVope server ID | [LiveTv.kt](../app/src/main/java/com/example/sportstv/LiveTv.kt) reads sport schedules and TVope broadcasts. Resolve the player configuration to a fresh HLS URL at playback. Other player types are excluded. |
 | [League.st](https://league.st/) | Sport and match slug, then channel ID | [LeagueSt.kt](../app/src/main/java/com/example/sportstv/LeagueSt.kt) reads the structured schedule and requests a fresh channel configuration through the published mirrors. Retry starts with another mirror. |
 | [JustinTV](https://justintv.me/), [MainSports](https://mainsports.im/), [VIPLeague](https://vipleague.gd/) | Event and published server URL | [SharedGuides.kt](../app/src/main/java/com/example/sportstv/SharedGuides.kt) and [VipLeague.kt](../app/src/main/java/com/example/sportstv/VipLeague.kt) parse their guides and server selectors. The shared LiveLeagues player resolver obtains the session. |
+| Live broadcaster channels | Stable public HLS playlist | ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten are separate provider cards. Their channel files use public linear playlists. The [IPTV-org sports directory](https://iptv-org.github.io/iptv/categories/sports.m3u) was used for discovery. Availability may vary by region. |
 
 ## Shared HTTP recovery
 

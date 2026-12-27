@@ -21,6 +21,8 @@ Only add live event streams and linear TV. Channels may air recorded programmes 
 
 Prefer a verified direct request for each independent step. Compare results with the site, including pagination and unavailable fixtures. When a direct route fails or its format changes, use a bounded fallback to the original published markup. When HTML is the only listing or player source, retain that parser and document the evidence. Do not invent URL patterns from a single example.
 
+For a public linear broadcaster, use a direct catalogue entry when the published HLS URL is stable. Record logo provenance in [card-artwork.txt](../../../app/src/main/assets/card-artwork.txt). Verify the media sequence advances and a video track decodes. Keep regional variants distinct and omit session URLs or signed queries from bundled assets.
+
 Register the provider in Provider.kt. Return stable selections and resolve temporary addresses at playback time. Detect the player by validated host, path and response format before choosing a resolver. Reuse existing Media3 handlers when compatible. Keep headers scoped to their destinations, and keep player scripts out of the app. Use the shared Browse stack, device-local times, refresh and focus restoration. Hide tabs when there is only one choice.
 
 ## Verify and iterate

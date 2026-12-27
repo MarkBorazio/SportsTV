@@ -214,3 +214,8 @@ JVM tests cover secure redirect targets, origin changes, transient GET retries, 
 ## SBS GIF segments
 
 On 27 December 2026, the Melbourne City–Auckland TNT Sports 2 UK selection returned three GIF segments. Their grayscale payloads passed gzip integrity checks after unescaping, and FFmpeg decoded 24 video frames from the first segment. The browser player did not advance during this check. JVM tests cover payload decoding and invalid data. An Android bitmap round-trip test was added and remains unrun on a device.
+
+
+## Additional live broadcasters
+
+On 27 December 2026, the eleven new broadcaster playlists advanced their media sequence over a 15-second interval and decoded locally with FFmpeg. The check covered the published linear feeds for ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten. Programme schedules and regional access can change. Android playback and navigation remain unverified until an authorized device check.

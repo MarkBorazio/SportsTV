@@ -38,6 +38,17 @@ internal object CardArt {
     }
 
     fun brand(provider: Provider) = when (provider) {
+        Provider.ATG -> R.drawable.card_atg
+        Provider.FITE -> R.drawable.card_fite
+        Provider.FOXNEWS -> R.drawable.card_foxnews
+        Provider.GLORY -> R.drawable.card_glory
+        Provider.PGATOUR -> R.drawable.card_pgatour
+        Provider.RACERSELECT -> R.drawable.card_racerselect
+        Provider.SPORTSFIRST -> R.drawable.card_sportsfirst
+        Provider.SPORTSGRID -> R.drawable.card_sportsgrid
+        Provider.TRACESPORT -> R.drawable.card_tracesport
+        Provider.TSNOCHO -> R.drawable.card_tsnocho
+        Provider.UNBEATEN -> R.drawable.card_unbeaten
         Provider.LIVETV -> R.drawable.card_livetv
         Provider.LEAGUEST -> R.drawable.card_leaguest
         Provider.JUSTIN -> R.drawable.card_justintv
@@ -98,7 +109,8 @@ internal object CardArt {
         else -> null
     }
 
-    fun lightPlate(id: Int) = id in setOf(R.drawable.card_foxcricket, R.drawable.card_horsetv,
+    fun lightPlate(id: Int) = id in setOf(R.drawable.card_foxnews, R.drawable.card_sportsfirst,
+        R.drawable.card_foxcricket, R.drawable.card_horsetv,
         R.drawable.card_tennischannel, R.drawable.card_beinsportsxtra, R.drawable.card_asports, R.drawable.card_kabaddi,
         R.drawable.card_bowling, R.drawable.card_freesports, R.drawable.card_pickleball, R.drawable.card_fubo, R.drawable.card_tyc, R.drawable.card_pac12)
 }
