@@ -12,8 +12,7 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 
 - **FootyStreams darts.** The original Streamer player uses a browser session. The event opens scheduled SPORT1 coverage in German. Refresh the feed list to check for newly published native links. Both emulators showed tournament footage via SPORT1. Whether the session was live or a replay was unverified. Verify the broadcast schedule each season.
 
-- **Football availability.** Sky Sport 2 NZ returned HTTP errors during initial testing. Fox Sports 2 USA and Movistar passed 15-second native playback checks on phone and TV. TNT Sports 2 UK supplied decodable GIF-wrapped segments during the latest check. Android playback of the GIF path remains unverified. Keep alternate feed selection available when a server rejects playback.
-- **Feed identity.** Football uses a playlist filename as its feed key. Check how retries behave when the provider changes that filename. Avoid silently switching broadcasters.
+- **Football guides.** QuickHD/CricHD SBS was removed after intermittent container and live-window failures. LiveTV, League.st, JustinTV, MainSports and VIPLeague now provide alternatives. LiveTV and League.st HLS samples decoded locally. Android playback and guide navigation for the new providers remain unverified on devices.
 - **Provider changes.** The guide relies on HTML patterns. Extend the instrumented parser tests when a site changes its markup.
 - **Physical TV checks.** Confirm remote navigation, overscan and decoder behaviour on a real TV or Shield in addition to the emulator.
 

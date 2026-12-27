@@ -32,9 +32,9 @@ Run this check for every website loading or playback issue, including existing p
 
 Repeat the original journey on both phone and TV. Verify the affected item appears, selects the intended feed and plays advancing video. Report listing recovery and playback results separately.
 
-For FootyStreams use footyEvent with the sport and event arguments to check the guide before playback. Report a direct playlist test separately from opening the listing. Streamer and SBS use different PNG segment formats.
+For FootyStreams use footyEvent with the sport and event arguments to check the guide before playback. Report a direct playlist test separately from opening the listing. Wrapped media can require local segment decoding.
 
-For SBS use the matchFeed test. Check session resolution, manifest status, segment status and PNG unpacking separately.
+For LiveTV use the liveTvFeed test with a current fixture URL. Check session resolution, manifest status and segment decoding separately. For shared-player guides, verify each published server independently.
 
 Use process-scoped logcat only as needed. Redact full URLs, tokens and cookies. Compare a different broadcaster when available. A server rejection alone does not establish a parser bug. Keep retries bounded and preserve the provider’s access requirements.
 

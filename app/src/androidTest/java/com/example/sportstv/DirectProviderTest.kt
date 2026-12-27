@@ -16,22 +16,6 @@ class DirectProviderTest {
         }
     }
 
-    @Test fun footballTableAndPageFallback() {
-        val row = """<a href="https://crichd.sbs/live/example/"><span class="ch-match-title">Team A vs Team B</span>"""
-        var requests = 0
-        assertEquals(1, Football.currentListings { url, parent ->
-            requests++
-            assertTrue(url.contains("action=ch_refresh_table"))
-            assertEquals(Football.schedule, parent)
-            row
-        }.size)
-        assertEquals(1, requests)
-        assertEquals(1, Football.currentListings { url, _ -> if (url == Football.schedule) row else "" }.size)
-        assertEquals("https://messi.damitv.st/c/012345abcd.m3u8",
-            Football.directPlaylist("https://crichd.sbs/live/example/#012345abcd.m3u8"))
-        assertNull(Football.directPlaylist("https://crichd.sbs/live/example/#../other.m3u8"))
-    }
-
     @Test fun vivtopsSkipsHtmlForVerifiedSourceOnly() {
         val url = "https://vivtops.st/frame/espn-123?source=0"
         val direct = FootyPlayer.resolve(url, { _, _ -> error("Unexpected page lookup") }, refresh = false)

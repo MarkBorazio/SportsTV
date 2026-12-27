@@ -16,7 +16,8 @@ data class Stream(
     val pngSegments: Boolean = false,
     val segmentList: Boolean = false,
     val renew: (() -> Unit)? = null,
-    val clearKeyResponse: ByteArray? = null
+    val clearKeyResponse: ByteArray? = null,
+    val hls: Boolean = false
 )
 
 object Sources {
@@ -32,7 +33,7 @@ object Sources {
         val provider = Provider.forUrl(url)
         if (provider == Provider.LIVELEAGUES) return LiveLeagues.resolve(url, refresh, parent)
         if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
-        if (provider?.player == null && provider != Provider.SBS) Resolution.record(Resolution.Step.DIRECT)
+        if (provider?.player == null && provider !in setOf(Provider.LIVETV, Provider.LEAGUEST, Provider.JUSTIN, Provider.MAINSPORTS, Provider.VIPLEAGUE, Provider.LIVELEAGUES)) Resolution.record(Resolution.Step.DIRECT)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }

@@ -84,21 +84,17 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 - Open a provider, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture and the top-level Channels list separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
 
-### CricHD SBS match playback
+### LiveTV match playback
 
-Set `FIXTURE` to a current CricHD SBS football match URL ending in a slash.
-Set `ANDROID_SERIAL` to the target emulator. After installing both debug APKs,
-use a unique single-word substring of the server name in place of `Fox`.
+Set `FIXTURE` to a current LiveTV event URL. On an authorized device, select the event and a TVope broadcast through Browse. The optional instrumentation smoke test can also probe the published feed.
 
 ```sh
-adb shell am instrument -w -e class com.example.sportstv.PlaybackTest#matchFeed \
-  -e live yes -e fixture "$FIXTURE" -e feed Fox \
+adb shell am instrument -w -e class com.example.sportstv.PlaybackTest#liveTvFeed \
+  -e live yes -e fixture "$FIXTURE" -e feedNumber 1 \
   com.example.sportstv.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-This test fetches the match, resolves one feed and waits up to 60 seconds for at least
-120 video frames spanning 15 seconds of media time. A playlist 403 means the server refused the playlist request.
-It does not establish whether the website can play the same feed.
+The smoke test waits for sustained video. It does not establish that Browse navigation works. Verify A-League and Premier League rows, including upcoming dates, separately. Check alternate servers on JustinTV, MainSports and VIPLeague. League.st uses a signed PHP HLS endpoint, so test MIME detection and a fresh mirror after a failed stream.
 
 ### FootyStreams live event
 

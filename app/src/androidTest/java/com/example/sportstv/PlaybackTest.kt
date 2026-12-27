@@ -38,15 +38,15 @@ class PlaybackTest {
         assertTrue(outcome, outcome == "frame")
     }
 
-    @Test fun matchFeed() {
+    @Test fun liveTvFeed() {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("live") == "yes" && args.containsKey("fixture"))
         val page = requireNotNull(args.getString("fixture"))
-        require(Regex("""https://crichd\.sbs/live/[\w-]+/""").matches(page))
-        val feed = requireNotNull(args.getString("feed")).also { require(it.isNotBlank()) }
-        val channel = Provider.SBS.feeds(page).single { it.name.contains(feed, ignoreCase = true) }
+        require(LiveTv.owns(page))
+        val index = (args.getString("feedNumber")?.toInt() ?: 1) - 1
+        val channel = Provider.LIVETV.feeds(page)[index]
         val outcome = probe(Sources.resolve(channel.url), 60L, sustained = true)
-        assertTrue("${channel.name} | $outcome", outcome == "frame")
+        assertTrue(outcome, outcome == "frame")
     }
 
     @Test fun firstFrame() {

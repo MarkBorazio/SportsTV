@@ -94,8 +94,14 @@ internal object LiveLeagues {
 
     fun resolve(url: String, retry: Boolean, parent: String? = null): Stream {
         require(owns(url))
-        Resolution.record(if (retry) Resolution.Step.HTML_RETRY else Resolution.Step.INITIAL_HTML)
         val referrer = parent?.takeIf(::owns) ?: if (url.startsWith(baseball)) baseball else home
+        return resolvePublished(url, referrer, retry)
+    }
+
+    // Other registered guides use the same published player session.
+    fun resolvePublished(url: String, referrer: String, retry: Boolean): Stream {
+        require(validSource(url) && validSource(referrer))
+        Resolution.record(if (retry) Resolution.Step.HTML_RETRY else Resolution.Step.INITIAL_HTML)
         val page = request(url, referrer)
         val tag = Regex("""<script[^>]+data-pldm=[^>]+>""").find(page)?.value
         if (tag == null && ("is-offline" in page || "openOffline" in page)) throw Offline()

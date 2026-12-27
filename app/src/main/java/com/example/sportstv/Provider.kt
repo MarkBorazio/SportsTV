@@ -16,11 +16,21 @@ enum class Provider(
     CRICGO("CricGo", Guide.cricGoHome, "https://playsza.ru/watch.php?", listOf("Cricket"), Playsza::resolve,
         { Sources.readPage(Guide.cricGoHome).let { html -> Guide.cricGo(html).checkedListing(html, "item-name") } },
         { url, _ -> Sources.readPage(url).let { html -> Guide.streams(html).checkedListing(html, "<table") } }),
-    SBS("CricHD SBS", Football.matches, null, listOf("Football"), Football::resolve,
-        { Football.currentListings() },
-        { url, _ -> Sources.readPage(url).let { html ->
-            Football.feeds(url, html).map { it.first }.checkedListing(html, "data-embed")
-        } }),
+    LIVETV("LiveTV", LiveTv.home, sports = LiveTv.sports,
+        playback = LiveTv::resolve, listings = LiveTv::current,
+        options = { url, _ -> LiveTv.feeds(url) }),
+    LEAGUEST("League.st", LeagueSt.home, sports = LeagueSt.sports,
+        playback = LeagueSt::resolve, listings = LeagueSt::current,
+        options = { url, _ -> LeagueSt.feeds(url) }),
+    JUSTIN("JustinTV", SharedGuides.JUSTIN.home, sports = SharedGuides.JUSTIN.sports,
+        playback = SharedGuides.JUSTIN::resolve, listings = SharedGuides.JUSTIN::current,
+        options = { url, _ -> SharedGuides.JUSTIN.feeds(url) }),
+    MAINSPORTS("MainSports", SharedGuides.MAIN.home, sports = SharedGuides.MAIN.sports,
+        playback = SharedGuides.MAIN::resolve, listings = SharedGuides.MAIN::current,
+        options = { url, _ -> SharedGuides.MAIN.feeds(url) }),
+    VIPLEAGUE("VIPLeague", VipLeague.home, sports = VipLeague.sports,
+        playback = VipLeague::resolve, listings = VipLeague::current,
+        options = { url, _ -> VipLeague.feeds(url) }),
     FOOTY("FootyStreams", Guide.footyHome, null, Guide.routes.keys.toList(), { url, _ -> Stream(url) },
         { sport ->
             val html = Sources.readPage(Guide.footyHome + Guide.routes.getValue(sport))
@@ -68,6 +78,11 @@ enum class Provider(
 
     val channels get() = Catalog.byProvider[this].orEmpty()
     private fun isPage(url: String) = when (this) {
+        LIVETV -> LiveTv.owns(url)
+        LEAGUEST -> LeagueSt.owns(url)
+        JUSTIN -> SharedGuides.JUSTIN.owns(url)
+        MAINSPORTS -> SharedGuides.MAIN.owns(url)
+        VIPLEAGUE -> VipLeague.owns(url)
         LIVELEAGUES -> LiveLeagues.owns(url)
         FOOTY -> url.startsWith(home) || url.startsWith(Guide.legacyFootyHome)
         else -> url.startsWith(home)

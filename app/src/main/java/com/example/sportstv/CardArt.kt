@@ -38,6 +38,11 @@ internal object CardArt {
     }
 
     fun brand(provider: Provider) = when (provider) {
+        Provider.LIVETV -> R.drawable.card_livetv
+        Provider.LEAGUEST -> R.drawable.card_leaguest
+        Provider.JUSTIN -> R.drawable.card_justintv
+        Provider.MAINSPORTS -> R.drawable.card_mainsports
+        Provider.VIPLEAGUE -> R.drawable.card_vipleague
         Provider.FIFA -> R.drawable.card_fifa
         Provider.FUBOSPORTS -> R.drawable.card_fubo
         Provider.HBCUGO -> R.drawable.card_hbcu

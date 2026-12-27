@@ -65,16 +65,6 @@ class GuideTest {
             <TD><span><A target='_blank' HREF='https://playsza.st/player.php?id=fox'>Watch</A></span></TD></TR>"""
         assertEquals("Fox Cricket · English", Guide.streams(row).single().name)
         assertTrue(Guide.streams(row.replace("playsza.st", "example.org")).isEmpty())
-        val football = """<div DATA-EMBED='https://ondemand.st/player/hls/?name=Fox&amp;url=https%3A%2F%2Fmessi.damitv.st%2Fc%2F0123456789.m3u8'></div>"""
-        val feed = Football.feeds("https://crichd.sbs/live/game/", football).single().first
-        assertEquals("Fox", feed.name)
-        assertTrue(feed.url.endsWith("#0123456789.m3u8"))
-    }
-
-    @Test fun sbsRefreshReplacesExpiredParameters() {
-        val session = org.json.JSONObject().put("tk", "a+b").put("e", 42)
-        val url = Football.playbackUrl("https://example.org/game.m3u8?ct=old&e=1", session)
-        assertEquals("https://example.org/game.m3u8?ct=a%2Bb&e=42", url)
     }
 
     @Test fun providersAgreeOnInstant() {
@@ -82,8 +72,6 @@ class GuideTest {
             <span data-countdown='2026/12/21 08:00:55 +00'></span>Tomorrow&nbsp;<span class="dt">08:00</span>"""
         val go = """<a href="/events/game"><span class="item-name">A vs B</span>
             <span data-countdown="2026-12-21T08:00:00Z"></span></a>"""
-        val football = """<a href="https://crichd.sbs/live/game/"><span class="ch-match-title">A vs B</span></a>
-            <small data-ts="1797840000"></small>"""
         val basketball = """<a href="https://www.footystreams.pk/events/game">
             <div data-start="2026-12-21T08:00:00.000Z" data-end="2026-12-21T09:00:00Z"></div>
             <div><img src="a">A</div><div><img src="b">B</div></a>"""
@@ -92,7 +80,7 @@ class GuideTest {
         val nba = Guide.footy(basketball + basketball, "Basketball").single()
         assertEquals("A vs B", nba.title)
         assertEquals(1797843600000L, nba.endMillis)
-        listOf(game, Guide.cricGo(go).single(), Football.listings(football).single(), nba)
+        listOf(game, Guide.cricGo(go).single(), nba)
             .forEach { assertEquals(1797840000000L, it.startMillis) }
         assertNull(Guide.cricGo(go.replace("08:00", "28:00")).single().startMillis)
     }
@@ -212,7 +200,8 @@ class GuideTest {
             assertTrue(site.sports.isNotEmpty() || site.directCatalog && Sources.resolve(channel.url).url == channel.url)
         }
         assertEquals(Provider.CRICGO, Provider.forUrl("https://cricgo.pro/events/game"))
-        assertEquals(Provider.SBS, Provider.forUrl("https://crichd.sbs/live/game/#key"))
+        assertNull(Provider.forUrl("https://crichd.sbs/live/game/#key"))
+        assertEquals(Provider.LIVETV, Provider.forUrl("https://livetv.sx/enx/eventinfo/779287636_example/"))
         assertEquals(Provider.FOOTY, Provider.forUrl("https://www.footystreams.pk/events/game"))
         val direct = "https://media.example/test.mpd"
         assertEquals(Stream(direct), Sources.resolve(direct))

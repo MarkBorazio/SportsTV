@@ -21,7 +21,7 @@ import java.net.URI
 @androidx.media3.common.util.UnstableApi
 object Playback {
     fun item(stream: Stream, name: String? = null): MediaItem {
-        val type = if (stream.renew != null) MimeTypes.APPLICATION_M3U8 else when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
+        val type = if (stream.renew != null || stream.hls) MimeTypes.APPLICATION_M3U8 else when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
             "m3u8" -> MimeTypes.APPLICATION_M3U8
             "mpd" -> MimeTypes.APPLICATION_MPD
             "mp4" -> MimeTypes.VIDEO_MP4

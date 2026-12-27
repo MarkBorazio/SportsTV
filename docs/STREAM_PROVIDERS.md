@@ -6,7 +6,9 @@
 | [Cricket](https://crichd.mobile/) | A Playsza link from a fixture or channel | [Guide.kt](../app/src/main/java/com/example/sportstv/Guide.kt) reads the homepage and selected page. Parse the source date and clock as UTC. Display dates and times in the device zone. |
 | [CricGo](https://cricgo.pro/) | Playsza.ru watch URL | The channel catalogue and event guide use the same resolver with separate provider origins. Parse ISO UTC countdowns. |
 | [FootyStreams](https://footystreams.st/) | Event URL (legacy www.footystreams.pk links remain supported) | [FootyStreams.kt](../app/src/main/java/com/example/sportstv/FootyStreams.kt) checks the published PlayerAIO links for native media and supported nested players. Relative PlayerAIO links can lead to Streamer embeds. Check up to four of these for advertised media. If only a web player is found, explain that limitation in Browse. |
-| [Football](https://crichd.sbs/schedule/football/) | Fixture URL with a feed key in the fragment | [Football.kt](../app/src/main/java/com/example/sportstv/Football.kt) requests the schedule table fragment with a full schedule fallback. Known playlist filenames can be resolved directly with fresh session data. Retry reads the original fixture. |
+| [LiveTV](https://livetv.sx/) | Event URL and published TVope server ID | [LiveTv.kt](../app/src/main/java/com/example/sportstv/LiveTv.kt) reads sport schedules and TVope broadcasts. Resolve the player configuration to a fresh HLS URL at playback. Other player types are excluded. |
+| [League.st](https://league.st/) | Sport and match slug, then channel ID | [LeagueSt.kt](../app/src/main/java/com/example/sportstv/LeagueSt.kt) reads the structured schedule and requests a fresh channel configuration through the published mirrors. Retry starts with another mirror. |
+| [JustinTV](https://justintv.me/), [MainSports](https://mainsports.im/), [VIPLeague](https://vipleague.gd/) | Event and published server URL | [SharedGuides.kt](../app/src/main/java/com/example/sportstv/SharedGuides.kt) and [VipLeague.kt](../app/src/main/java/com/example/sportstv/VipLeague.kt) parse their guides and server selectors. The shared LiveLeagues player resolver obtains the session. |
 
 ## Shared HTTP recovery
 
@@ -68,7 +70,13 @@ The [IPTV-org directory](https://iptv-org.github.io/) and [Xumo channel director
 
 ## Integration boundaries
 
-The existing SBS football provider reads ondemand.st HLS entries pointing to messi.damitv.st. Browser-only embeds are omitted. A feed key can disappear if the provider rotates the underlying filename. Offer another feed when available. At playback time Football requests fresh channel parameters from the provider. Keep these in memory only. Playlist headers apply to the manifest. The separate segment CDN receives the browser user agent without the manifest origin or referrer. PngSegmentDataSource detects PNG and GIF signatures and passes ordinary media through. PNG segments may contain gzip-compressed MPEG-TS in RGB pixels. SBS GIF segments store a length-prefixed payload in grayscale pixels. SbsGifPayload removes the byte escapes and opens the gzip or transport payload. This conversion runs locally and does not run on a standard Cast receiver.
+LiveTV lists live rows with a sport prefix and upcoming rows with a date and competition. Parse times using the published UTC offset. Its TVope player exposes a temporary HLS address in the embedded configuration. Keep that address in memory and scope the referrer to the player. Browser-only and peer-to-peer-only entries are omitted.
+
+League.st provides match timestamps, duration and channel IDs in its published schedule. The channel API supplies the player address, which contains a temporary HLS configuration. Media3 receives an explicit HLS MIME type for the PHP endpoint. Alternate mirrors are tried on a failed lookup and on a playback retry.
+
+JustinTV, MainSports and VIPLeague publish server selectors and use the same session format as LiveLeagues. Preserve each published server route. Resolve the session only when a server is selected. The common resolver validates the published player host and handles ClearKey or renewable HLS where required.
+
+PngSegmentDataSource still supports wrapped PNG and GIF segments for compatible feeds. It passes ordinary media through and runs locally.
 
 The URL validator checks HTTPS, host and absence of embedded user credentials. It cannot guarantee playable media. Scope provider-specific headers to that provider. Keep discovery restricted to intended listing and player URLs. Ignore advertisements and arbitrary page scripts.
 

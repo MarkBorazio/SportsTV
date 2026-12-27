@@ -114,9 +114,7 @@ class MainActivity : AppCompatActivity() {
         source = state?.getString("url") ?: prefs.getString("url", null) ?: channels.first().url
         fixture = (state?.getString("fixture") ?: prefs.getString("fixture", null))?.let {
             Channel(state?.getString("fixtureTitle") ?: prefs.getString("fixtureTitle", null) ?: "Match feeds", it)
-        } ?: if (source.startsWith(Football.matches) && '#' in source) {
-            Channel("Match feeds", source.substringBefore('#'))
-        } else null
+        }
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -332,8 +330,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onPlayerError(error: PlaybackException) {
-                val badManifest = error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
-                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
+                    engine is ExoPlayer && !refreshed) {
+                    video.post {
+                        if (player === engine) {
+                            refreshed = true
+                            engine.seekToDefaultPosition()
+                            engine.prepare()
+                            engine.playWhenReady = autoplay
+                        }
+                    }
+                    return
+                }
+                val badManifest = error.errorCode in setOf(
+                    PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+                    PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+                )
                 val response = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
                 val retryHttp = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
