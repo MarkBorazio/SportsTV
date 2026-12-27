@@ -37,13 +37,6 @@
                 android:text="−15"
                 android:contentDescription="Rewind 15 seconds" />
             <Button
-                android:id="@+id/tv_rewind_5"
-                android:layout_marginStart="4dp"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:text="−5"
-                android:contentDescription="Rewind 5 seconds" />
-            <Button
                 android:id="@+id/tv_forward_15"
                 android:layout_marginStart="4dp"
                 android:layout_width="48dp"

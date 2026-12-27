@@ -25,7 +25,7 @@ import java.util.Locale
 internal class TvPlayerControls(private val host: MainActivity, private val video: PlayerView) {
     companion object {
         val transportIds = listOf(androidx.media3.ui.R.id.exo_play_pause,
-            R.id.tv_rewind_15, R.id.tv_rewind_5, R.id.tv_forward_15, R.id.tv_settings)
+            R.id.tv_rewind_15, R.id.tv_forward_15, R.id.tv_settings)
     }
 
     fun install() {
@@ -37,7 +37,7 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
                     addState(intArrayOf(android.R.attr.state_focused), highlighted())
                     addState(intArrayOf(android.R.attr.state_pressed), highlighted())
                     addState(intArrayOf(), host.rounded(Color.TRANSPARENT, 24).apply {
-                        if (id in listOf(R.id.tv_rewind_15, R.id.tv_rewind_5, R.id.tv_forward_15))
+                        if (id in listOf(R.id.tv_rewind_15, R.id.tv_forward_15))
                             setStroke(host.dp(1), Color.WHITE)
                     })
                 }
@@ -65,10 +65,6 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
                 ?.let { it.seekTo((it.currentPosition - 15_000).coerceAtLeast(0)) }
             video.showController()
         }
-        video.findViewById<View>(R.id.tv_rewind_5).setOnClickListener {
-            video.player?.takeIf { it.isCommandAvailable(Player.COMMAND_SEEK_BACK) }?.seekBack()
-            video.showController()
-        }
         video.findViewById<View>(R.id.tv_forward_15).setOnClickListener {
             video.player?.takeIf { it.isCommandAvailable(Player.COMMAND_SEEK_FORWARD) }?.seekForward()
             video.showController()
@@ -85,7 +81,6 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
             }
         }
         enabled(R.id.tv_rewind_15, player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true)
-        enabled(R.id.tv_rewind_5, player?.isCommandAvailable(Player.COMMAND_SEEK_BACK) == true)
         enabled(R.id.tv_forward_15, player?.isCommandAvailable(Player.COMMAND_SEEK_FORWARD) == true)
         enabled(R.id.tv_settings, player != null)
     }
