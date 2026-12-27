@@ -168,3 +168,28 @@ awk -F '\t' '
 
 
 Verify Browse opens to Providers without global tabs. Check that an empty guide still shows Live Now and Upcoming with empty messages. A scheduled event moves into Live Now at kickoff and leaves at the supplied end time. If only a start is published, a started event remains live while listed. Check midnight, noon and local date rollover. Confirm Unavailable remains bold red on dark and lime backgrounds.
+
+## Catalogue review, 27 December 2026
+
+A local audit checked all 55 bundled channels. It fetched the published player and manifest, then attempted video decoding with FFmpeg. The initial pass decoded 29 channels for three seconds. A second pass recovered five channels using a 24 frame check. FUEL TV and Tennis Channel required relaxed HLS extension checks in FFmpeg. This audit does not establish Android playback or programme identity.
+
+| Provider | Decoded video | Manifest HTTP 404 after fresh resolution |
+| --- | --- | --- |
+| beIN SPORTS XTRA | beIN SPORTS XTRA en Español | — |
+| CricGo | A Sports HD, Astro Cricket, Fox 501 · Fox Cricket, PTV Sports, Sky Cricket, Star Sports 1, Star Sports Hindi, Willow Cricket, Willow Xtra | Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, SuperSport Cricket, T Sports HD, Ten Sports |
+| CricHD | Fox 501 · Fox Cricket, A Sports HD, Astro Cricket, PTV Sports, Sky Cricket, Star Sports 1, Star Sports Hindi, Willow, Willow Cricket, Willow HD, Willow Xtra | CricLife 1, CricLife 2, CricLife 3 · Hindi, Geo Super, Sony Sports Ten 1, Sony Sports Ten 2, Sony Sports Ten 3 · Hindi, Sony Sports Ten 5, Star Sports 2, SuperSport Cricket, T Sports HD, Ten Sports |
+| FloSports | FloHockey · Ice hockey, FloRacing · Motorsport | — |
+| FUEL TV | FUEL TV AU | — |
+| 30A Golf Kingdom | 30A Golf Kingdom | — |
+| Horse TV | Horse TV · Equestrian | — |
+| Lacrosse TV | Lacrosse TV | — |
+| Monster Jam | Monster Jam | — |
+| Rally.TV | Rally.TV | — |
+| Red Bull TV | Red Bull TV, Red Bull TV AU | — |
+| SPORT1 | SPORT1 · Germany | — |
+| Tennis Channel | Tennis Channel NL | — |
+| World Poker Tour | World Poker Tour | — |
+
+The 21 missing manifests returned 404 again after reading the original Watch pages. Their player IDs matched the bundled mappings. No replacement IDs were established.
+
+The guide review checked all 24 LiveLeagues sport listings and the nine FootyStreams routes. LiveLeagues had three empty listings. Of the remaining first broadcasts, 19 exposed the supported player markup and two, volleyball and snooker, lacked it. Other broadcasts on those two pages exposed the supported markup. FootyStreams had five empty routes, three first events without published player links, and one darts event with a player link. CricHD and CricGo each listed four fixtures, and the football schedule listed 170. The AFL API returned no events. These guide checks did not verify video playback.

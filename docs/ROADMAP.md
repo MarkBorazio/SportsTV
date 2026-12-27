@@ -17,6 +17,9 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 - **Provider changes.** The guide relies on HTML patterns. Extend the instrumented parser tests when a site changes its markup.
 - **Physical TV checks.** Confirm remote navigation, overscan and decoder behaviour on a real TV or Shield in addition to the emulator.
 
+- **Catalogue availability, 27 December 2026.** A local review decoded 34 of 55 bundled channels. The other 21 cricket entries returned manifest 404s after fresh Watch resolution with unchanged player IDs. See the [catalogue review](TESTING.md#catalogue-review-27-december-2026) for channel names and scope. Recheck when the providers restore their feeds.
+- **LiveLeagues player markup.** The first volleyball and snooker broadcasts lacked the supported player markup during the guide review. Other numbered broadcasts exposed it. Browser playback for those first broadcasts remains unverified.
+
 ## Possible improvements
 
 - Favourite channels for quick access from the remote.
