@@ -30,3 +30,5 @@ These are follow-up candidates. Confirm priorities with the owner before startin
 Move resolved items into the relevant [test cases](TESTING.md) or [provider notes](STREAM_PROVIDERS.md) and remove stale limitations.
 
 - **Cricket coverage.** LiveTV, JustinTV, MainSports and VIPLeague now expose cricket guides, and Cricket Gold is available as a linear channel. Two LiveTV broadcasts and Cricket Gold decoded locally. The three other guides had no cricket events during the check. Android playback remains unverified.
+
+- **CricHD.is.** Added a separate native FreeCDN resolver. Two current matches decoded locally. Android playback remains unverified.

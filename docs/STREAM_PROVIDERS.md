@@ -11,6 +11,14 @@
 | [JustinTV](https://justintv.me/), [MainSports](https://mainsports.im/), [VIPLeague](https://vipleague.gd/) | Event and published server URL | [SharedGuides.kt](../app/src/main/java/com/example/sportstv/SharedGuides.kt) and [VipLeague.kt](../app/src/main/java/com/example/sportstv/VipLeague.kt) parse their guides and server selectors. The shared LiveLeagues player resolver obtains the session. |
 | Live broadcaster channels | Stable public HLS playlist | ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten are separate provider cards. Their channel files use public linear playlists. The [IPTV-org sports directory](https://iptv-org.github.io/iptv/categories/sports.m3u) was used for discovery. Availability may vary by region. |
 
+## CricHD.is
+
+[CricHD.is](https://crichd.is/) is a separate guide from the Playsza-based CricHD entry. Its home page publishes on-air matches and upcoming rows. The app excludes results and resolves the match’s FreeCDN configuration when selected.
+
+The match page publishes the channel and embed parameters. The embed supplies the CDN edge, playlist path and encoded key as literals. The small decoder in the referenced `newmips.js` removes one character at index 54. The app reads these values without executing scripts and keeps the resulting URL in memory. Refresh fetches a new configuration. Only the observed FreeCDN host and matching channel path are accepted.
+
+Two live matches decoded 30 frames each using the native HLS URL during the December 2026 check. Brave also showed advancing video for the South Africa–England match. Android playback remains unverified. The provider may change its format or restrict access.
+
 ## Cricket coverage
 
 LiveTV’s published cricket category uses sport ID 41. JustinTV uses `guide/cricket`, MainSports uses `cricketstreams/live`, and VIPLeague uses `fixtures/cricket`. These guides resolve broadcast selections on demand through their existing native players. The latter three reported no cricket events during the December 2026 check.

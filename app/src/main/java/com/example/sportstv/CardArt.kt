@@ -49,6 +49,7 @@ internal object CardArt {
         Provider.TRACESPORT -> R.drawable.card_tracesport
         Provider.TSNOCHO -> R.drawable.card_tsnocho
         Provider.UNBEATEN -> R.drawable.card_unbeaten
+        Provider.CRICHDIS -> R.drawable.card_crichdis
         Provider.LIVETV -> R.drawable.card_livetv
         Provider.LEAGUEST -> R.drawable.card_leaguest
         Provider.JUSTIN -> R.drawable.card_justintv

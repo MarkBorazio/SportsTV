@@ -16,6 +16,9 @@ enum class Provider(
     CRICGO("CricGo", Guide.cricGoHome, "https://playsza.ru/watch.php?", listOf("Cricket"), Playsza::resolve,
         { Sources.readPage(Guide.cricGoHome).let { html -> Guide.cricGo(html).checkedListing(html, "item-name") } },
         { url, _ -> Sources.readPage(url).let { html -> Guide.streams(html).checkedListing(html, "<table") } }),
+    CRICHDIS("CricHD.is", CricHdIs.home, sports = listOf("Cricket"),
+        playback = CricHdIs::resolve, listings = CricHdIs::current,
+        options = { url, _ -> CricHdIs.feeds(url) }),
     LIVETV("LiveTV", LiveTv.home, sports = LiveTv.sports,
         playback = LiveTv::resolve, listings = LiveTv::current,
         options = { url, _ -> LiveTv.feeds(url) }),
@@ -91,6 +94,7 @@ enum class Provider(
     val channels get() = Catalog.byProvider[this].orEmpty()
     val singleChannel get() = channels.singleOrNull()?.takeIf { sports.isEmpty() }
     private fun isPage(url: String) = when (this) {
+        CRICHDIS -> CricHdIs.owns(url)
         LIVETV -> LiveTv.owns(url)
         LEAGUEST -> LeagueSt.owns(url)
         JUSTIN -> SharedGuides.JUSTIN.owns(url)
