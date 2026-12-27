@@ -10,8 +10,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import kotlin.math.abs
 
-/** Each rail owns its horizontal position. Vertical navigation remembers the last card per rail. */
+/** Each rail owns its horizontal position. Vertical navigation follows the visible column. */
 internal class TvShelf(context: Context) : LinearLayout(context) {
     private val inset = context.dp(28)
     init { orientation = VERTICAL }
@@ -39,7 +40,6 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
     private val rails = mutableListOf<LinearLayout>()
-    private val remembered = mutableMapOf<LinearLayout, View>()
 
     private var horizontal: ObjectAnimator? = null
     private var vertical: ObjectAnimator? = null
@@ -48,7 +48,6 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         horizontal?.cancel()
         vertical?.cancel()
         rails.clear()
-        remembered.clear()
         val children = (0 until childCount).map { getChildAt(it) }
         removeAllViews()
         var line: LinearLayout? = null
@@ -80,14 +79,26 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         val y = rails.indexOf(line)
         if (y < 0) return false
         val x = line.indexOfChild(card)
-        remembered[line] = card
         val target = when (key) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (x == 0) sidebar else line.getChildAt(x - 1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> line.getChildAt(x + 1)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                 val step = if (key == KeyEvent.KEYCODE_DPAD_UP) -1 else 1
                 val next = rails.getOrNull(y + step) ?: return true
-                remembered[next] ?: next.getChildAt(x.coerceAtMost(next.childCount - 1))
+                // Compare positions on screen because each row can scroll independently.
+                horizontal?.end()
+                val currentViewport = line.parent as? HorizontalScrollView ?: return false
+                val nextViewport = next.parent as? HorizontalScrollView ?: return false
+                val center = line.left + card.left + card.width / 2 - currentViewport.scrollX
+                val visibleLeft = nextViewport.paddingLeft
+                val visibleRight = nextViewport.width - nextViewport.paddingRight
+                (0 until next.childCount).asSequence().map(next::getChildAt).filter { child ->
+                    val left = next.left + child.left - nextViewport.scrollX
+                    val right = left + child.width
+                    right > visibleLeft && left < visibleRight
+                }.minByOrNull { child ->
+                    abs(next.left + child.left + child.width / 2 - nextViewport.scrollX - center)
+                } ?: next.getChildAt(x.coerceAtMost(next.childCount - 1))
             }
             else -> return false
         }

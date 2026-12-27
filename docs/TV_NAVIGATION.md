@@ -8,7 +8,7 @@
 | Playback | Info | Open Sports for the current provider |
 | Guide loading | Left | Move from the neutral loading state to Back |
 | Cards | Left or Right | Move across the shelf |
-| Cards | Up or Down | Move between rows |
+| Cards | Up or Down | Focus the visible card closest to the current horizontal position in the adjacent row |
 | First card | Left | Move to the sidebar |
 | Sidebar | Up or Down, then OK | Choose Back, Refresh, Back to video or Exit |
 | Sidebar | Right | Return to the last focused card |
@@ -25,3 +25,5 @@
 | Playback failure | OK on Retry | Reconnect without overlapping playback controls |
 
 Remote models may lack Info and Menu. Always verify the Up and OK path. Check that a long list scrolls with focus, an empty guide offers recovery and a delayed response cannot steal focus after closing. Touch users tap Browse to see the same provider list. Only a provider with both channels and sports shows tabs. See [device setup](TESTING.md).
+
+Each row scrolls independently. Up and Down follow the card’s visible position on the screen, including after horizontal scrolling. Returning from the sidebar still restores the last focused card.
