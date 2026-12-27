@@ -5,7 +5,7 @@ description: Build, smoke-test and deliver Sports TV changes through the existin
 
 # Verify and deliver
 
-Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Run local checks quietly. Report outcomes and relevant errors. Check device targets before running connected tasks or sweep scripts.
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Use an emulator by default unless the user asks to skip it. Physical TV testing requires an explicit request for the current task. Device steps below apply to available, authorized targets. Run local checks quietly. Report outcomes and relevant errors. Check device targets before running connected tasks or sweep scripts.
 
 Follow [project instructions](../../../AGENTS.md) and the [test matrix](../../../docs/TESTING.md). Match validation to the diff. For app changes run the wrapper build, test and lint tasks. Record skipped or absent tests and exercise affected paths on both device types.
 

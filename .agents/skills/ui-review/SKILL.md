@@ -5,7 +5,7 @@ description: Review Sports TV screens for visual quality, touch usability and D-
 
 # Review the interface
 
-Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Start with the affected layouts and focus paths. Inspect only relevant screenshots. Label code-only findings as unverified on device.
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Use an emulator by default unless the user asks to skip it. Physical TV testing requires an explicit request for the current task. Device steps below apply to available, authorized targets. Start with the affected layouts and focus paths. Inspect only relevant screenshots. Label code-only findings as unverified on device.
 
 Read the [design system](../../../docs/DESIGN_SYSTEM.md) and [navigation table](../../../docs/TV_NAVIGATION.md). For a review request, report findings before making edits unless fixes were requested.
 

@@ -27,11 +27,11 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 
 ## TV and emulator testing policy
 
-Never test on a physical TV or TV box (including the SHIELD) unless the user explicitly requests physical TV testing for the current task. Never launch or use an emulator unless the user explicitly requests emulator testing for the current task. Permission for one does not cover the other. Use only the requested targets.
+Test on an Android emulator by default for every task. Launch or use an available emulator as needed, run the relevant checks and capture the actual results. No additional permission is required for emulator testing. Respect a task-specific request to skip it.
 
-A TV-related change, a general request to run tests, an existing ADB connection or permission from a previous task does not count. This rule covers installs, app launches, remote input, screenshots, connected tests and scripts that might select these targets, including running emulators.
+Never test on a physical TV or TV box (including the SHIELD) unless the user explicitly requests physical TV testing for the current task. Emulator permission does not cover physical TVs. Select emulator targets explicitly for installs, app launches, remote input, screenshots and connected tests.
 
-Default to focused local checks, JVM tests, builds and lint as appropriate. Authorized physical phones remain available for phone checks. If device checks are skipped, say so briefly and continue delivery. This policy applies to all skills and testing guides.
+Run focused local checks, JVM tests, builds and lint as appropriate alongside emulator checks. Authorized physical phones remain available for phone checks. If an emulator is unavailable or checks cannot run, report the specific limitation and continue independent checks. This policy applies to all skills and testing guides.
 
 ## Finishing work
 

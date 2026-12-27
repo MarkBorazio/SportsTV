@@ -5,7 +5,7 @@ description: Add or audit Sports TV providers, discovery hierarchies and ExoPlay
 
 # Integrate a provider
 
-Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Group feeds by resolver and summarize coverage by outcome. Keep detailed results local.
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Use an emulator by default unless the user asks to skip it. Physical TV testing requires an explicit request for the current task. Device steps below apply to available, authorized targets. Group feeds by resolver and summarize coverage by outcome. Keep detailed results local.
 
 Read [provider boundaries](../../../docs/STREAM_PROVIDERS.md) and [data flow](../../../docs/ARCHITECTURE.md). For existing failures also follow the [browser troubleshooting workflow](../debug-stream/SKILL.md).
 

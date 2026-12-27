@@ -5,7 +5,7 @@ description: Add or update a Sports TV channel using an existing resolver or dir
 
 # Add a channel
 
-Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Only use emulators when explicitly requested for this task. Device steps below apply to available, authorized targets. Check the changed entry and reuse existing provider evidence where it still applies.
+Follow [token efficiency](../../../AGENTS.md#token-efficiency) and the [emulator policy](../../../AGENTS.md#emulator-policy). Use an emulator by default unless the user asks to skip it. Physical TV testing requires an explicit request for the current task. Device steps below apply to available, authorized targets. Check the changed entry and reuse existing provider evidence where it still applies.
 
 For an existing site with missing listings or loading failures, follow the [browser troubleshooting workflow](../debug-stream/SKILL.md) from the original listing through video playback before changing the integration.
 
