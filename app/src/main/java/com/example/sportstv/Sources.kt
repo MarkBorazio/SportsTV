@@ -40,21 +40,39 @@ object Sources {
     internal fun readPage(url: String, parent: String? = null): String = read(url, parent, null)
 
     internal fun read(url: String, parent: String?, accept: String?): String {
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        try {
-            connection.connectTimeout = 8000
-            connection.readTimeout = 10000
-            connection.useCaches = false
-            if (accept != null) {
-                connection.instanceFollowRedirects = false
-                connection.setRequestProperty("Accept", accept)
+        require(validSource(url))
+        // An Accept value can contain a provider policy. Never forward it to a redirect.
+        return HttpRecovery.retry(allowRedirects = accept == null) {
+            var current = url
+            var referrer = parent
+            val visited = mutableSetOf<String>()
+            while (true) {
+                if (!visited.add(current)) throw HttpFailure(302)
+                val connection = URL(current).openConnection() as HttpsURLConnection
+                try {
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 10000
+                    connection.useCaches = false
+                    connection.instanceFollowRedirects = false
+                    accept?.let { connection.setRequestProperty("Accept", it) }
+                    referrer?.let { connection.setRequestProperty("Referer", it) }
+                    val status = connection.responseCode
+                    if (status in HttpRecovery.redirects && accept == null && visited.size <= 5) {
+                        val target = HttpRecovery.redirectTarget(current, connection.getHeaderField("Location"))
+                        if (target != null) {
+                            if (!HttpRecovery.sameOrigin(current, target)) referrer = null
+                            current = target
+                            continue
+                        }
+                    }
+                    if (status !in 200..299) throw HttpFailure(status, connection.getHeaderField("Retry-After"))
+                    return@retry connection.inputStream.bufferedReader().use { it.readText() }
+                } finally {
+                    connection.disconnect()
+                }
             }
-            parent?.let { connection.setRequestProperty("Referer", it) }
-            val status = connection.responseCode
-            if (status !in 200..299) throw HttpFailure(status)
-            return connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
+            @Suppress("UNREACHABLE_CODE")
+            error("Unreachable")
         }
     }
 }

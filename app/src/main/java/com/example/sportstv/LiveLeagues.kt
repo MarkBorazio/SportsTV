@@ -6,10 +6,7 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
-import java.io.EOFException
 import java.io.IOException
-import java.net.SocketException
-import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URI
 import java.net.URLEncoder
@@ -203,34 +200,8 @@ internal object LiveLeagues {
         }
     }
 
-    internal fun retryPage(pause: (Long) -> Unit = Thread::sleep, allowRedirects: Boolean = true, load: () -> String): String {
-        val deadline = System.nanoTime() / 1_000_000 + 12_000
-        var retries = 0
-        while (true) {
-            try {
-                return load()
-            } catch (error: IOException) {
-                if (retries >= 4 || Thread.currentThread().isInterrupted) throw error
-                val minimum = when (error) {
-                    is HttpFailure -> {
-                        if (error.status !in setOf(408, 429, 500, 502, 503, 504) &&
-                            !(allowRedirects && error.status == 302)) throw error
-                        // Leave long or date-based Retry-After values for a later manual refresh.
-                        error.retryAfter?.let { value ->
-                            val seconds = value.trim().toLongOrNull()?.takeIf { it in 0L..12L } ?: throw error
-                            seconds * 1000
-                        } ?: 0L
-                    }
-                    is SocketTimeoutException, is SocketException, is EOFException -> 0L
-                    else -> throw error
-                }
-                val delay = maxOf(minimum, 200L shl retries)
-                if (System.nanoTime() / 1_000_000 + delay >= deadline) throw error
-                pause(delay)
-                retries++
-            }
-        }
-    }
+    internal fun retryPage(pause: (Long) -> Unit = Thread::sleep, allowRedirects: Boolean = true, load: () -> String): String =
+        HttpRecovery.retry(pause, allowRedirects, load)
 
     /** Only public, same-origin page redirects may be followed. */
     internal fun redirectTarget(current: String, location: String?): String? = runCatching {

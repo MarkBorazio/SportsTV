@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
 import androidx.media3.exoplayer.drm.FrameworkMediaDrm
@@ -32,7 +33,7 @@ object Playback {
 
     fun local(context: Context, stream: Stream): ExoPlayer {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-        val factory = if (stream.clearKeyResponse != null) {
+        val factory: MediaSource.Factory = if (stream.clearKeyResponse != null) {
             val drm = DefaultDrmSessionManager.Builder()
                 .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
                 .build(LocalMediaDrmCallback(stream.clearKeyResponse))
@@ -57,6 +58,7 @@ object Playback {
             val flags = DefaultTsPayloadReaderFactory.FLAG_IGNORE_AAC_STREAM
             HlsMediaSource.Factory(http).setExtractorFactory(DefaultHlsExtractorFactory(flags, true))
         } else DefaultMediaSourceFactory(context).setDataSourceFactory(http)
+        factory.setLoadErrorHandlingPolicy(PlaybackLoadPolicy())
         return ExoPlayer.Builder(context).setMediaSourceFactory(factory).build()
     }
 }

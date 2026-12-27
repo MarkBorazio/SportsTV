@@ -318,18 +318,24 @@ class MainActivity : AppCompatActivity() {
             engine.setHandleAudioBecomingNoisy(true)
         }
         val callbacks = object : Player.Listener {
+            private var playingRun = 0
             override fun onRenderedFirstFrame() {
                 Availability.record(source, true)
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 video.keepScreenOn = isPlaying
+                val run = ++playingRun
+                if (isPlaying && refreshed) {
+                    video.postDelayed({
+                        if (player === engine && engine.isPlaying && playingRun == run) refreshed = false
+                    }, 30_000)
+                }
             }
             override fun onPlayerError(error: PlaybackException) {
                 val badManifest = error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
                     error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
                 val response = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
-                val dynamic = Provider.forUrl(source)?.let { !it.directCatalog } == true || stream.headers.isNotEmpty()
                 val retryHttp = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
                     PlaybackRecovery.refreshableStatus(response?.responseCode)
                 val retryNetwork = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
@@ -337,7 +343,7 @@ class MainActivity : AppCompatActivity() {
                 val retryAfter = response?.headerFields?.entries?.firstOrNull { it.key.equals("Retry-After", true) }
                     ?.value?.firstOrNull()
                 val delay = PlaybackRecovery.retryDelay(retryAfter)
-                if (!refreshed && dynamic && delay != null && (retryHttp || retryNetwork || badManifest)) {
+                if (!refreshed && delay != null && (retryHttp || retryNetwork || badManifest)) {
                     video.postDelayed({ if (player === engine) start(refresh = true) }, delay)
                     return
                 }
@@ -347,7 +353,7 @@ class MainActivity : AppCompatActivity() {
                         401, 403 -> "The server denied playback. Try another feed."
                         404, 410 -> "The server couldn’t find this stream."
                         429, 503 -> "The server is busy. Try again shortly."
-                        301, 302, 307, 308 -> "The stream link moved. Try again or choose another feed."
+                        301, 302, 303, 307, 308 -> "The stream link moved. Try again or choose another feed."
                         else -> "This feed is unavailable right now."
                     }
                     PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR,

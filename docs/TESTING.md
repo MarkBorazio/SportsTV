@@ -208,3 +208,8 @@ On 27 December 2026, the added direct channels advanced their HLS media sequence
 ## LiveLeagues redirect recovery
 
 On 27 December 2026, a basketball listing redirected some event URLs to the home page. Brave played the LG Sakers–Goyang Sono broadcast with advancing video frames for 12 seconds. The app-style request sequence also obtained a session and decoded 24 frames locally. The repaired request path retains guide and event referrers, follows bounded same-origin page redirects and reports persistent home redirects as expired listings. JVM tests cover redirect restrictions and retry delays. Android playback was not checked.
+
+
+## Shared recovery checks
+
+JVM tests cover secure redirect targets, origin changes, transient GET retries, Retry-After limits and media-load retry limits. Verify direct and provider streams separately on Android when device testing is authorized. Cast receivers use their own network stack.
