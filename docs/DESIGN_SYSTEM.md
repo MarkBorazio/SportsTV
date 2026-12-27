@@ -27,3 +27,5 @@ TV scroll views span the full browsing area. Put the 28dp horizontal insets on e
 TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
 
 Channel entries with an explicit sport show the broadcaster logo and a sport pictogram together on phones and TV. Keep both decorative for accessibility. Use the channel title as the accessible label.
+
+Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.

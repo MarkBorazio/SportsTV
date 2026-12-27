@@ -293,7 +293,7 @@ internal class SportsMenu(
         Availability.invalidate()
         Playsza.invalidateAll()
         restore(refresh = true)
-        if (section != Tab.CHANNELS) {
+        if (section != Tab.CHANNELS && section != Tab.PROVIDERS) {
             val id = request
             Availability.check(channels, { request == id }) {}
         }
@@ -306,22 +306,55 @@ internal class SportsMenu(
         reset(Tab.PROVIDERS)
         if (!tv) heading("PROVIDERS")
         val ordered = if (tv) Provider.entries.sortedBy { it.sports.isEmpty() } else Provider.entries
+        val singles = ordered.filter { it.singleChannel != null }
         ordered.forEachIndexed { index, provider ->
             if (tv && index == 0) heading("Sport guides")
             if (tv && index == ordered.count { it.sports.isNotEmpty() }) heading("Live TV providers")
-            val detail = listOfNotNull(
-                provider.channels.size.takeIf { it > 0 }?.let { if (it == 1) "1 channel" else "$it channels" },
+            val single = provider.singleChannel
+            val detail = if (single != null) {
+                if (Availability.pending(single)) checkingLabel else providerStatus(single)
+            } else listOfNotNull(
+                provider.channels.size.takeIf { it > 0 }?.let { "$it channels" },
                 provider.sports.joinToString().takeIf { provider.sports.size in 1..2 },
                 provider.sports.size.takeIf { it > 2 }?.let { "$it sports" }
             ).joinToString("  ·  ")
             val playing = provider == playingProvider
             row(provider.title, detail, if (playing && !tv) "●" else (index + 1).toString().padStart(2, '0'),
-                selected = playing, logo = CardArt.brand(provider)) {
-                selectedProvider = provider
-                if (provider.channels.isEmpty()) sports() else channelList()
+                selected = playing, playable = single != null, showStatus = single != null,
+                unavailable = single?.let { Availability.status(it) == Availability.Status.OFFLINE } == true,
+                logo = CardArt.brand(provider), sportIcon = single?.sport?.let(CardArt::sport)) {
+                if (single != null) {
+                    dismiss()
+                    select(single.url, single.name, null)
+                } else {
+                    selectedProvider = provider
+                    if (provider.channels.isEmpty()) sports() else channelList()
+                }
             }
         }
         focus(body.findViewWithTag((lastProvider ?: ordered.first()).title), 0)
+        val id = request
+        Availability.check(singles.map { it.channels.single() }, { request == id }) { item ->
+            host.runOnUiThread {
+                if (id != request || !isShowing) return@runOnUiThread
+                val provider = singles.firstOrNull { it.channels.single().url == item.url } ?: return@runOnUiThread
+                val tile = body.findViewWithTag<View>(provider.title) ?: return@runOnUiThread
+                updateStatus(tile, item, providerStatus(item), provider.title)
+            }
+        }
+    }
+
+    private fun providerStatus(item: Channel) = Availability.status(item).label.ifBlank { "Availability unknown" }
+
+    private fun updateStatus(tile: View, item: Channel, label: String, fallback: String) {
+        val badge = tile.findViewWithTag<TextView>(statusTag) ?: return
+        val status = Availability.status(item)
+        if (tv && tile.hasFocus()) heroDetail.text = label.ifBlank { fallback }
+        tile.findViewWithTag<View>(checkingTag)?.visibility = View.GONE
+        badge.text = label
+        badge.visibility = if (label.isEmpty()) View.INVISIBLE else View.VISIBLE
+        badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
+        badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
     }
 
     private fun reset(tab: Tab) {
@@ -448,14 +481,7 @@ internal class SportsMenu(
                 if (id == request && isShowing) {
                     // Update labels in place. Apply live-first ordering on the next visit.
                     val tile = body.findViewWithTag<View>(item.url) ?: return@runOnUiThread
-                    val badge = tile.findViewWithTag<TextView>(statusTag) ?: return@runOnUiThread
-                    val status = Availability.status(item)
-                    if (tv && tile.hasFocus()) heroDetail.text = status.label.ifBlank { selectedProvider?.title.orEmpty() }
-                    tile.findViewWithTag<View>(checkingTag)?.visibility = View.GONE
-                    badge.text = status.label
-                    badge.visibility = if (status.label.isEmpty()) View.INVISIBLE else View.VISIBLE
-                    badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
-                    badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
+                    updateStatus(tile, item, Availability.status(item).label, selectedProvider?.title.orEmpty())
                 }
             }
         }
@@ -616,7 +642,8 @@ internal class SportsMenu(
     private fun row(
         title: String, description: String = "", marker: String, timed: Boolean = false,
         selected: Boolean = false, playable: Boolean = false, key: String = title,
-        unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null, click: () -> Unit
+        unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null,
+        showStatus: Boolean = false, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
@@ -685,7 +712,7 @@ internal class SportsMenu(
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
             addView(name)
-            if (section == Tab.CHANNELS && playable) {
+            if ((section == Tab.CHANNELS && playable) || showStatus) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
                 if (description == checkingLabel) {

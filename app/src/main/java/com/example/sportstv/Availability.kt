@@ -1,6 +1,7 @@
 package com.example.sportstv
 
 import android.os.SystemClock
+import java.net.URI
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -49,23 +50,38 @@ object Availability {
     }
 
     private fun inspect(stream: Stream): Status {
-        val connection = URL(stream.url).openConnection() as HttpsURLConnection
-        return try {
-            connection.connectTimeout = 4000
-            connection.readTimeout = 4000
-            connection.useCaches = false
-            stream.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-            when (connection.responseCode) {
-                404, 410 -> Status.OFFLINE
-                200 -> {
-                    val text = connection.inputStream.bufferedReader().use { it.readText() }
-                    if (text.trimStart().startsWith("#EXTM3U") && "#EXTINF:" in text &&
-                        "#EXT-X-ENDLIST" !in text) Status.LIVE else Status.UNKNOWN
+        var address = URI(stream.url)
+        val origin = address.rawAuthority
+        // A master playlist needs a media playlist before its availability can be assessed.
+        repeat(3) {
+            if (!validSource(address.toString())) return Status.UNKNOWN
+            val connection = URL(address.toString()).openConnection() as HttpsURLConnection
+            try {
+                connection.connectTimeout = 4000
+                connection.readTimeout = 4000
+                connection.useCaches = false
+                stream.headers.filterKeys { address.rawAuthority == origin || it.equals("User-Agent", true) }
+                    .forEach { (name, value) -> connection.setRequestProperty(name, value) }
+                when (connection.responseCode) {
+                    404, 410 -> return Status.OFFLINE
+                    200 -> {
+                        val text = connection.inputStream.bufferedReader().use { it.readText() }
+                        if (!text.trimStart().startsWith("#EXTM3U")) return Status.UNKNOWN
+                        if ("#EXT-X-ENDLIST" in text) return Status.OFFLINE
+                        if ("#EXTINF:" in text) return Status.LIVE
+                        val lines = text.lineSequence().map(String::trim).toList()
+                        val variant = lines.indexOfFirst { it.startsWith("#EXT-X-STREAM-INF:") }
+                        if (variant < 0) return Status.UNKNOWN
+                        val path = lines.drop(variant + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+                            ?: return Status.UNKNOWN
+                        address = address.resolve(path)
+                    }
+                    else -> return Status.UNKNOWN
                 }
-                else -> Status.UNKNOWN
+            } finally {
+                connection.disconnect()
             }
-        } finally {
-            connection.disconnect()
         }
+        return Status.UNKNOWN
     }
 }

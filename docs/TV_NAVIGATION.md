@@ -17,6 +17,7 @@
 | Fixture | OK | Show available native feeds |
 | Feed list | Back | Return to fixtures with position restored |
 | Header | Refresh | Reload and restore the same item if present |
+| Single-channel live TV provider | OK | Open the stream directly from Providers |
 | Provider | Back | Return to Providers |
 | Top-level list | Back | Close Browse and restore controls |
 | Visible playback controls | Back | Hide controls |

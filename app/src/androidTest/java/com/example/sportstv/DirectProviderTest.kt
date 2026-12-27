@@ -29,6 +29,16 @@ class DirectProviderTest {
         }
     }
 
+    @Test fun singleChannelProvidersCanOpenPlaybackDirectly() {
+        assertEquals(Provider.WPT.channels.single(), Provider.WPT.singleChannel)
+        assertNull(Provider.FOOTY.singleChannel)
+        assertNull(Provider.CRICHD.singleChannel)
+        Provider.entries.filter { it.singleChannel != null }.forEach {
+            assertTrue(it.sports.isEmpty())
+            assertEquals(it, Provider.forUrl(requireNotNull(it.singleChannel).url))
+        }
+    }
+
     @Test fun vivtopsSkipsHtmlForVerifiedSourceOnly() {
         val url = "https://vivtops.st/frame/espn-123?source=0"
         val direct = FootyPlayer.resolve(url, { _, _ -> error("Unexpected page lookup") }, refresh = false)

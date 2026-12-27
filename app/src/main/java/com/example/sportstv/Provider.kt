@@ -88,6 +88,7 @@ enum class Provider(
     val directCatalog get() = sports.isEmpty() && player == null
 
     val channels get() = Catalog.byProvider[this].orEmpty()
+    val singleChannel get() = channels.singleOrNull()?.takeIf { sports.isEmpty() }
     private fun isPage(url: String) = when (this) {
         LIVETV -> LiveTv.owns(url)
         LEAGUEST -> LeagueSt.owns(url)
