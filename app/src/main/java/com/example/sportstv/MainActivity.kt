@@ -49,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     private var refreshed = false
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
+    private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
+    private val tvControls by lazy { TvPlayerControls(this, video) }
 
     private fun focusButton(label: String, primary: Boolean = false, run: () -> Unit) = Button(this).apply {
         text = label
@@ -118,16 +120,17 @@ class MainActivity : AppCompatActivity() {
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        video = layoutInflater.inflate(R.layout.player_view, root, false) as PlayerView
+        video = layoutInflater.inflate(if (isTv) R.layout.player_view_tv else R.layout.player_view, root, false) as PlayerView
         video.apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
             setShowPreviousButton(false)
-            listOf(
+            if (isTv) tvControls.install()
+            (if (isTv) listOf(androidx.media3.ui.R.id.exo_play_pause) else listOf(
                 androidx.media3.ui.R.id.exo_play_pause,
                 androidx.media3.ui.R.id.exo_rew,
                 androidx.media3.ui.R.id.exo_ffwd
-            ).forEach { id ->
+            )).forEach { id ->
                 findViewById<ImageButton>(id)?.apply {
                     fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
                     background = StateListDrawable().apply {
@@ -324,6 +327,7 @@ class MainActivity : AppCompatActivity() {
         video.useController = menu?.isShowing != true
         video.visibility = View.VISIBLE
         video.player = engine
+        if (isTv) tvControls.update()
         video.requestFocus()
         if (engine is ExoPlayer) {
             engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -331,6 +335,9 @@ class MainActivity : AppCompatActivity() {
         }
         val callbacks = object : Player.Listener {
             private var playingRun = 0
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (isTv) tvControls.update()
+            }
             override fun onRenderedFirstFrame() {
                 Availability.record(source, true)
             }
@@ -480,16 +487,17 @@ class MainActivity : AppCompatActivity() {
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
             val focusedId = video.findFocus()?.id
+            val transportIds = if (isTv) TvPlayerControls.transportIds else listOf(
+                androidx.media3.ui.R.id.exo_play_pause, androidx.media3.ui.R.id.exo_rew,
+                androidx.media3.ui.R.id.exo_ffwd)
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
-                focusedId in listOf(androidx.media3.ui.R.id.exo_play_pause,
-                    androidx.media3.ui.R.id.exo_rew, androidx.media3.ui.R.id.exo_ffwd)) {
+                focusedId in transportIds) {
                 val progress = video.findViewById<View>(androidx.media3.ui.R.id.exo_progress)
                 if (progress?.isEnabled == true && progress.requestFocus()) return true
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
-                (focusedId in listOf(androidx.media3.ui.R.id.exo_play_pause,
-                    androidx.media3.ui.R.id.exo_rew, androidx.media3.ui.R.id.exo_ffwd,
-                    androidx.media3.ui.R.id.exo_progress) || !video.isControllerFullyVisible)) {
+                (focusedId in transportIds || focusedId == androidx.media3.ui.R.id.exo_progress ||
+                    !video.isControllerFullyVisible)) {
                 video.showController()
                 bar.getChildAt(0).requestFocus()
                 return true

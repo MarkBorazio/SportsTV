@@ -28,3 +28,5 @@
 Remote models may lack Info and Menu. Always verify the Up and OK path. Check that a long list scrolls with focus, an empty guide offers recovery and a delayed response cannot steal focus after closing. Touch users tap Browse to see the same provider list. Only a provider with both channels and sports shows tabs. See [device setup](TESTING.md).
 
 Each row scrolls independently. Up and Down follow the card’s visible position on the screen, including after horizontal scrolling. Returning from the sidebar still restores the last focused card.
+
+On TV, move right across the transport row to Settings. Open Playback speed, Audio track or Subtitles with OK. Back returns from a settings page to Settings, then closes the dialog. Up from the transport row focuses the scrubber when available.

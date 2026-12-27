@@ -173,14 +173,31 @@ internal class Pitch(context: Context) : View(context) {
         strokeWidth = context.dp(2).toFloat()
     }
     override fun onDraw(canvas: Canvas) {
-        val h = height.toFloat()
-        canvas.translate(width - h * 1.2f, h * .55f)
-        canvas.rotate(-23f)
-        canvas.drawCircle(0f, 0f, h * .38f, pen)
-        canvas.drawLine(0f, -2*h, 0f, 2*h, pen)
-        canvas.drawRect(-1.32f*h, -.83f*h, 1.32f*h, .83f*h, pen)
-        canvas.drawRect(.93f*h, -.46f*h, 1.32f*h, .46f*h, pen)
-        canvas.drawCircle(0f, 0f, h * .025f, pen)
+        if (width == 0 || height == 0) return
+        val angle = Math.toRadians(12.0)
+        val rotatedWidth = 105 * kotlin.math.cos(angle) + 68 * kotlin.math.sin(angle)
+        val rotatedHeight = 105 * kotlin.math.sin(angle) + 68 * kotlin.math.cos(angle)
+        val scale = minOf(width * .36 / rotatedWidth, height * .94 / rotatedHeight).toFloat()
+        val halfWidth = (rotatedWidth * scale / 2).toFloat()
+        val save = canvas.save()
+        canvas.translate(width - context.dp(12) - halfWidth, height / 2f)
+        canvas.rotate(-12f)
+        canvas.scale(scale, scale)
+        pen.strokeWidth = context.dp(2) / scale
+        canvas.drawRect(-52.5f, -34f, 52.5f, 34f, pen)
+        canvas.drawLine(0f, -34f, 0f, 34f, pen)
+        canvas.drawCircle(0f, 0f, 9.15f, pen)
+        // Penalty areas and goal areas at both ends of the pitch.
+        canvas.drawRect(-52.5f, -20.16f, -36f, 20.16f, pen)
+        canvas.drawRect(36f, -20.16f, 52.5f, 20.16f, pen)
+        canvas.drawRect(-52.5f, -9.16f, -47f, 9.16f, pen)
+        canvas.drawRect(47f, -9.16f, 52.5f, 9.16f, pen)
+        canvas.drawArc(-50.65f, -9.15f, -32.35f, 9.15f, -53f, 106f, false, pen)
+        canvas.drawArc(32.35f, -9.15f, 50.65f, 9.15f, 127f, 106f, false, pen)
+        canvas.drawCircle(-41.5f, 0f, 1f, pen)
+        canvas.drawCircle(41.5f, 0f, 1f, pen)
+        canvas.drawCircle(0f, 0f, 1f, pen)
+        canvas.restoreToCount(save)
     }
 }
 
