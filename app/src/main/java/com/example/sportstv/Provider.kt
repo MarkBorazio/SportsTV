@@ -61,7 +61,7 @@ enum class Provider(
     SCRIPPS("Scripps Sports Network", "https://scrippssportsnetwork.com/", playback = Xumo::resolve),
     RYZSPORTS("Ryz Sports Network", "https://ryzsportsnetwork.com/", playback = Xumo::resolve),
     LIVELEAGUES("LiveLeagues", LiveLeagues.home, sports = LiveLeagues.sports,
-        playback = LiveLeagues::resolve, listings = LiveLeagues::current,
+        playback = { url, retry -> LiveLeagues.resolve(url, retry) }, listings = LiveLeagues::current,
         options = { url, _ -> LiveLeagues.feeds(url) });
 
     val directCatalog get() = sports.isEmpty() && player == null
@@ -82,8 +82,9 @@ enum class Provider(
 
     fun resolve(url: String, refresh: Boolean = false) = playback(url, refresh)
 
-    fun feeds(page: String, refresh: Boolean = false): List<Channel> {
+    fun feeds(page: String, refresh: Boolean = false, parent: String? = null): List<Channel> {
         require(isPage(page))
+        if (this == LIVELEAGUES) return LiveLeagues.feeds(page, parent)
         return options(page, refresh)
     }
 

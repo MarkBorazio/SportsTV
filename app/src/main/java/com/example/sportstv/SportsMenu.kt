@@ -557,7 +557,8 @@ internal class SportsMenu(
         page = match
         reset(Tab.SPORTS)
         val provider = requireNotNull(selectedProvider)
-        load({ provider.feeds(match.url, refresh) }, { feeds(match, refresh = true) }) { items ->
+        val parent = sport?.takeIf { provider == Provider.LIVELEAGUES && it in LiveLeagues.sports }?.let(LiveLeagues::guideUrl)
+        load({ provider.feeds(match.url, refresh, parent) }, { feeds(match, refresh = true) }) { items ->
             val offset = body.childCount
             items.forEachIndexed { index, item -> channel(item, index, match) }
             focus(body.getChildAt(offset), 0)
@@ -587,6 +588,7 @@ internal class SportsMenu(
                 else {
                     val failure = result.exceptionOrNull()
                     val message = when {
+                        failure is LiveLeagues.Expired -> "This listing has moved or ended. Refresh the guide to check for current events."
                         failure is FootyStreams.NoLinksPublished ->
                             "FootyStreams hasn’t posted any links for this game yet. Try again near the start."
                         failure is FootyStreams.WebPlayerOnly ->
@@ -598,6 +600,7 @@ internal class SportsMenu(
                     body.addView(host.caption(message, 16, muted).apply { pad(this, 12, 16) })
                     val detail = failure?.failureDetail() ?: when {
                         message == UPDATE_HINT -> "Unrecognized provider response"
+                        failure is LiveLeagues.Expired -> null
                         failure is java.io.IOException -> "Provider request failed"
                         else -> null
                     }

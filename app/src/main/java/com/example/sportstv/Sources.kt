@@ -25,11 +25,12 @@ object Sources {
         return uri.host?.endsWith(".indianservers.st") == true && uri.path.endsWith(".m3u8")
     }
 
-    fun resolve(url: String, refresh: Boolean = false): Stream {
+    fun resolve(url: String, refresh: Boolean = false, parent: String? = null): Stream {
         require(validSource(url))
         val provider = Provider.forUrl(url)
+        if (provider == Provider.LIVELEAGUES) return LiveLeagues.resolve(url, refresh, parent)
         if (FootyPlayer.supports(url)) return FootyPlayer.resolve(url, refresh = refresh)
-        if (provider?.player == null && provider != Provider.SBS && provider != Provider.LIVELEAGUES) Resolution.record(Resolution.Step.DIRECT)
+        if (provider?.player == null && provider != Provider.SBS) Resolution.record(Resolution.Step.DIRECT)
         if (isStreamerPlaylist(url)) {
             return Stream(url, mapOf("Origin" to "https://streamer.st"), pngSegments = true)
         }

@@ -272,6 +272,7 @@ class MainActivity : AppCompatActivity() {
         release()
         val request = generation
         val url = source
+        val parent = fixture?.url
         failed = false
         val name = channelFor(url)?.name ?: fixture?.name?.takeIf { FootyPlayer.supports(url) || LiveLeagues.owns(url) }
             ?: getPreferences(0).getString("name", null) ?: URI(url).host
@@ -284,17 +285,18 @@ class MainActivity : AppCompatActivity() {
         alternatives.visibility = View.GONE
         worker.execute {
             val steps = mutableListOf<Resolution.Step>()
-            val result = runCatching { Resolution.trace(steps) { Sources.resolve(url, refresh) } }
+            val result = runCatching { Resolution.trace(steps) { Sources.resolve(url, refresh, parent) } }
             runOnUiThread {
                 if (generation != request) return@runOnUiThread
                 Resolution.appendAttempt(resolutionSteps, steps)
                 spinner.visibility = View.GONE
                 result.fold(::play) {
                     fail(if (it is LiveLeagues.Offline) "This broadcast is offline. Try another feed."
+                        else if (it is LiveLeagues.Expired) "This listing has moved or ended. Open Match feeds to refresh."
                         else if (it.formatFailure()) UPDATE_HINT
                         else "Couldn’t load the stream link.",
                         it.failureDetail() ?: when {
-                            it is LiveLeagues.Offline -> null
+                            it is LiveLeagues.Offline || it is LiveLeagues.Expired -> null
                             it.formatFailure() -> "Unrecognized stream response"
                             else -> "The provider didn’t return a playable stream"
                         })
@@ -327,18 +329,25 @@ class MainActivity : AppCompatActivity() {
                     error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
                 val response = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                val dynamic = Provider.forUrl(source)?.let { !it.directCatalog } == true || stream.headers.isNotEmpty()
                 val retryHttp = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
-                    (!LiveLeagues.owns(source) || response?.responseCode in setOf(401, 403, 408, 429, 500, 502, 503, 504))
-                if (!refreshed && stream.headers.isNotEmpty() &&
-                    (retryHttp || badManifest)) {
-                    video.post { if (player === engine) start(refresh = true) }
+                    PlaybackRecovery.refreshableStatus(response?.responseCode)
+                val retryNetwork = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                val retryAfter = response?.headerFields?.entries?.firstOrNull { it.key.equals("Retry-After", true) }
+                    ?.value?.firstOrNull()
+                val delay = PlaybackRecovery.retryDelay(retryAfter)
+                if (!refreshed && dynamic && delay != null && (retryHttp || retryNetwork || badManifest)) {
+                    video.postDelayed({ if (player === engine) start(refresh = true) }, delay)
                     return
                 }
-                if (engine is ExoPlayer && response != null) Availability.record(source, false)
+                if (engine is ExoPlayer && response?.responseCode in setOf(404, 410)) Availability.record(source, false)
                 fail(when (error.errorCode) {
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> when (response?.responseCode) {
-                        403 -> "The server denied playback. Try another feed."
-                        404 -> "The server couldn’t find this stream."
+                        401, 403 -> "The server denied playback. Try another feed."
+                        404, 410 -> "The server couldn’t find this stream."
+                        429, 503 -> "The server is busy. Try again shortly."
+                        301, 302, 307, 308 -> "The stream link moved. Try again or choose another feed."
                         else -> "This feed is unavailable right now."
                     }
                     PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR,

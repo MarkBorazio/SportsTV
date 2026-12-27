@@ -4,7 +4,7 @@ import java.io.*
 import java.net.*
 import javax.net.ssl.SSLException
 
-internal class HttpFailure(val status: Int, val retryAfter: String? = null) : IOException("HTTP $status")
+internal class HttpFailure(val status: Int, val retryAfter: String? = null, val redirectedHome: Boolean = false) : IOException("HTTP $status")
 
 internal const val UPDATE_HINT = "The provider’s format may have changed. Sports TV probably needs an update."
 

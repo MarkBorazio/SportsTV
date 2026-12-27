@@ -203,3 +203,8 @@ The nine specialist channels were checked locally on 27 December 2026. Each HLS 
 ## General sports channel verification
 
 On 27 December 2026, the added direct channels advanced their HLS media sequences and decoded at least 24 video frames locally. Scripps Sports Network and Ryz Sports Network advanced their sequences and decoded a downloaded media segment. Sampled pictures included soccer, tennis and college basketball. Mixed-sports channels change programmes, so these checks do not establish continuous baseball coverage. Android playback was not checked.
+
+
+## LiveLeagues redirect recovery
+
+On 27 December 2026, a basketball listing redirected some event URLs to the home page. Brave played the LG Sakers–Goyang Sono broadcast with advancing video frames for 12 seconds. The app-style request sequence also obtained a session and decoded 24 frames locally. The repaired request path retains guide and event referrers, follows bounded same-origin page redirects and reports persistent home redirects as expired listings. JVM tests cover redirect restrictions and retry delays. Android playback was not checked.

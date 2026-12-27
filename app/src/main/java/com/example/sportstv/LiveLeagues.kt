@@ -11,6 +11,7 @@ import java.io.IOException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -31,10 +32,15 @@ internal object LiveLeagues {
     private val roots = setOf(home, baseball)
     fun owns(url: String) = roots.any { url.startsWith(it) }
 
-    fun current(sport: String): List<Fixture> {
-        val url = if (sport == "Baseball") baseball + "baseball-streams"
+    fun guideUrl(sport: String): String {
+        require(sport in sports)
+        return if (sport == "Baseball") baseball + "baseball-streams"
             else home + sport.lowercase().replace(' ', '-') + "-sports-stream"
-        return fixtures(sport, request(url))
+    }
+
+    fun current(sport: String): List<Fixture> {
+        val url = guideUrl(sport)
+        return fixtures(sport, request(url, if (sport == "Baseball") baseball else home))
     }
 
     fun fixtures(sport: String, html: String): List<Fixture> {
@@ -57,9 +63,11 @@ internal object LiveLeagues {
         return listings
     }
 
-    fun feeds(url: String): List<Channel> {
+    fun feeds(url: String, parent: String? = null): List<Channel> {
         require(owns(url))
-        return options(url, request(url))
+        val root = if (url.startsWith(baseball)) baseball else home
+        val referrer = parent?.takeIf { it.startsWith(root) } ?: root
+        return options(url, request(url, referrer))
     }
 
     fun options(url: String, html: String): List<Channel> {
@@ -78,6 +86,7 @@ internal object LiveLeagues {
     }
 
     class Offline : IOException()
+    class Expired : IOException()
     private val hosts = setOf("dervlin.me", "ninguno.cc", "posamari.me", "lonpapil.eu", "fallafar.me", "rockyamz.shop")
     private val attributes = Regex("""data-([a-z-]+)="([\w.-]+)"""")
     private fun jsonAfter(text: String, key: String): JSONObject {
@@ -86,10 +95,11 @@ internal object LiveLeagues {
         return JSONTokener(text.substring(text.indexOf('{', offset + key.length))).nextValue() as JSONObject
     }
 
-    fun resolve(url: String, retry: Boolean): Stream {
+    fun resolve(url: String, retry: Boolean, parent: String? = null): Stream {
         require(owns(url))
         Resolution.record(if (retry) Resolution.Step.HTML_RETRY else Resolution.Step.INITIAL_HTML)
-        val page = request(url)
+        val referrer = parent?.takeIf(::owns) ?: if (url.startsWith(baseball)) baseball else home
+        val page = request(url, referrer)
         val tag = Regex("""<script[^>]+data-pldm=[^>]+>""").find(page)?.value
         if (tag == null && ("is-offline" in page || "openOffline" in page)) throw Offline()
         requireNotNull(tag)
@@ -179,11 +189,21 @@ internal object LiveLeagues {
     private fun request(url: String, parent: String? = null, headers: Map<String, String> = emptyMap(),
                         form: String? = null): String {
         // Retry only the original public GET. Never follow a homepage redirect or replay a session.
-        if (form != null || headers.isNotEmpty() || !owns(url)) return fetch(url, parent, headers, form)
-        return retryPage { fetch(url, parent, headers, form) }
+        if (form != null) return fetch(url, parent, headers, form)
+        // The session endpoint is a GET. Retry transient failures without following redirects.
+        if (headers.isNotEmpty() && URL(url).let { it.protocol == "https" && it.host == "seckyes.cc" && it.port == -1 }) {
+            return retryPage(allowRedirects = false) { fetch(url, parent, headers, form) }
+        }
+        if (headers.isNotEmpty() || !owns(url)) return fetch(url, parent, headers, form)
+        return try {
+            retryPage { fetch(url, parent, headers, form) }
+        } catch (error: HttpFailure) {
+            if (error.redirectedHome) throw Expired()
+            throw error
+        }
     }
 
-    internal fun retryPage(pause: (Long) -> Unit = Thread::sleep, load: () -> String): String {
+    internal fun retryPage(pause: (Long) -> Unit = Thread::sleep, allowRedirects: Boolean = true, load: () -> String): String {
         val deadline = System.nanoTime() / 1_000_000 + 12_000
         var retries = 0
         while (true) {
@@ -193,7 +213,8 @@ internal object LiveLeagues {
                 if (retries >= 4 || Thread.currentThread().isInterrupted) throw error
                 val minimum = when (error) {
                     is HttpFailure -> {
-                        if (error.status !in setOf(302, 408, 429, 500, 502, 503, 504)) throw error
+                        if (error.status !in setOf(408, 429, 500, 502, 503, 504) &&
+                            !(allowRedirects && error.status == 302)) throw error
                         // Leave long or date-based Retry-After values for a later manual refresh.
                         error.retryAfter?.let { value ->
                             val seconds = value.trim().toLongOrNull()?.takeIf { it in 0L..12L } ?: throw error
@@ -211,29 +232,66 @@ internal object LiveLeagues {
         }
     }
 
+    /** Only public, same-origin page redirects may be followed. */
+    internal fun redirectTarget(current: String, location: String?): String? = runCatching {
+        if (location.isNullOrBlank()) return@runCatching null
+        val from = URI(current)
+        val target = from.resolve(location).normalize()
+        target.takeIf {
+            it.scheme == "https" && it.rawAuthority == from.rawAuthority && it.userInfo == null &&
+                it.fragment == null && owns(it.toString()) && it.path.isNotEmpty() && it.path != "/" &&
+                it != from
+        }?.toString()
+    }.getOrNull()
+
+    private fun redirectsHome(current: String, location: String?): Boolean = runCatching {
+        if (location.isNullOrBlank()) return@runCatching false
+        val from = URI(current)
+        val target = from.resolve(location).normalize()
+        from.path != "/" && target.scheme == "https" && target.rawAuthority == from.rawAuthority &&
+            target.path == "/"
+    }.getOrDefault(false)
+
     private fun fetch(url: String, parent: String?, headers: Map<String, String>, form: String?): String {
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        try {
-            connection.connectTimeout = 8000
-            connection.readTimeout = 10000
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.setRequestProperty("User-Agent", agent)
-            parent?.let {
-                connection.setRequestProperty("Referer", it)
-                if (form != null || headers.isNotEmpty()) connection.setRequestProperty("Origin", "https://" + URL(it).host)
+        var current = url
+        var redirects = 0
+        while (true) {
+            val connection = URL(current).openConnection() as HttpsURLConnection
+            try {
+                connection.connectTimeout = 8000
+                connection.readTimeout = 10000
+                connection.instanceFollowRedirects = false
+                connection.useCaches = false
+                connection.setRequestProperty("User-Agent", agent)
+                parent?.let {
+                    connection.setRequestProperty("Referer", it)
+                    if (form != null || headers.isNotEmpty()) connection.setRequestProperty("Origin", "https://" + URL(it).host)
+                }
+                headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+                if (form != null) {
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                    connection.outputStream.use { it.write(form.toByteArray()) }
+                }
+                val status = connection.responseCode
+                if (status != 200) {
+                    val location = connection.getHeaderField("Location")
+                    val publicGet = form == null && headers.isEmpty() && owns(current)
+                    if (publicGet && status in setOf(301, 302, 303, 307, 308) && redirects < 3) {
+                        val target = redirectTarget(current, location)
+                        if (target != null) {
+                            current = target
+                            redirects++
+                            continue
+                        }
+                    }
+                    throw HttpFailure(status, connection.getHeaderField("Retry-After"),
+                        publicGet && status in setOf(301, 302, 303, 307, 308) && redirectsHome(current, location))
+                }
+                return connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
             }
-            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-            if (form != null) {
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                connection.outputStream.use { it.write(form.toByteArray()) }
-            }
-            val status = connection.responseCode
-            if (status != 200) throw HttpFailure(status, connection.getHeaderField("Retry-After"))
-            return connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
         }
     }
 }
