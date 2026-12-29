@@ -1,0 +1,67 @@
+[
+  {
+    "name": "A Sports HD \u00b7 CricHD alternative",
+    "id": "asports"
+  },
+  {
+    "name": "Astro Cricket \u00b7 CricHD alternative",
+    "id": "astrocric",
+    "videoOnly": true
+  },
+  {
+    "name": "Fox 501 \u00b7 Fox Cricket \u00b7 CricHD alternative",
+    "id": "fox501"
+  },
+  {
+    "name": "Geo Super \u00b7 CricHD alternative",
+    "id": "geosuper"
+  },
+  {
+    "name": "PTV Sports \u00b7 CricHD alternative",
+    "id": "ptvsp"
+  },
+  {
+    "name": "Sky Cricket \u00b7 CricHD alternative",
+    "id": "crich2"
+  },
+  {
+    "name": "Sony Sports Ten 1 \u00b7 CricHD alternative",
+    "id": "ten1"
+  },
+  {
+    "name": "Sony Sports Ten 2 \u00b7 CricHD alternative",
+    "id": "ten2"
+  },
+  {
+    "name": "Sony Sports Ten 3 \u00b7 Hindi \u00b7 CricHD alternative",
+    "id": "ten3"
+  },
+  {
+    "name": "Sony Sports Ten 5 \u00b7 CricHD alternative",
+    "id": "sonysix"
+  },
+  {
+    "name": "Star Sports 1 \u00b7 CricHD alternative",
+    "id": "starsp"
+  },
+  {
+    "name": "Star Sports 2 \u00b7 CricHD alternative",
+    "id": "starsp2"
+  },
+  {
+    "name": "Star Sports Hindi \u00b7 CricHD alternative",
+    "id": "starsp3"
+  },
+  {
+    "name": "SuperSport Cricket \u00b7 CricHD alternative",
+    "id": "osncric"
+  },
+  {
+    "name": "T Sports HD \u00b7 CricHD alternative",
+    "id": "gtv"
+  },
+  {
+    "name": "Ten Sports \u00b7 CricHD alternative",
+    "id": "tensp"
+  }
+]

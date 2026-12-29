@@ -11,6 +11,14 @@
 | [JustinTV](https://justintv.me/), [MainSports](https://mainsports.im/), [VIPLeague](https://vipleague.gd/) | Event and published server URL | [SharedGuides.kt](../app/src/main/java/com/example/sportstv/SharedGuides.kt) and [VipLeague.kt](../app/src/main/java/com/example/sportstv/VipLeague.kt) parse their guides and server selectors. The shared LiveLeagues player resolver obtains the session. |
 | Live broadcaster channels | Stable public HLS playlist | ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten are separate provider cards. Their channel files use public linear playlists. The [IPTV-org sports directory](https://iptv-org.github.io/iptv/categories/sports.m3u) was used for discovery. Availability may vary by region. |
 
+## CricHD and CricGo
+
+The current Playsza Watch pages use `dembed.php` on playsza.st and `embedz.php` on playsza.ru. The resolver tries the published embed first and can fall back to the older `uembed.php` format on a 404. Watch is reread when a bundled ID is stale. Browser verification is reported when the provider challenges a native request.
+
+The new CricHD player publishes a base64-encoded configuration for a same-origin session POST. The app reads the configuration, uses the returned HLS qualities and renews the selected playlist according to the session lifetime. A playback retry prefers the second published edge when available. Tokens and signed playlists remain in memory. The CricGo embed also supports the existing literal playlist format.
+
+CricGo’s playsza.ru requests returned browser verification during the December 2026 check. The CricGo catalogue therefore also lists explicitly labelled CricHD alternatives for matching channels independently published by CricHD. Select one to use the CricHD source. Availability varies by channel.
+
 ## CricHD.is
 
 [CricHD.is](https://crichd.is/) is a separate guide from the Playsza-based CricHD entry. Its home page publishes on-air matches and upcoming rows. The app excludes results and resolves the match’s FreeCDN configuration when selected.

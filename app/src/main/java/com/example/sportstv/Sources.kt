@@ -17,7 +17,8 @@ data class Stream(
     val segmentList: Boolean = false,
     val renew: (() -> Unit)? = null,
     val clearKeyResponse: ByteArray? = null,
-    val hls: Boolean = false
+    val hls: Boolean = false,
+    val refreshManifest: (() -> String)? = null
 )
 
 object Sources {
@@ -41,6 +42,36 @@ object Sources {
     }
 
     internal fun readPage(url: String, parent: String? = null): String = read(url, parent, null)
+
+    // Session POSTs never follow redirects or replay a token.
+    internal fun postForm(url: String, parent: String, form: String): String {
+        require(validSource(url) && HttpRecovery.sameOrigin(url, parent))
+        val connection = URL(url).openConnection() as HttpsURLConnection
+        try {
+            connection.connectTimeout = 8000
+            connection.readTimeout = 10000
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("User-Agent", browserAgent)
+            connection.setRequestProperty("Referer", parent)
+            connection.setRequestProperty("Origin", "https://" + URI(url).rawAuthority)
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
+            connection.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                if (connection.getHeaderField("cf-mitigated").equals("challenge", true))
+                    throw ProviderVerification(status)
+                throw HttpFailure(status)
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            if (isVerificationPage(body)) throw ProviderVerification(status)
+            return body
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     internal fun read(url: String, parent: String?, accept: String?, userAgent: String? = null): String {
         require(validSource(url))

@@ -45,7 +45,7 @@ object Catalog {
             if (player == null && !site.directCatalog) return@associateWith emptyList()
             val path = "channels/${site.name.lowercase()}.json"
             val rows = JSONArray(app.assets.open(path).bufferedReader().use { it.readText() })
-            List(rows.length()) { index ->
+            val primary = List(rows.length()) { index ->
                 val row = rows.getJSONObject(index)
                 val name = row.getString("name")
                 if (site.directCatalog) {
@@ -58,8 +58,18 @@ object Catalog {
                 val label = if (site == Provider.CRICGO) "$name · ${site.title}" else name
                 Channel(label, "${player}id=$id", row.optBoolean("videoOnly"))
             }
+            if (site != Provider.CRICGO) primary else {
+                // Independently published CricHD alternatives remain explicitly labelled.
+                val alternatives = JSONArray(app.assets.open("channels/cricgo-backups.json").bufferedReader().use { it.readText() })
+                primary + List(alternatives.length()) { index ->
+                    val row = alternatives.getJSONObject(index)
+                    val id = row.getString("id")
+                    require(id.matches(Regex("[A-Za-z0-9_-]+")))
+                    Channel(row.getString("name"), "https://playsza.st/player.php?id=$id", row.optBoolean("videoOnly"))
+                }
+            }
         }
-        all = byProvider.values.flatten()
+        all = byProvider.values.flatten().distinctBy { it.url }
         byUrl = all.associateBy { it.url }
     }
 }

@@ -32,3 +32,5 @@ Move resolved items into the relevant [test cases](TESTING.md) or [provider note
 - **Cricket coverage.** LiveTV, JustinTV, MainSports and VIPLeague now expose cricket guides, and Cricket Gold is available as a linear channel. Two LiveTV broadcasts and Cricket Gold decoded locally. The three other guides had no cricket events during the check. Android playback remains unverified.
 
 - **CricHD.is.** Added a separate native FreeCDN resolver. Two current matches decoded locally. Android playback remains unverified.
+
+- **CricGo verification.** Native requests to playsza.ru returned browser verification in the December 2026 check. The new embed format is supported when accessible. The CricGo catalogue also offers separately labelled CricHD alternatives.

@@ -15,6 +15,8 @@ adb devices -l
 
 Inspect the Gradle task output. NO-SOURCE means no tests ran. Review `app/build/reports/lint-results-debug.html` for warnings. If resource merging reports an internal incremental data error, repeat with the clean task before assembleDebug.
 
+For an explicitly requested physical TV installation, follow the [Android TV deployment skill](../.agents/skills/deploy-android-tv/SKILL.md).
+
 ## Devices
 
 This development Mac has Medium_Phone_API_35 and SportsTV_API_34, a 1080p Android TV AVD. Use Android Studio Device Manager or start each missing device in its own terminal.

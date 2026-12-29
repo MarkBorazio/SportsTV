@@ -21,7 +21,7 @@ import java.net.URI
 @androidx.media3.common.util.UnstableApi
 object Playback {
     fun item(stream: Stream, name: String? = null): MediaItem {
-        val type = if (stream.renew != null || stream.hls) MimeTypes.APPLICATION_M3U8 else when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
+        val type = if (stream.renew != null || stream.refreshManifest != null || stream.hls) MimeTypes.APPLICATION_M3U8 else when (URI(stream.url).path.lowercase().substringAfterLast('.')) {
             "m3u8" -> MimeTypes.APPLICATION_M3U8
             "mpd" -> MimeTypes.APPLICATION_MPD
             "mp4" -> MimeTypes.VIDEO_MP4
@@ -41,6 +41,14 @@ object Playback {
                 .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
                 .build(LocalMediaDrmCallback(stream.clearKeyResponse))
             DefaultMediaSourceFactory(context).setDataSourceFactory(http).setDrmSessionManagerProvider { drm }
+        } else if (stream.refreshManifest != null) {
+            HlsMediaSource.Factory(HlsDataSourceFactory { type ->
+                if (type == C.DATA_TYPE_MANIFEST) {
+                    androidx.media3.datasource.ResolvingDataSource(http.createDataSource()) { spec ->
+                        spec.withUri(android.net.Uri.parse(stream.refreshManifest.invoke()))
+                    }
+                } else http.createDataSource()
+            })
         } else if (stream.renew != null) {
             HlsMediaSource.Factory(HlsDataSourceFactory { type ->
                 if (type == C.DATA_TYPE_MANIFEST) {
