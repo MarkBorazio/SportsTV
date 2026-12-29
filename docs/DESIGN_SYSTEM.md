@@ -20,13 +20,13 @@ Review the launcher icon and TV banner together when branding changes. Inspect b
 
 On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. TV cards share a charcoal gradient from #292E37 to #191D24. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
 
-On TV, preserve card numbers and show a pulsing red dot immediately left of the playing card’s number. Keep horizontal stops aligned with whole cards and reserve equal side margins. Move vertically to the closest visible card in the adjacent row. Use short scroll transitions. On phones and TV, show an inline spinner and “Checking availability…” only while a channel check is pending.
+Show a pulsing red dot at the top right of the playing tile. Omit tile numbers and navigation arrows. Keep horizontal stops aligned with whole cards and reserve equal side margins. Move vertically to the closest visible card in the adjacent row. Use short scroll transitions. On phones and TV, show an inline spinner and “Checking availability…” only while a channel check is pending.
 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.
 
 TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
 
-Channel entries with an explicit sport show the broadcaster logo and a sport pictogram together on phones and TV. Keep both decorative for accessibility. Use the channel title as the accessible label.
+Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
 
@@ -34,4 +34,4 @@ Playback controls use separate top and bottom gradients. Place the back-to-provi
 
 On Android TV, playback uses circular text labels for −15 and +15 seconds. Place Settings at the right end of the transport row. Settings offers playback speed, audio tracks and subtitles when the stream provides them. Keep controller transitions immediate on TV to avoid partial controls during dismissal. The TV header pitch shows both penalty areas and goal areas.
 
-Provider cards show a small muted HTML, API or Direct label. HTML means the app reads the listing from page markup, including JSON embedded in a page. API means the guide comes from a separate JSON endpoint. Direct means the channel catalogue contains a stream address. These labels describe how the app finds streams and do not indicate current availability.
+Provider cards show the name below the artwork and a small muted HTML, API or Direct label underneath. When availability is known, show it before the source label, separated by a middle dot. Omit channel counts and sport names from provider tiles. HTML means the app reads the listing from page markup, including JSON embedded in a page. API means the guide comes from a separate JSON endpoint. Direct means the channel catalogue contains a stream address. These labels describe how the app finds streams and do not indicate current availability.

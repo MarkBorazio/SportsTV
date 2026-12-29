@@ -312,15 +312,9 @@ internal class SportsMenu(
             if (tv && index == 0) heading("Sport guides")
             if (tv && index == ordered.count { it.sports.isNotEmpty() }) heading("Live TV providers")
             val single = provider.singleChannel
-            val detail = if (single != null) {
-                if (Availability.pending(single)) checkingLabel else providerStatus(single)
-            } else listOfNotNull(
-                provider.channels.size.takeIf { it > 0 }?.let { "$it channels" },
-                provider.sports.joinToString().takeIf { provider.sports.size in 1..2 },
-                provider.sports.size.takeIf { it > 2 }?.let { "$it sports" }
-            ).joinToString("  ·  ")
+            val detail = single?.let { if (Availability.pending(it)) checkingLabel else providerStatus(it) }.orEmpty()
             val playing = provider == playingProvider
-            row(provider.title, detail, if (playing && !tv) "●" else (index + 1).toString().padStart(2, '0'),
+            row(provider.title, if (single != null) detail else "",
                 selected = playing, playable = single != null, showStatus = single != null,
                 unavailable = single?.let { Availability.status(it) == Availability.Status.OFFLINE } == true,
                 logo = CardArt.brand(provider), sportIcon = single?.sport?.let(CardArt::sport),
@@ -351,10 +345,13 @@ internal class SportsMenu(
     private fun updateStatus(tile: View, item: Channel, label: String, fallback: String) {
         val badge = tile.findViewWithTag<TextView>(statusTag) ?: return
         val status = Availability.status(item)
-        if (tv && tile.hasFocus()) heroDetail.text = label.ifBlank { fallback }
+        val source = tile.findViewWithTag<TextView>(sourceTag)?.text?.toString()
+        if (tv && tile.hasFocus()) heroDetail.text = listOfNotNull(label.ifBlank { null }, source)
+            .joinToString(" · ").ifBlank { fallback }
         tile.findViewWithTag<View>(checkingTag)?.visibility = View.GONE
         badge.text = label
-        badge.visibility = if (label.isEmpty()) View.INVISIBLE else View.VISIBLE
+        badge.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
+        tile.findViewWithTag<View>(separatorTag)?.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
         badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
         badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
     }
@@ -452,6 +449,8 @@ internal class SportsMenu(
     private val checkingTag = Any()
     private val checkingLabel = "Checking availability…"
     private val statusTag = Any()
+    private val sourceTag = Any()
+    private val separatorTag = Any()
     private fun statusColor(offline: Boolean, focused: Boolean) = when {
         offline && focused -> 0xff941526.toInt()
         offline -> 0xffff7878.toInt()
@@ -464,15 +463,15 @@ internal class SportsMenu(
         val items = requireNotNull(selectedProvider).channels
         val original = Availability.sorted(items)
         original.forEachIndexed { index, item ->
-            if (tv && index % 8 == 0) heading(if (index == 0) "Channels" else "Channels  ·  ${index + 1}–${minOf(index + 8, original.size)}")
-            channel(item, index)
+            if (tv && index % 8 == 0) heading(if (index == 0) "Channels" else "More channels")
+            channel(item)
         }
         val selectedIndex = original.indexOfFirst { it.url == current }.coerceAtLeast(0)
         val guides = requireNotNull(selectedProvider).sports
         if (tv && guides.isNotEmpty()) {
             heading("Match guides")
-            guides.forEachIndexed { index, label ->
-                row(label, icon = CardArt.sport(label), marker = (index + 1).toString().padStart(2, '0')) { fixtures(label) }
+            guides.forEach { label ->
+                row(label, icon = CardArt.sport(label)) { fixtures(label) }
             }
         }
         val target = original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }
@@ -489,14 +488,14 @@ internal class SportsMenu(
         }
     }
 
-    private fun channel(item: Channel, index: Int, from: Channel? = null) {
+    private fun channel(item: Channel, from: Channel? = null) {
         val selected = item.url == current
-        val marker = if (selected && !tv) "●" else (index + 1).toString().padStart(2, '0')
         val title = item.name.removeSuffix(" · ${requireNotNull(selectedProvider).title}")
         val status = Availability.status(item)
         val badge = if (from == null && Availability.pending(item)) checkingLabel else status.label
         val logo = CardArt.channel(title) ?: selectedProvider?.takeIf { from == null }?.let(CardArt::brand)
-        row(title, badge, logo = logo, icon = CardArt.sport(item.sport ?: sport), sportIcon = CardArt.sport(item.sport), marker = marker, selected = selected, playable = true, key = item.url,
+        row(title, badge, logo = logo, icon = CardArt.sport(item.sport ?: sport), selected = selected, playable = true, key = item.url,
+            source = selectedProvider?.listingSource,
             unavailable = status == Availability.Status.OFFLINE) {
             dismiss()
             select(item.url, item.name, from)
@@ -510,10 +509,10 @@ internal class SportsMenu(
         cached = emptyList()
         reset(Tab.SPORTS)
         val sports = requireNotNull(selectedProvider).sports
-        heading("MATCH GUIDES   ·   ${sports.size}")
+        heading("MATCH GUIDES")
         sports.forEachIndexed { index, label ->
-            if (tv && index > 0 && index % 8 == 0) heading("More sports  ·  ${index + 1}–${minOf(index + 8, sports.size)}")
-            row(label, icon = CardArt.sport(label), marker = (index + 1).toString().padStart(2, '0')) {
+            if (tv && index > 0 && index % 8 == 0) heading("More sports")
+            row(label, icon = CardArt.sport(label)) {
                 sportScroll = scroll.scrollY
                 fixtures(label)
             }
@@ -551,7 +550,7 @@ internal class SportsMenu(
             }
             fixtures.forEach { fixture ->
                 val description = listOfNotNull(fixture.league, times.date(fixture.startMillis)).joinToString(" · ")
-                row(fixture.title, description, times.time(fixture.startMillis), timed = true, icon = CardArt.sport(fixture.sport), key = fixture.url) {
+                row(fixture.title, description, time = fixture.startMillis?.let(times::time), icon = CardArt.sport(fixture.sport), key = fixture.url) {
                     fixtureKey = fixture.url
                     fixtureScroll = scroll.scrollY
                     feeds(Channel(fixture.title, fixture.url))
@@ -588,7 +587,7 @@ internal class SportsMenu(
         val parent = sport?.takeIf { provider == Provider.LIVELEAGUES && it in LiveLeagues.sports }?.let(LiveLeagues::guideUrl)
         load({ provider.feeds(match.url, refresh, parent) }, { feeds(match, refresh = true) }) { items ->
             val offset = body.childCount
-            items.forEachIndexed { index, item -> channel(item, index, match) }
+            items.forEach { item -> channel(item, match) }
             focus(body.getChildAt(offset), 0)
         }
     }
@@ -645,54 +644,46 @@ internal class SportsMenu(
     }
 
     private fun row(
-        title: String, description: String = "", marker: String, timed: Boolean = false,
+        title: String, description: String = "", time: String? = null,
         selected: Boolean = false, playable: Boolean = false, key: String = title,
         unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null,
         showStatus: Boolean = false, source: ListingSource? = null, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = 58.px()
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM or Gravity.START
+            minimumHeight = (if (tv) 112 else 88).px()
             pad(this, 12, 10)
-            background = host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
+            background = if (tv) (body as TvShelf).tileBackground(selected)
+                else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
             isFocusable = true
         }
-        val mark = host.caption(marker, 13, if (selected || timed) lime else muted, true)
-        val name = host.caption(title, 17, if (selected) lime else Color.WHITE, true)
-        val sourceLabel = source?.let {
-            host.caption(it.label, 11, muted).apply { contentDescription = it.description }
+        val name = host.caption(title, if (tv) 16 else 17, if (selected) lime else Color.WHITE, true).apply {
+            maxLines = if (tv) 2 else 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        val subColor = if (unavailable) 0xffff7878.toInt() else muted
-        val sub = host.caption(description, 14, subColor).apply {
+        val status = host.caption(description, if (tv) 12 else 14, if (unavailable) 0xffff7878.toInt() else muted).apply {
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val end = host.caption(if (playable) "▶" else "›", if (playable) 12 else 24, muted)
-        fun sportImage(id: Int) = ImageView(host).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            setImageResource(id)
-        }
-        if (tv) {
-            row.orientation = LinearLayout.VERTICAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.minimumHeight = 106.px()
-            row.background = (body as TvShelf).tileBackground(selected)
-            name.textSize = 16f
-            sub.textSize = 12f
-            mark.includeFontPadding = false
-            end.textSize = if (playable) 12f else 18f
-            val strip = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
-            if (selected) {
-                strip.addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 6.px() })
+            if (tv) {
+                maxLines = 1
+                maxWidth = 105.px()
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
-            strip.addView(mark, LinearLayout.LayoutParams(0, 24.px(), 1f))
-            sourceLabel?.let {
-                strip.addView(it, LinearLayout.LayoutParams(-2, 24.px()).apply { marginEnd = 6.px() })
+        }
+        val hasStatus = (section == Tab.CHANNELS && playable) || showStatus
+        if (hasStatus) status.tag = statusTag
+        val sourceLabel = source?.let {
+            host.caption(it.label, if (tv) 12 else 13, muted).apply {
+                tag = sourceTag
+                contentDescription = it.description
             }
-            val art = logo ?: icon
+        }
+        val art = logo ?: icon ?: sportIcon
+        val strip = LinearLayout(host).apply {
+            gravity = Gravity.CENTER_VERTICAL
             if (art != null) {
-                val image = ImageView(host).apply {
+                addView(ImageView(host).apply {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     if (logo != null) {
@@ -700,71 +691,52 @@ internal class SportsMenu(
                         pad(this, 5, 4)
                     }
                     setImageResource(art)
-                }
-                strip.addView(image, (if (logo == null) 39 else 62).px(), 39.px())
-                strip.setPadding(0, 0, 0, 5.px())
-            } else strip.addView(end, -2, 24.px())
-            sportIcon?.let { strip.addView(sportImage(it), LinearLayout.LayoutParams(24.px(), 24.px()).apply { marginStart = 8.px() }) }
-            row.addView(strip, -1, -2)
-        } else {
-            row.addView(mark, (if (timed) 82 else 36).px(), -2)
-            if (sportIcon != null && logo != null) {
-                row.addView(ImageView(host).apply {
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
-                    pad(this, 4, 3)
-                    setImageResource(logo)
-                }, LinearLayout.LayoutParams(44.px(), 32.px()).apply { marginEnd = 6.px() })
-                row.addView(sportImage(sportIcon), LinearLayout.LayoutParams(22.px(), 22.px()).apply { marginEnd = 8.px() })
+                }, (if (logo == null) 34 else 54).px(), 34.px())
+            }
+            if (selected) {
+                addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
+                addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()))
             }
         }
-        end.setPadding(8.px(), 0, 0, 0)
-        val labels = LinearLayout(host).apply {
-            orientation = LinearLayout.VERTICAL
-            if (!tv && sourceLabel != null) {
-                addView(LinearLayout(host).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(name, LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(sourceLabel, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 8.px() })
-                })
-            } else addView(name)
-            if ((section == Tab.CHANNELS && playable) || showStatus) {
-                sub.tag = statusTag
-                if (description.isBlank()) sub.visibility = View.INVISIBLE
-                if (description == checkingLabel) {
-                    if (tv) sub.textSize = 11f
-                    val line = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
-                    val spinner = ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply {
-                        tag = checkingTag
-                    }
-                    line.addView(spinner, LinearLayout.LayoutParams(sub.lineHeight, sub.lineHeight).apply {
-                        marginEnd = 5.px()
-                    })
-                    line.addView(sub)
-                    addView(line)
-                } else addView(sub)
-            } else if (description.isNotBlank()) addView(sub)
+        row.addView(strip, -1, 34.px())
+        if (tv) row.addView(View(host), LinearLayout.LayoutParams(1, 0, 1f))
+        row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7.px() })
+        val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+        val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
+        val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
+        if (hasStatus && description == checkingLabel) {
+            footer.addView(ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply { tag = checkingTag },
+                LinearLayout.LayoutParams(status.lineHeight, status.lineHeight).apply { marginEnd = 5.px() })
         }
-        if (tv) row.addView(labels, -1, -2) else {
-            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(end)
+        if (timeLabel != null) {
+            footer.addView(timeLabel)
+            if (description.isNotBlank()) footer.addView(host.caption(" · ", if (tv) 12 else 14, muted))
         }
+        if (description.isNotBlank() || hasStatus) {
+            status.visibility = if (description.isBlank()) View.GONE else View.VISIBLE
+            footer.addView(status)
+        }
+        if (sourceLabel != null) {
+            separator.visibility = if (description.isNotBlank()) View.VISIBLE else View.GONE
+            footer.addView(separator)
+            footer.addView(sourceLabel)
+        }
+        if (footer.childCount > 0) row.addView(footer, -1, -2)
         row.setOnFocusChangeListener { _, focused ->
             if (focused) {
                 anchor = row
                 if (tv) {
                     heroTitle.text = title
-                    heroDetail.text = listOfNotNull(marker.takeIf { timed }, sub.text.toString().takeIf { it.isNotBlank() && it != checkingLabel }
-                        ?: selectedProvider?.title).joinToString("   ·   ")
+                    heroDetail.text = listOfNotNull(time, description.takeIf { it.isNotBlank() && it != checkingLabel },
+                        source?.label).joinToString(" · ").ifBlank { selectedProvider?.title.orEmpty() }
                 }
             }
             name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
+            timeLabel?.setTextColor(if (focused) ink else lime)
+            val offline = status.text == Availability.Status.OFFLINE.label
+            status.setTextColor(statusColor(offline, focused))
             sourceLabel?.setTextColor(if (focused) ink else muted)
-            mark.setTextColor(if (focused) ink else if (selected || timed) lime else muted)
-            val offline = sub.text == Availability.Status.OFFLINE.label
-            sub.setTextColor(statusColor(offline, focused))
-            end.setTextColor(if (focused) ink else muted)
+            separator.setTextColor(if (focused) ink else muted)
         }
         row.setOnClickListener { anchor = row; click() }
         body.addView(row)
