@@ -14,7 +14,7 @@ Keep the video dominant. Browse uses a charcoal panel with a single lime accent.
 
 Portrait uses a full-width sheet leaving the top tenth visible. Landscape phones use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use lime with a white outline, other actions use white. The bottom gradient extends behind the scrubber.
 
-Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap and keep the league and date subordinate. Use device-local 12-hour times with AM or PM. Omit the local time and channel feeds captions. Use bold red for Unavailable with a darker red on focused rows. Use one fixture layout for every sport. Render local time on the left, the event title and local date in the centre, and the navigation arrow on the right. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
+Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap and keep the league and date subordinate. Use device-local 12-hour times with AM or PM. Omit the local time and channel feeds captions. Use bold red for Unavailable with a darker red on focused rows. Use one fixture layout for every sport. Place the local time at the top right of the tile. Stack the image, title and subtitle on the left and center the stack vertically. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
 
 Review the launcher icon and TV banner together when branding changes. Inspect both touch and [remote states](TV_NAVIGATION.md) before signing off.
 
@@ -26,7 +26,7 @@ TV scroll views span the full browsing area. Put the 28dp horizontal insets on e
 
 TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
 
-Browse tiles have a consistent height. Reserve space for one image, two title lines and one subtitle line. Center the content vertically and align it to the left. Keep the artwork size fixed. Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
+Browse tiles have a consistent height. Allow one image, up to two title lines and one subtitle line. Center the visible content vertically and align it to the left. Show fixture times at the top right. Keep the artwork size fixed. Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
 

@@ -659,7 +659,7 @@ internal class SportsMenu(
             isFocusable = true
         }
         val name = host.caption(title, if (tv) 16 else 17, if (selected) lime else Color.WHITE, true).apply {
-            setLines(2)
+            maxLines = 2
             includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -678,6 +678,7 @@ internal class SportsMenu(
                 contentDescription = it.description
             }
         }
+        val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
         val art = logo ?: icon ?: sportIcon
         val strip = LinearLayout(host).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -692,23 +693,21 @@ internal class SportsMenu(
                     setImageResource(art)
                 }, (if (logo == null) 34 else 54).px(), 34.px())
             }
-            if (selected) {
+            if (selected || timeLabel != null) {
                 addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
-                addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()))
+                if (selected) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply {
+                    if (timeLabel != null) marginEnd = 5.px()
+                })
+                timeLabel?.let { addView(it, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.TOP }) }
             }
         }
         row.addView(strip, -1, 34.px())
         row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 3.px() })
         val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
-        val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
         if (hasStatus && description == checkingLabel) {
             footer.addView(ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply { tag = checkingTag },
                 LinearLayout.LayoutParams(status.lineHeight, status.lineHeight).apply { marginEnd = 5.px() })
-        }
-        if (timeLabel != null) {
-            footer.addView(timeLabel)
-            if (description.isNotBlank()) footer.addView(host.caption(" · ", if (tv) 12 else 14, muted))
         }
         if (description.isNotBlank() || hasStatus) {
             status.visibility = if (description.isBlank()) View.GONE else View.VISIBLE
@@ -720,7 +719,7 @@ internal class SportsMenu(
             footer.addView(sourceLabel)
         }
         val footerHeight = maxOf((if (tv) 20 else 24).px(), status.lineHeight)
-        row.addView(footer, -1, footerHeight)
+        if (footer.childCount > 0) row.addView(footer, -1, -2)
         // Use the same space for every tile, even when a title or footer is short.
         val contentHeight = 34.px() + 3.px() + name.lineHeight * 2 + footerHeight + 10.px()
         val tileHeight = maxOf((if (tv) 110 else 118).px(), contentHeight)
