@@ -796,8 +796,10 @@ internal class SportsMenu(
                 tag = mobileDotTag
                 background = host.rounded(0xffff343e.toInt(), 9)
             }
-            content.addView(dot, LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginStart = 8.px() })
-            row.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+            row.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL).apply {
+                marginEnd = 17.px()
+            })
+            row.addView(dot, FrameLayout.LayoutParams(9.px(), 9.px(), Gravity.CENTER_VERTICAL or Gravity.END))
             updateMobileDot(row)
             row.addView(View(host).apply { setBackgroundColor(0x18ffffff) },
                 FrameLayout.LayoutParams(-1, 1, Gravity.BOTTOM).apply { marginStart = 52.px() })

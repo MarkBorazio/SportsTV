@@ -26,7 +26,7 @@ TV scroll views span the full browsing area. Put the 28dp horizontal insets on e
 
 TV artwork uses CardArt mappings and local drawable-nodpi assets. Tile thumbnails load in the background and are cached to keep Browse responsive. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
 
-On phones, use compact list rows with a 40dp icon on the left, a title and subtitle stacked beside it, and a small live or playing indicator at the right. Use a neutral list icon when artwork is missing. Rows grow for wrapped text and have a subtle divider.
+On phones, use compact list rows with a 40dp icon on the left, a title and subtitle stacked beside it, and a small live or playing indicator vertically centered at the right of the whole row. Use a neutral list icon when artwork is missing. Rows grow for wrapped text and have a subtle divider.
 
 TV Browse tiles have a consistent height. Allow one image, up to two title lines and up to two subtitle lines. Center the visible content vertically and align it to the left. Omit the image space when artwork is missing so the title and subtitle are centered together. Overlay the live dot in the top right with equal top and right insets. The overlay does not affect the centered content stack. Show fixture times at the top right. Keep the artwork size fixed. Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
 
