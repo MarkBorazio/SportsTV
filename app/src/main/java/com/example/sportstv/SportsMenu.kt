@@ -56,13 +56,13 @@ internal fun Context.caption(value: String, size: Int, color: Int, bold: Boolean
 internal class SportsMenu(
     private val host: Activity,
     private val worker: ExecutorService,
-    private val current: String,
+    private var current: String,
     private val memory: Memory,
     private val onExit: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
     var onPanelWidthChanged: (Int) -> Unit = {}
-    private val playingProvider = Provider.forUrl(current)
+    private var playingProvider = Provider.forUrl(current)
     private var selectedProvider: Provider? = null
     private var lastProvider: Provider? = null
     private val providerHeading = chip("") { backToList() }
@@ -329,6 +329,10 @@ internal class SportsMenu(
             }
         }
         focus(body.findViewWithTag((lastProvider ?: ordered.first()).title), 0)
+        checkProviders(singles)
+    }
+
+    private fun checkProviders(singles: List<Provider>) {
         val id = request
         Availability.check(singles.map { it.channels.single() }, { request == id }) { item ->
             host.runOnUiThread {
@@ -338,6 +342,36 @@ internal class SportsMenu(
                 updateStatus(tile, item, providerStatus(item), provider.title)
             }
         }
+    }
+
+    /** Reuse the rendered provider screen for a quick return from playback. */
+    fun reopenProviders(currentUrl: String): Boolean {
+        if (section != Tab.PROVIDERS || body.childCount == 0) return false
+        val previous = playingProvider
+        current = currentUrl
+        playingProvider = Provider.forUrl(currentUrl)
+        if (previous != playingProvider) {
+            listOfNotNull(previous, playingProvider).forEach { provider ->
+                val tile = body.findViewWithTag<View>(provider.title) ?: return@forEach
+                val playing = provider == playingProvider
+                tile.isSelected = playing
+                tile.background = if (tv) (body as TvShelf).tileBackground(playing)
+                    else host.surface(if (playing) 0xff222f26.toInt() else Color.TRANSPARENT)
+                tile.findViewWithTag<TextView>(tileNameTag)?.setTextColor(
+                    if (tile.hasFocus()) ink else if (playing) lime else Color.WHITE)
+                tile.findViewWithTag<LinearLayout>(cornerTag)?.apply {
+                    removeAllViews()
+                    if (playing) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()))
+                }
+            }
+        }
+        resize(host.resources.configuration)
+        show()
+        scroll.post {
+            if (isShowing) anchor?.takeIf { it.isAttachedToWindow }?.requestFocus()
+        }
+        checkProviders(Provider.entries.filter { it.singleChannel != null })
+        return true
     }
 
     private fun providerStatus(item: Channel) = Availability.status(item).label.ifBlank { "Availability unknown" }
@@ -451,6 +485,8 @@ internal class SportsMenu(
     private val statusTag = Any()
     private val sourceTag = Any()
     private val separatorTag = Any()
+    private val tileNameTag = Any()
+    private val cornerTag = Any()
     private fun statusColor(offline: Boolean, focused: Boolean) = when {
         offline && focused -> 0xff941526.toInt()
         offline -> 0xffff7878.toInt()
@@ -649,16 +685,16 @@ internal class SportsMenu(
         unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null,
         showStatus: Boolean = false, source: ListingSource? = null, click: () -> Unit
     ) {
-        val row = LinearLayout(host).apply {
+        val row = FrameLayout(host).apply {
             tag = key
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            isSelected = selected
             pad(this, 12, 5)
             background = if (tv) (body as TvShelf).tileBackground(selected)
                 else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
             isFocusable = true
         }
         val name = host.caption(title, if (tv) 16 else 17, if (selected) lime else Color.WHITE, true).apply {
+            tag = tileNameTag
             maxLines = 2
             includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
@@ -680,29 +716,35 @@ internal class SportsMenu(
         }
         val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
         val art = logo ?: icon ?: sportIcon
-        val strip = LinearLayout(host).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            if (art != null) {
-                addView(ImageView(host).apply {
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    if (logo != null) {
-                        background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
-                        pad(this, 5, 4)
-                    }
-                    setImageResource(art)
-                }, (if (logo == null) 34 else 54).px(), 34.px())
-            }
-            if (selected || timeLabel != null) {
-                addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
+        val stack = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.START
+        }
+        if (art != null) {
+            stack.addView(ImageView(host).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                if (logo != null) {
+                    background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
+                    pad(this, 5, 4)
+                }
+                TileArtwork.load(this, art)
+            }, (if (logo == null) 34 else 54).px(), 34.px())
+        }
+        stack.addView(name, LinearLayout.LayoutParams(-1, -2).apply { if (art != null) topMargin = 3.px() })
+        row.addView(stack, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL or Gravity.START))
+        val providerTile = section == Tab.PROVIDERS && source != null
+        if (selected || timeLabel != null || providerTile) {
+            val corner = LinearLayout(host).apply {
+                if (providerTile) tag = cornerTag
+                gravity = Gravity.CENTER_VERTICAL
                 if (selected) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply {
                     if (timeLabel != null) marginEnd = 5.px()
                 })
-                timeLabel?.let { addView(it, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.TOP }) }
+                timeLabel?.let { addView(it) }
             }
+            row.addView(corner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
         }
-        row.addView(strip, -1, 34.px())
-        row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 3.px() })
         val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
         if (hasStatus && description == checkingLabel) {
@@ -719,7 +761,7 @@ internal class SportsMenu(
             footer.addView(sourceLabel)
         }
         val footerHeight = maxOf((if (tv) 36 else 42).px(), status.lineHeight * 2 + 3.px())
-        if (footer.childCount > 0) row.addView(footer, -1, -2)
+        if (footer.childCount > 0) stack.addView(footer, -1, -2)
         // Use the same space for every tile, even when a title or footer is short.
         val contentHeight = 34.px() + 3.px() + name.lineHeight * 2 + footerHeight + 10.px()
         val tileHeight = maxOf((if (tv) 128 else 140).px(), contentHeight)
@@ -732,7 +774,7 @@ internal class SportsMenu(
                         source?.label).joinToString(" · ").ifBlank { selectedProvider?.title.orEmpty() }
                 }
             }
-            name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
+            name.setTextColor(if (focused) ink else if (row.isSelected) lime else Color.WHITE)
             timeLabel?.setTextColor(if (focused) ink else lime)
             val offline = status.text == Availability.Status.OFFLINE.label
             status.setTextColor(statusColor(offline, focused))

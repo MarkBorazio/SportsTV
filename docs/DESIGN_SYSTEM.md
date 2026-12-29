@@ -24,9 +24,9 @@ Show a pulsing red dot at the top right of the playing tile. Omit tile numbers a
 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.
 
-TV artwork uses CardArt mappings and local drawable-nodpi assets. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
+TV artwork uses CardArt mappings and local drawable-nodpi assets. Tile thumbnails load in the background and are cached to keep Browse responsive. Use the guide sport for matches. Leave unknown sports and unbranded providers text-only. Record artwork sources in app/src/main/assets/card-artwork.txt.
 
-Browse tiles have a consistent height. Allow one image, up to two title lines and up to two subtitle lines. Center the visible content vertically and align it to the left. Show fixture times at the top right. Keep the artwork size fixed. Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
+Browse tiles have a consistent height. Allow one image, up to two title lines and up to two subtitle lines. Center the visible content vertically and align it to the left. Omit the image space when artwork is missing so the title and subtitle are centered together. Show fixture times at the top right. Keep the artwork size fixed. Show one image at the top left of each tile. Prefer the broadcaster logo when available, then use the sport pictogram as a fallback. Keep artwork decorative for accessibility and use the title as the accessible label.
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
 

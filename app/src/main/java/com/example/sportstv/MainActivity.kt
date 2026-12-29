@@ -218,12 +218,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (isTv) {
+                    showChannels()
+                    return
+                }
                 if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
                     video.hideController()
                     bar.visibility = View.GONE
                     video.requestFocus()
-                } else if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) {
-                    showChannels()
                 } else moveTaskToBack(true)
             }
         })
@@ -241,13 +243,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return
+        val previous = menu
+        if (index == 0 && page == null && previous != null) {
+            video.useController = false
+            bar.visibility = View.GONE
+            if (previous.reopenProviders(source)) return
+        }
         menu = SportsMenu(this, guideWorker, source, menuMemory, ::confirmExit) { url, name, match ->
             select(url, name, match)
         }.also {
             it.onPanelWidthChanged = ::resizeVideo
             it.setOnDismissListener {
                 resizeVideo(0)
-                menu = null
                 if (failed || player == null) {
                     bar.visibility = View.VISIBLE
                     if (failed) retry.requestFocus()

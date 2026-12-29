@@ -20,8 +20,8 @@
 | Single-channel live TV provider | OK | Open the stream directly from Providers |
 | Provider | Back | Return to Providers |
 | Top-level list | Back | Close Browse and restore controls |
-| Visible playback controls | Back | Hide controls |
-| Hidden controls | Back | Open the TV menu at the saved selection. On mobile, background the app. |
+| Playback on TV, with or without controls | Back | Open Browse at the saved selection |
+| Playback on mobile | Back | Hide visible controls, then background the app |
 | Sidebar | Exit | Confirm exit with Cancel focused |
 | Playback failure | OK on Retry | Reconnect without overlapping playback controls |
 
