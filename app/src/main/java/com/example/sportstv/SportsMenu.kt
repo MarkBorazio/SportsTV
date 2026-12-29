@@ -653,8 +653,8 @@ internal class SportsMenu(
             tag = key
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM or Gravity.START
-            minimumHeight = (if (tv) 112 else 88).px()
-            pad(this, 12, 10)
+            minimumHeight = (if (tv) 88 else 76).px()
+            pad(this, 12, 5)
             background = if (tv) (body as TvShelf).tileBackground(selected)
                 else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
             isFocusable = true
@@ -700,7 +700,7 @@ internal class SportsMenu(
         }
         row.addView(strip, -1, 34.px())
         if (tv) row.addView(View(host), LinearLayout.LayoutParams(1, 0, 1f))
-        row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7.px() })
+        row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 3.px() })
         val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
