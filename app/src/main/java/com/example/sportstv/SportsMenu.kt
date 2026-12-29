@@ -359,9 +359,13 @@ internal class SportsMenu(
                     else host.surface(if (playing) 0xff222f26.toInt() else Color.TRANSPARENT)
                 tile.findViewWithTag<TextView>(tileNameTag)?.setTextColor(
                     if (tile.hasFocus()) ink else if (playing) lime else Color.WHITE)
-                tile.findViewWithTag<LinearLayout>(cornerTag)?.apply {
-                    removeAllViews()
-                    if (playing) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()))
+                if (tv) {
+                    tile.findViewWithTag<LinearLayout>(cornerTag)?.apply {
+                        removeAllViews()
+                        if (playing) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()))
+                    }
+                } else {
+                    updateMobileDot(tile)
                 }
             }
         }
@@ -376,6 +380,13 @@ internal class SportsMenu(
 
     private fun providerStatus(item: Channel) = Availability.status(item).label.ifBlank { "Availability unknown" }
 
+    private fun updateMobileDot(tile: View) {
+        val dot = tile.findViewWithTag<View>(mobileDotTag) ?: return
+        val live = tile.findViewWithTag<TextView>(statusTag)?.text == Availability.Status.LIVE.label
+        dot.visibility = if (tile.isSelected || live) View.VISIBLE else View.GONE
+        dot.contentDescription = if (tile.isSelected) "Now playing" else "Live"
+    }
+
     private fun updateStatus(tile: View, item: Channel, label: String, fallback: String) {
         val badge = tile.findViewWithTag<TextView>(statusTag) ?: return
         val status = Availability.status(item)
@@ -388,6 +399,7 @@ internal class SportsMenu(
         tile.findViewWithTag<View>(separatorTag)?.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
         badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
         badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
+        if (!tv) updateMobileDot(tile)
     }
 
     private fun reset(tab: Tab) {
@@ -487,6 +499,7 @@ internal class SportsMenu(
     private val separatorTag = Any()
     private val tileNameTag = Any()
     private val cornerTag = Any()
+    private val mobileDotTag = Any()
     private fun statusColor(offline: Boolean, focused: Boolean) = when {
         offline && focused -> 0xff941526.toInt()
         offline -> 0xffff7878.toInt()
@@ -722,33 +735,40 @@ internal class SportsMenu(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.START
         }
-        if (art != null) {
-            stack.addView(ImageView(host).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                if (logo != null) {
-                    background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
-                    pad(this, 5, 4)
-                }
-                TileArtwork.load(this, art)
-            }, (if (logo == null) 34 else 54).px(), 34.px())
-        }
-        stack.addView(name, LinearLayout.LayoutParams(-1, -2).apply { if (art != null) topMargin = 3.px() })
-        row.addView(stack, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL or Gravity.START))
-        val providerTile = section == Tab.PROVIDERS && source != null
-        if (selected || timeLabel != null || providerTile) {
-            val corner = LinearLayout(host).apply {
-                if (providerTile) tag = cornerTag
-                gravity = Gravity.CENTER_VERTICAL
-                if (selected) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply {
-                    if (timeLabel != null) marginEnd = 5.px()
-                })
-                timeLabel?.let { addView(it) }
+        fun artwork(resource: Int) = ImageView(host).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            if (logo != null && art != null) {
+                background = host.rounded(if (CardArt.lightPlate(logo)) Color.WHITE else 0xff111725.toInt(), 7)
+                pad(this, 5, 4)
+            } else if (!tv && art == null) {
+                background = host.rounded(0xff242a34.toInt(), 8)
+                pad(this, 8, 8)
             }
-            // Overlay the marker without changing the centered content stack.
-            row.addView(corner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
-                if (selected || providerTile) topMargin = horizontalInset.px() - verticalInset.px()
-            })
+            TileArtwork.load(this, resource)
+        }
+        val providerTile = section == Tab.PROVIDERS && source != null
+        if (tv) {
+            if (art != null) stack.addView(artwork(art), (if (logo == null) 34 else 54).px(), 34.px())
+            stack.addView(name, LinearLayout.LayoutParams(-1, -2).apply { if (art != null) topMargin = 3.px() })
+            row.addView(stack, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL or Gravity.START))
+            if (selected || timeLabel != null || providerTile) {
+                val corner = LinearLayout(host).apply {
+                    if (providerTile) tag = cornerTag
+                    gravity = Gravity.CENTER_VERTICAL
+                    if (selected) addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply {
+                        if (timeLabel != null) marginEnd = 5.px()
+                    })
+                    timeLabel?.let { addView(it) }
+                }
+                row.addView(corner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+                    if (selected || providerTile) topMargin = horizontalInset.px() - verticalInset.px()
+                })
+            }
+        } else {
+            pad(row, 12, 8)
+            row.minimumHeight = 60.px()
+            stack.addView(name, -1, -2)
         }
         val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
@@ -767,6 +787,21 @@ internal class SportsMenu(
         }
         val footerHeight = maxOf((if (tv) 36 else 42).px(), status.lineHeight * 2 + 3.px())
         if (footer.childCount > 0) stack.addView(footer, -1, -2)
+        if (!tv) {
+            val content = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+            content.addView(artwork(art ?: R.drawable.ic_list_item), 40.px(), 40.px())
+            content.addView(stack, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 12.px() })
+            timeLabel?.let { content.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 8.px() }) }
+            val dot = View(host).apply {
+                tag = mobileDotTag
+                background = host.rounded(0xffff343e.toInt(), 9)
+            }
+            content.addView(dot, LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginStart = 8.px() })
+            row.addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+            updateMobileDot(row)
+            row.addView(View(host).apply { setBackgroundColor(0x18ffffff) },
+                FrameLayout.LayoutParams(-1, 1, Gravity.BOTTOM).apply { marginStart = 52.px() })
+        }
         // Use the same space for every tile, even when a title or footer is short.
         val contentHeight = 34.px() + 3.px() + name.lineHeight * 2 + footerHeight + 10.px()
         val tileHeight = maxOf((if (tv) 128 else 140).px(), contentHeight)
@@ -787,7 +822,7 @@ internal class SportsMenu(
             separator.setTextColor(if (focused) ink else muted)
         }
         row.setOnClickListener { anchor = row; click() }
-        body.addView(row, -1, tileHeight)
+        body.addView(row, -1, if (tv) tileHeight else -2)
     }
 
     // A long guide should never trap a remote user dozens of rows from the tabs.
