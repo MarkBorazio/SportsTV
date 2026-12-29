@@ -272,11 +272,20 @@ class MainActivity : AppCompatActivity() {
             .putString("name", name.takeIf { savedUrl != null })
             .putString("fixture", match?.url.takeIf { savedUrl != null })
             .putString("fixtureTitle", match?.name.takeIf { savedUrl != null }).apply()
-        if (source == url && !failed) return
+        if (source == url && !failed) {
+            title.text = playbackTitle(url)
+            return
+        }
         source = url
         position = 0
         autoplay = true
         start()
+    }
+
+    private fun playbackTitle(url: String): String {
+        val name = fixture?.name?.takeIf { it.isNotBlank() && it != "Match feeds" }
+            ?: channelFor(url)?.name ?: getPreferences(0).getString("name", null) ?: URI(url).host
+        return if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
     }
 
     internal val resolutionSteps = mutableListOf<Resolution.Step>()
@@ -289,9 +298,7 @@ class MainActivity : AppCompatActivity() {
         val url = source
         val parent = fixture?.url
         failed = false
-        val name = channelFor(url)?.name ?: fixture?.name?.takeIf { FootyPlayer.supports(url) || LiveLeagues.owns(url) }
-            ?: getPreferences(0).getString("name", null) ?: URI(url).host
-        title.text = if (name.endsWith(" · CricGo")) name.substringBefore(" · ") + " · CricGo" else name
+        title.text = playbackTitle(url)
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
         errorDetail.visibility = View.GONE
         status.setText(R.string.connecting)
