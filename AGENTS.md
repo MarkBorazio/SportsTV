@@ -32,6 +32,8 @@ Test on an Android emulator by default for every task. Launch or use an availabl
 
 Never test on a physical TV or TV box (including the SHIELD) unless the user explicitly requests physical TV testing for the current task. Emulator permission does not cover physical TVs. Select emulator targets explicitly for installs, app launches, remote input, screenshots and connected tests.
 
+After every emulator session, force-stop Sports TV on the explicitly selected emulator and verify its process has exited. Leave shared emulators running. Close emulators started solely for the test when safe.
+
 Run focused local checks, JVM tests, builds and lint as appropriate alongside emulator checks. Authorized physical phones remain available for phone checks. If an emulator is unavailable or checks cannot run, report the specific limitation and continue independent checks. This policy applies to all skills and testing guides.
 
 ## Finishing work

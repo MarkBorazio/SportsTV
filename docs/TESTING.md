@@ -52,7 +52,7 @@ For TV confirm `adb -s "$serial" shell pm list features` includes android.softwa
 | Lifecycle | Rotate during playback. Background the app and confirm audio stops. Resume a file near its prior position and a live feed at the live window. |
 | Documentation or skills only | Check local links, names, YAML and referenced commands. Device runs are only needed for affected runtime behaviour. |
 
-Restore changed device settings and selections. Stop playback and close emulators started for the test. Keep screenshots, logs and APKs outside Git. Report the build result separately from stream availability.
+Restore changed device settings and selections. Run `adb -s "$serial" shell am force-stop com.example.sportstv` and confirm `adb -s "$serial" shell pidof com.example.sportstv` returns no process. Leave shared emulators running and close emulators started solely for the test when safe. Keep screenshots, logs and APKs outside Git. Report the build result separately from stream availability.
 
 ## Guide and live checks
 
