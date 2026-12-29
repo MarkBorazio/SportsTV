@@ -766,7 +766,7 @@ internal class SportsMenu(
                 })
             }
         } else {
-            pad(row, 12, 8)
+            row.setPadding(12.px(), 0, 12.px(), 0)
             row.minimumHeight = 60.px()
             stack.addView(name, -1, -2)
         }
@@ -788,7 +788,10 @@ internal class SportsMenu(
         val footerHeight = maxOf((if (tv) 36 else 42).px(), status.lineHeight * 2 + 3.px())
         if (footer.childCount > 0) stack.addView(footer, -1, -2)
         if (!tv) {
-            val content = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+            val content = LinearLayout(host).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 8.px(), 0, 8.px())
+            }
             content.addView(artwork(art ?: R.drawable.ic_list_item), 40.px(), 40.px())
             content.addView(stack, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 12.px() })
             timeLabel?.let { content.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 8.px() }) }
