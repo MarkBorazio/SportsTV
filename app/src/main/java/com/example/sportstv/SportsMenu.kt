@@ -685,10 +685,12 @@ internal class SportsMenu(
         unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null,
         showStatus: Boolean = false, source: ListingSource? = null, click: () -> Unit
     ) {
+        val horizontalInset = 12
+        val verticalInset = 5
         val row = FrameLayout(host).apply {
             tag = key
             isSelected = selected
-            pad(this, 12, 5)
+            pad(this, horizontalInset, verticalInset)
             background = if (tv) (body as TvShelf).tileBackground(selected)
                 else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
             isFocusable = true
@@ -743,7 +745,10 @@ internal class SportsMenu(
                 })
                 timeLabel?.let { addView(it) }
             }
-            row.addView(corner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+            // Overlay the marker without changing the centered content stack.
+            row.addView(corner, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+                if (selected || providerTile) topMargin = horizontalInset.px() - verticalInset.px()
+            })
         }
         val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
