@@ -652,24 +652,23 @@ internal class SportsMenu(
         val row = LinearLayout(host).apply {
             tag = key
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.BOTTOM or Gravity.START
-            minimumHeight = (if (tv) 88 else 76).px()
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
             pad(this, 12, 5)
             background = if (tv) (body as TvShelf).tileBackground(selected)
                 else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
             isFocusable = true
         }
         val name = host.caption(title, if (tv) 16 else 17, if (selected) lime else Color.WHITE, true).apply {
-            maxLines = if (tv) 2 else 3
+            setLines(2)
+            includeFontPadding = false
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val status = host.caption(description, if (tv) 12 else 14, if (unavailable) 0xffff7878.toInt() else muted).apply {
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            if (tv) {
-                maxLines = 1
-                maxWidth = 105.px()
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }
+            maxLines = 1
+            maxWidth = (if (tv) 105 else 200).px()
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val hasStatus = (section == Tab.CHANNELS && playable) || showStatus
         if (hasStatus) status.tag = statusTag
@@ -699,9 +698,8 @@ internal class SportsMenu(
             }
         }
         row.addView(strip, -1, 34.px())
-        if (tv) row.addView(View(host), LinearLayout.LayoutParams(1, 0, 1f))
         row.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 3.px() })
-        val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+        val footer = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
         val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
         val separator = host.caption(" · ", if (tv) 12 else 14, muted).apply { tag = separatorTag }
         if (hasStatus && description == checkingLabel) {
@@ -721,7 +719,11 @@ internal class SportsMenu(
             footer.addView(separator)
             footer.addView(sourceLabel)
         }
-        if (footer.childCount > 0) row.addView(footer, -1, -2)
+        val footerHeight = maxOf((if (tv) 20 else 24).px(), status.lineHeight)
+        row.addView(footer, -1, footerHeight)
+        // Use the same space for every tile, even when a title or footer is short.
+        val contentHeight = 34.px() + 3.px() + name.lineHeight * 2 + footerHeight + 10.px()
+        val tileHeight = maxOf((if (tv) 110 else 118).px(), contentHeight)
         row.setOnFocusChangeListener { _, focused ->
             if (focused) {
                 anchor = row
@@ -739,7 +741,7 @@ internal class SportsMenu(
             separator.setTextColor(if (focused) ink else muted)
         }
         row.setOnClickListener { anchor = row; click() }
-        body.addView(row)
+        body.addView(row, -1, tileHeight)
     }
 
     // A long guide should never trap a remote user dozens of rows from the tabs.

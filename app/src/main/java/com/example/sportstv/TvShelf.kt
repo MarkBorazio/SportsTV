@@ -70,7 +70,7 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
                 }
                 addView(viewport, LayoutParams(-1, -2).apply { bottomMargin = context.dp(14) })
             }
-            line.addView(child, LayoutParams(context.dp(194), -1).apply { marginEnd = context.dp(12) })
+            line.addView(child, LayoutParams(context.dp(194), child.layoutParams.height).apply { marginEnd = context.dp(12) })
         }
     }
 
