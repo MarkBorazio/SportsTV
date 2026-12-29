@@ -382,9 +382,8 @@ internal class SportsMenu(
 
     private fun updateMobileDot(tile: View) {
         val dot = tile.findViewWithTag<View>(mobileDotTag) ?: return
-        val live = tile.findViewWithTag<TextView>(statusTag)?.text == Availability.Status.LIVE.label
-        dot.visibility = if (tile.isSelected || live) View.VISIBLE else View.GONE
-        dot.contentDescription = if (tile.isSelected) "Now playing" else "Live"
+        dot.visibility = if (tile.isSelected) View.VISIBLE else View.GONE
+        dot.contentDescription = "Now playing"
     }
 
     private fun updateStatus(tile: View, item: Channel, label: String, fallback: String) {
@@ -399,7 +398,6 @@ internal class SportsMenu(
         tile.findViewWithTag<View>(separatorTag)?.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
         badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
         badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
-        if (!tv) updateMobileDot(tile)
     }
 
     private fun reset(tab: Tab) {
