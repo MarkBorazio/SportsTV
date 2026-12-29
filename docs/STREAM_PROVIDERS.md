@@ -21,7 +21,7 @@ CricGo’s playsza.ru requests returned browser verification during the December
 
 ## CricHD.is
 
-[CricHD.is](https://crichd.is/) is a separate guide from the Playsza-based CricHD entry. Its home page publishes on-air matches and upcoming rows. The app excludes results and resolves the match’s FreeCDN configuration when selected.
+[CricHD.is](https://crichd.is/) is a separate guide from the Playsza-based CricHD entry. Its home page publishes on-air matches and upcoming rows. The site also publishes score updates in `pulse.json`, but the app reads match titles, times and upcoming fixtures from the home page HTML. The app excludes results and resolves the match’s FreeCDN configuration when selected.
 
 The match page publishes the channel and embed parameters. The embed supplies the CDN edge, playlist path and encoded key as literals. The small decoder in the referenced `newmips.js` removes one character at index 54. The app reads these values without executing scripts and keeps the resulting URL in memory. Refresh fetches a new configuration. Only the observed FreeCDN host and matching channel path are accepted.
 
@@ -138,3 +138,7 @@ CricHD and CricGo use Playsza. If a Watch or embed request returns a recognizabl
 LiveTV can keep completed matches in its listings. When its event metadata explicitly reports EventCompleted and no supported broadcasts remain, show a finished-match message. An unrecognized page still reports a format error.
 
 On 27 December 2026, normal Brave playback advanced decoded frames on one CricHD and one CricGo Watch page. Native requests to their Playsza hosts received verification challenges. A separate LiveTV Tenerife–Bilbao TVope feed played on the Android TV emulator. These observations do not establish availability for every channel.
+
+## Provider labels
+
+Provider cards show HTML for listings read from page markup, including JSON embedded in a page. AFL uses its broadcasting JSON API and is labelled API. Linear channels with a bundled stream address are labelled Direct. The label describes the listing or catalogue method and does not measure playback reliability.

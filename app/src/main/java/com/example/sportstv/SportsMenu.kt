@@ -305,7 +305,8 @@ internal class SportsMenu(
         selectedProvider = null
         reset(Tab.PROVIDERS)
         if (!tv) heading("PROVIDERS")
-        val ordered = if (tv) Provider.entries.sortedBy { it.sports.isEmpty() } else Provider.entries
+        val ordered = Provider.entries.sortedWith(compareBy<Provider> { tv && it.sports.isEmpty() }
+            .thenBy { it != Provider.CRICHDIS })
         val singles = ordered.filter { it.singleChannel != null }
         ordered.forEachIndexed { index, provider ->
             if (tv && index == 0) heading("Sport guides")
@@ -322,7 +323,8 @@ internal class SportsMenu(
             row(provider.title, detail, if (playing && !tv) "●" else (index + 1).toString().padStart(2, '0'),
                 selected = playing, playable = single != null, showStatus = single != null,
                 unavailable = single?.let { Availability.status(it) == Availability.Status.OFFLINE } == true,
-                logo = CardArt.brand(provider), sportIcon = single?.sport?.let(CardArt::sport)) {
+                logo = CardArt.brand(provider), sportIcon = single?.sport?.let(CardArt::sport),
+                source = provider.listingSource) {
                 if (single != null) {
                     dismiss()
                     select(single.url, single.name, null)
@@ -646,7 +648,7 @@ internal class SportsMenu(
         title: String, description: String = "", marker: String, timed: Boolean = false,
         selected: Boolean = false, playable: Boolean = false, key: String = title,
         unavailable: Boolean = false, logo: Int? = null, icon: Int? = null, sportIcon: Int? = null,
-        showStatus: Boolean = false, click: () -> Unit
+        showStatus: Boolean = false, source: ListingSource? = null, click: () -> Unit
     ) {
         val row = LinearLayout(host).apply {
             tag = key
@@ -658,6 +660,9 @@ internal class SportsMenu(
         }
         val mark = host.caption(marker, 13, if (selected || timed) lime else muted, true)
         val name = host.caption(title, 17, if (selected) lime else Color.WHITE, true)
+        val sourceLabel = source?.let {
+            host.caption(it.label, 11, muted).apply { contentDescription = it.description }
+        }
         val subColor = if (unavailable) 0xffff7878.toInt() else muted
         val sub = host.caption(description, 14, subColor).apply {
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
@@ -682,6 +687,9 @@ internal class SportsMenu(
                 strip.addView(LiveDot(host), LinearLayout.LayoutParams(9.px(), 9.px()).apply { marginEnd = 6.px() })
             }
             strip.addView(mark, LinearLayout.LayoutParams(0, 24.px(), 1f))
+            sourceLabel?.let {
+                strip.addView(it, LinearLayout.LayoutParams(-2, 24.px()).apply { marginEnd = 6.px() })
+            }
             val art = logo ?: icon
             if (art != null) {
                 val image = ImageView(host).apply {
@@ -714,7 +722,13 @@ internal class SportsMenu(
         end.setPadding(8.px(), 0, 0, 0)
         val labels = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
-            addView(name)
+            if (!tv && sourceLabel != null) {
+                addView(LinearLayout(host).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(sourceLabel, LinearLayout.LayoutParams(-2, -2).apply { marginStart = 8.px() })
+                })
+            } else addView(name)
             if ((section == Tab.CHANNELS && playable) || showStatus) {
                 sub.tag = statusTag
                 if (description.isBlank()) sub.visibility = View.INVISIBLE
@@ -746,6 +760,7 @@ internal class SportsMenu(
                 }
             }
             name.setTextColor(if (focused) ink else if (selected) lime else Color.WHITE)
+            sourceLabel?.setTextColor(if (focused) ink else muted)
             mark.setTextColor(if (focused) ink else if (selected || timed) lime else muted)
             val offline = sub.text == Availability.Status.OFFLINE.label
             sub.setTextColor(statusColor(offline, focused))

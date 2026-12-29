@@ -1,5 +1,12 @@
 package com.example.sportstv
 
+/** How the app obtains the provider's guide or linear stream address. */
+enum class ListingSource(val label: String, val description: String) {
+    HTML("HTML", "Guide read from HTML pages"),
+    API("API", "Guide read from a JSON API"),
+    DIRECT("Direct", "Stream address from the channel catalogue")
+}
+
 /** A single registration describes each site's catalogue, fixture and feed routes. */
 enum class Provider(
     val title: String,
@@ -90,6 +97,12 @@ enum class Provider(
         options = { url, _ -> LiveLeagues.feeds(url) });
 
     val directCatalog get() = sports.isEmpty() && player == null
+
+    val listingSource get() = when {
+        this == AFL -> ListingSource.API
+        sports.isNotEmpty() || player != null -> ListingSource.HTML
+        else -> ListingSource.DIRECT
+    }
 
     val channels get() = Catalog.byProvider[this].orEmpty()
     val singleChannel get() = channels.singleOrNull()?.takeIf { sports.isEmpty() }

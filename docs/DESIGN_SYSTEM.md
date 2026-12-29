@@ -33,3 +33,5 @@ Single-channel live TV providers show availability on the Providers screen. Show
 Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place the scrubber above the left-aligned Play/Pause, rewind 5 seconds and forward 15 seconds actions. Keep the centre of the video clear and omit elapsed time from the overlay.
 
 On Android TV, playback uses circular text labels for −15 and +15 seconds. Place Settings at the right end of the transport row. Settings offers playback speed, audio tracks and subtitles when the stream provides them. Keep controller transitions immediate on TV to avoid partial controls during dismissal. The TV header pitch shows both penalty areas and goal areas.
+
+Provider cards show a small muted HTML, API or Direct label. HTML means the app reads the listing from page markup, including JSON embedded in a page. API means the guide comes from a separate JSON endpoint. Direct means the channel catalogue contains a stream address. These labels describe how the app finds streams and do not indicate current availability.
