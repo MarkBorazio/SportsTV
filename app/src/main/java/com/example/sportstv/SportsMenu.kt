@@ -666,8 +666,8 @@ internal class SportsMenu(
         }
         val status = host.caption(description, if (tv) 12 else 14, if (unavailable) 0xffff7878.toInt() else muted).apply {
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            maxLines = 1
-            maxWidth = (if (tv) 105 else 200).px()
+            maxLines = 2
+            if (source != null) maxWidth = (if (tv) 105 else 200).px()
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val hasStatus = (section == Tab.CHANNELS && playable) || showStatus
@@ -718,11 +718,11 @@ internal class SportsMenu(
             footer.addView(separator)
             footer.addView(sourceLabel)
         }
-        val footerHeight = maxOf((if (tv) 20 else 24).px(), status.lineHeight)
+        val footerHeight = maxOf((if (tv) 36 else 42).px(), status.lineHeight * 2 + 3.px())
         if (footer.childCount > 0) row.addView(footer, -1, -2)
         // Use the same space for every tile, even when a title or footer is short.
         val contentHeight = 34.px() + 3.px() + name.lineHeight * 2 + footerHeight + 10.px()
-        val tileHeight = maxOf((if (tv) 110 else 118).px(), contentHeight)
+        val tileHeight = maxOf((if (tv) 128 else 140).px(), contentHeight)
         row.setOnFocusChangeListener { _, focused ->
             if (focused) {
                 anchor = row
