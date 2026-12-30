@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.view.*
 import android.widget.*
 import androidx.media3.common.*
+import androidx.media3.cast.CastPlayer
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -64,7 +65,7 @@ class MainActivity : AppCompatActivity() {
         text = label
         isAllCaps = false
         textSize = 16f
-        setTextColor(Color.BLACK)
+        setTextColor(accentButtonColors(Color.BLACK))
         stateListAnimator = null
         setOnClickListener { run() }
         // Touch has no D-pad focus. Indicate the default action without consuming the first tap.
@@ -80,7 +81,7 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
-        fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
+        fun highlighted() = rounded(accent, 24).apply { setStroke(dp(2), Color.WHITE) }
         background = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), highlighted())
             addState(intArrayOf(android.R.attr.state_activated), highlighted())
@@ -152,8 +153,9 @@ class MainActivity : AppCompatActivity() {
         val channelButton = ImageButton(this).apply {
             contentDescription = "Back to providers"
             setImageResource(R.drawable.player_back)
+            imageTintList = accentButtonColors(Color.BLACK)
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
+            fun highlighted() = rounded(accent, 24).apply { setStroke(dp(2), Color.WHITE) }
             background = StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_focused), highlighted())
                 addState(intArrayOf(android.R.attr.state_pressed), highlighted())
@@ -161,11 +163,19 @@ class MainActivity : AppCompatActivity() {
             }
             setOnClickListener { showChannels() }
             setOnFocusChangeListener { _, focused ->
-                video.controllerShowTimeoutMs = if (focused) 0 else 5000
+                updateControllerPolicy(keepVisible = focused)
             }
         }
         bar.addView(channelButton, dp(48), dp(48))
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        bar.addView(ImageButton(this).apply {
+            contentDescription = "Settings"
+            setImageResource(R.drawable.menu_settings)
+            imageTintList = accentButtonColors(Color.BLACK)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = surface(Color.WHITE, radius = 24)
+            setOnClickListener { showSettings() }
+        }, dp(48), dp(48))
         cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         playbackPanel = LinearLayout(this).apply {
@@ -173,7 +183,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
         val panel = playbackPanel
-        spinner = ProgressBar(this).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(lime) }
+        spinner = ProgressBar(this).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(accent) }
         panel.addView(spinner)
         status = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -209,7 +219,9 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode) setPipUi(true)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
+                if (player is CastPlayer && !isTv) {
+                    moveTaskToBack(true)
+                } else if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
                     video.hideController()
                     bar.visibility = View.GONE
                     video.requestFocus()
@@ -238,7 +250,7 @@ class MainActivity : AppCompatActivity() {
             bar.visibility = View.GONE
             if (previous.reopenProviders(source, fixture?.url)) return
         }
-        menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit) { url, name, match ->
+        menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit, ::showSettings) { url, name, match ->
             select(url, name, match)
         }.also {
             it.onPanelWidthChanged = ::resizeVideo
@@ -260,6 +272,14 @@ class MainActivity : AppCompatActivity() {
             it.display(index, page)
             updatePipParams()
         }
+    }
+
+    internal fun showSettings() {
+        val screen = SettingsScreen(this)
+        screen.setOnDismissListener {
+            if (screen.changed && !isFinishing && !isDestroyed) recreate()
+        }
+        screen.show()
     }
 
     internal fun select(url: String, name: String?, match: Channel?) {
@@ -333,6 +353,8 @@ class MainActivity : AppCompatActivity() {
         video.useController = !pipUi && menu?.isShowing != true
         video.visibility = View.VISIBLE
         video.player = engine
+        updateControllerPolicy()
+        if (engine is CastPlayer && video.useController) video.showController()
         playerControls.update()
         video.requestFocus()
         if (engine is ExoPlayer) {
@@ -444,8 +466,16 @@ class MainActivity : AppCompatActivity() {
         listener = null
         (player as? ExoPlayer)?.release()
         player = null
+        updateControllerPolicy()
         video.keepScreenOn = false
         updatePipParams()
+    }
+
+    /** Cast has no local video surface to reveal, so keep its controls visible. */
+    internal fun updateControllerPolicy(keepVisible: Boolean = false) {
+        val casting = player is CastPlayer && !isTv
+        video.controllerShowTimeoutMs = if (casting || keepVisible) 0 else 5000
+        video.setControllerHideOnTouch(!casting)
     }
 
     private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&

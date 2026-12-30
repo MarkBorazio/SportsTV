@@ -28,7 +28,6 @@ internal class FixtureTimes(
     fun date(millis: Long?) = millis?.let { day.format(Date(it)) }
 }
 
-internal val lime = 0xffc3fa66.toInt()
 private val ink = 0xff101319.toInt()
 private val muted = 0xffa5adbb.toInt()
 internal fun Context.dp(value: Int) = (resources.displayMetrics.density * value).toInt()
@@ -38,10 +37,11 @@ internal fun Context.rounded(color: Int, radius: Int = 14) = GradientDrawable().
     cornerRadius = dp(radius).toFloat()
 }
 
-internal fun Context.surface(base: Int, focus: Int = lime, radius: Int = 14) =
+internal fun Context.surface(base: Int, focus: Int = accent, radius: Int = 14) =
     StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), rounded(focus, radius))
-        addState(intArrayOf(android.R.attr.state_focused), rounded(focus, radius))
+        fun highlighted() = rounded(focus, radius).apply { setStroke(dp(2), Color.WHITE) }
+        addState(intArrayOf(android.R.attr.state_pressed), highlighted())
+        addState(intArrayOf(android.R.attr.state_focused), highlighted())
         addState(intArrayOf(), rounded(base, radius))
     }
 
@@ -61,6 +61,7 @@ internal class SportsMenu(
     private var playingMatch: String?,
     private val memory: Memory,
     private val onExit: () -> Unit,
+    private val onSettings: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
     var onPanelWidthChanged: (Int) -> Unit = {}
@@ -95,7 +96,7 @@ internal class SportsMenu(
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val rail = LinearLayout(host)
     private val heroTitle = host.caption("", 32, Color.WHITE, true)
-    private val breadcrumb = host.caption("", 12, lime, true).apply {
+    private val breadcrumb = host.caption("", 12, accentText, true).apply {
         maxLines = 1
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
@@ -116,12 +117,12 @@ internal class SportsMenu(
     private fun pad(view: View, x: Int, y: Int) = view.setPadding(x.px(), y.px(), x.px(), y.px())
 
     private fun chip(text: String, selected: Boolean = false, click: () -> Unit) =
-        host.caption(text, 15, if (selected) lime else muted, true).apply {
+        host.caption(text, 15, if (selected) accentText else muted, true).apply {
             gravity = Gravity.CENTER
             isFocusable = true
-            background = host.surface(if (selected) 0xff28332a.toInt() else Color.TRANSPARENT)
+            background = host.surface(if (selected) AccentTheme.tintedBackground(.14) else Color.TRANSPARENT)
             setOnFocusChangeListener { _, focused ->
-                setTextColor(if (focused) ink else if (selected) lime else muted)
+                setTextColor(if (focused) onAccent else if (selected) accentText else muted)
             }
             setOnClickListener { click() }
         }
@@ -134,7 +135,7 @@ internal class SportsMenu(
             val drawable = host.getDrawable(icon)?.mutate()
             drawable?.setTintList(ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
-                intArrayOf(ink, muted)
+                intArrayOf(onAccent, muted)
             ))
             setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
         }
@@ -156,8 +157,11 @@ internal class SportsMenu(
         providerHeading.setPadding(10.px(), 0, 8.px(), 0)
         head.addView(providerHeading, LinearLayout.LayoutParams(0, 48.px(), 1f))
         wordmark.addView(brand)
-        wordmark.addView(host.caption(" TV", 22, lime).apply { typeface = brand.typeface })
+        wordmark.addView(host.caption(" TV", 22, accentText).apply { typeface = brand.typeface })
         head.addView(wordmark, LinearLayout.LayoutParams(0, 48.px(), 1f))
+        head.addView(chip("Settings") { dismiss(); onSettings() }.apply {
+            contentDescription = "Settings"
+        }, 78.px(), 48.px())
         head.addView(refreshButton, 48.px(), 48.px())
         head.addView(chip("×") { dismiss() }.apply {
             contentDescription = "Close"
@@ -177,6 +181,9 @@ internal class SportsMenu(
             railAction(providerHeading, R.drawable.player_back)
             railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
+            rail.addView(chip("Settings") { dismiss(); onSettings() }.also {
+                railAction(it, R.drawable.menu_settings)
+            }, -1, 46.px())
             rail.addView(chip("Back to live") { dismiss() }.also {
                 railAction(it, R.drawable.player_play)
             }, -1, 46.px())
@@ -195,7 +202,7 @@ internal class SportsMenu(
             val content = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
             val hero = FrameLayout(host).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(ink, 0xff143a38.toInt()))
+                    intArrayOf(ink, AccentTheme.tintedBackground(.18)))
                 addView(Pitch(host), -1, -1)
             }
             val labels = LinearLayout(host).apply {
@@ -381,9 +388,9 @@ internal class SportsMenu(
                 val playing = provider == playingProvider
                 tile.isSelected = playing
                 tile.background = if (tv) (body as TvShelf).tileBackground(playing)
-                    else host.surface(if (playing) 0xff222f26.toInt() else Color.TRANSPARENT)
+                    else host.surface(if (playing) AccentTheme.tintedBackground(.10) else Color.TRANSPARENT)
                 tile.findViewWithTag<TextView>(tileNameTag)?.setTextColor(
-                    if (tile.hasFocus()) ink else if (playing) lime else Color.WHITE)
+                    if (tile.hasFocus()) onAccent else if (playing) accentText else Color.WHITE)
                 if (tv) {
                     tile.findViewWithTag<LinearLayout>(cornerTag)?.apply {
                         removeAllViews()
@@ -531,9 +538,9 @@ internal class SportsMenu(
     private val cornerTag = Any()
     private val mobileDotTag = Any()
     private fun statusColor(offline: Boolean, focused: Boolean) = when {
-        offline && focused -> 0xff941526.toInt()
+        offline && focused -> onAccent
         offline -> 0xffff7878.toInt()
-        focused -> ink
+        focused -> onAccent
         else -> muted
     }
 
@@ -741,10 +748,10 @@ internal class SportsMenu(
             isSelected = selected
             pad(this, horizontalInset, verticalInset)
             background = if (tv) (body as TvShelf).tileBackground(selected)
-                else host.surface(if (selected) 0xff222f26.toInt() else Color.TRANSPARENT)
+                else host.surface(if (selected) AccentTheme.tintedBackground(.10) else Color.TRANSPARENT)
             isFocusable = true
         }
-        val name = host.caption(title, if (tv) 16 else 17, if (selected) lime else Color.WHITE, true).apply {
+        val name = host.caption(title, if (tv) 16 else 17, if (selected) accentText else Color.WHITE, true).apply {
             tag = tileNameTag
             maxLines = 2
             includeFontPadding = false
@@ -767,7 +774,7 @@ internal class SportsMenu(
                 contentDescription = it.description
             }
         }
-        val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, lime, true) }
+        val timeLabel = time?.let { host.caption(it, if (tv) 12 else 14, accentText, true) }
         val art = logo ?: icon ?: sportIcon
         val stack = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
@@ -859,12 +866,12 @@ internal class SportsMenu(
                         source?.label).joinToString(" · ").ifBlank { selectedProvider?.title.orEmpty() }
                 }
             }
-            name.setTextColor(if (focused) ink else if (row.isSelected) lime else Color.WHITE)
-            timeLabel?.setTextColor(if (focused) ink else lime)
+            name.setTextColor(if (focused) onAccent else if (row.isSelected) accentText else Color.WHITE)
+            timeLabel?.setTextColor(if (focused) onAccent else accentText)
             val offline = status.text == Availability.Status.OFFLINE.label
             status.setTextColor(statusColor(offline, focused))
-            sourceLabel?.setTextColor(if (focused) ink else muted)
-            separator.setTextColor(if (focused) ink else muted)
+            sourceLabel?.setTextColor(if (focused) onAccent else muted)
+            separator.setTextColor(if (focused) onAccent else muted)
         }
         row.setOnClickListener { anchor = row; click() }
         body.addView(row, -1, if (tv) tileHeight else -2)

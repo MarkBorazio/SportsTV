@@ -153,10 +153,10 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
 
     fun tileBackground(selected: Boolean): StateListDrawable {
         fun fill(focused: Boolean) = GradientDrawable(GradientDrawable.Orientation.TR_BL,
-            if (focused) intArrayOf(0xffecffc1.toInt(), 0xffb8f461.toInt())
+            if (focused) AccentTheme.gradient
             else intArrayOf(0xff292e37.toInt(), 0xff191d24.toInt())).apply {
             cornerRadius = context.dp(9).toFloat()
-            setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) lime else 0x18ffffff)
+            setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) accent else 0x18ffffff)
         }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), fill(true))
@@ -169,7 +169,7 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
 internal class Pitch(context: Context) : View(context) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0x457cffbd
+        color = (accent and 0x00ffffff) or 0x45000000
         strokeWidth = context.dp(2).toFloat()
     }
     override fun onDraw(canvas: Canvas) {

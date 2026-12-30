@@ -34,7 +34,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         video.setControllerAnimationEnabled(false)
         transportIds.forEach { id ->
             video.findViewById<View>(id).apply {
-                fun highlighted() = host.rounded(lime, 24).apply { setStroke(host.dp(2), Color.WHITE) }
+                fun highlighted() = host.rounded(accent, 24).apply { setStroke(host.dp(2), Color.WHITE) }
                 backgroundTintList = null
                 background = StateListDrawable().apply {
                     addState(intArrayOf(android.R.attr.state_focused), highlighted())
@@ -46,13 +46,13 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 when (this) {
                     is ImageButton -> {
                         scaleType = android.widget.ImageView.ScaleType.CENTER
-                        setColorFilter(Color.BLACK)
+                        imageTintList = accentButtonColors(Color.BLACK)
                     }
                     is Button -> {
                         isAllCaps = false
                         textSize = 16f
                         gravity = Gravity.CENTER
-                        setTextColor(Color.BLACK)
+                        setTextColor(accentButtonColors(Color.BLACK))
                     }
                 }
             }
@@ -130,7 +130,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         dialog = sheet
         sheet.setOnDismissListener {
             dialog = null
-            video.controllerShowTimeoutMs = 5000
+            host.updateControllerPolicy()
             if (video.isShown && video.useController) {
                 video.showController()
                 val id = when (page) {
@@ -160,11 +160,11 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             val back = ImageButton(host).apply {
                 contentDescription = "Back"
                 setImageResource(R.drawable.player_back)
-                setColorFilter(Color.BLACK)
+                imageTintList = accentButtonColors(Color.BLACK)
                 setPadding(0, 0, 0, 0)
                 stateListAnimator = null
                 background = StateListDrawable().apply {
-                    fun focused() = host.rounded(lime, 24).apply { setStroke(host.dp(2), Color.WHITE) }
+                    fun focused() = host.rounded(accent, 24).apply { setStroke(host.dp(2), Color.WHITE) }
                     addState(intArrayOf(android.R.attr.state_focused), focused())
                     addState(intArrayOf(android.R.attr.state_pressed), focused())
                     addState(intArrayOf(), host.rounded(Color.WHITE, 24))
@@ -188,7 +188,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
                     textSize = 16f
                     setPadding(host.dp(16), 0, host.dp(12), 0)
-                    fun focused() = host.rounded(lime, 14).apply { setStroke(host.dp(2), Color.WHITE) }
+                    fun focused() = host.rounded(accent, 14).apply { setStroke(host.dp(2), Color.WHITE) }
                     backgroundTintList = null
                     background = StateListDrawable().apply {
                         addState(intArrayOf(android.R.attr.state_focused), focused())
@@ -196,8 +196,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                         addState(intArrayOf(), host.rounded(0xff252c35.toInt(), 14))
                     }
                     stateListAnimator = null
-                    setTextColor(Color.WHITE)
-                    setOnFocusChangeListener { _, focus -> setTextColor(if (focus) Color.BLACK else Color.WHITE) }
+                    setTextColor(accentButtonColors(Color.WHITE))
                     setOnClickListener { action(); dismiss() }
                 }
                 list.addView(button, LinearLayout.LayoutParams(-1, host.dp(50)).apply { bottomMargin = host.dp(6) })

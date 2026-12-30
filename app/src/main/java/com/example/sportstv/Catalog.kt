@@ -12,6 +12,7 @@ fun channelFor(url: String) = Catalog.byUrl[url]
 class SportsApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        AccentTheme.load(this)
         Catalog.load(this)
     }
 }

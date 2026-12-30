@@ -22,3 +22,5 @@ Check TV movement along independent scrolling shelves, between rows and into the
 On TV, verify the first and last cards and rows after scrolling both ways. Check the pulsing indicator, artwork, availability label, source label and neutral loading focus. Test Left during a slow guide request and confirm that Back stays focused when data arrives.
 
 Check that Back hides visible TV controls first, then opens the saved menu on the next press. On phones, Back hides visible controls first, then backgrounds the app. Verify the TV sidebar Exit confirmation starts on Cancel. Check the provider path, inline availability spinner and secondary error details.
+
+Check Settings from the player and Browse on phone and TV. Verify version and build, preset focus contrast, custom hex entry, RGB sliders and persistence after relaunch. Use a black accent to check focused text and outlines.

@@ -2,6 +2,8 @@
 
 One Kotlin app module targets Android phones and TV. The manifest exposes the same activity through the standard and Leanback launchers. Touch is optional. See [build settings](../app/build.gradle.kts) for SDK and Media3 versions.
 
+SportsApplication loads the persisted accent before views are created. Settings saves changes locally and recreates the activity when the screen closes to apply the theme across the player and Browse. AccentTheme calculates contrasting foregrounds and readable accent text.
+
 ## From selection to playback
 
 1. [SportsMenu](../app/src/main/java/com/example/sportstv/SportsMenu.kt) displays providers immediately. Sports loads fixtures on the guide executor. Provider selects the listing, feed and resolver functions. Guide normalizes provider timestamps to epoch milliseconds. FixtureTimes formats both date and time using the same device zone. Browse opens directly to Providers. Single-channel live TV providers open playback directly from Providers and show availability there. Other providers own their channel lists and sports guides. A request counter prevents a late result from replacing a newer tab. Returning from a fixture restores the cached list, scroll offset and focus.
