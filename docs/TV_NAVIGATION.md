@@ -10,7 +10,7 @@
 | Cards | Left or Right | Move across the shelf |
 | Cards | Up or Down | Focus the visible card closest to the current horizontal position in the adjacent row |
 | First card | Left | Move to the sidebar |
-| Sidebar | Up or Down, then OK | Choose Back, Refresh, Back to video or Exit |
+| Sidebar | Up or Down, then OK | Choose Back, Refresh or Exit |
 | Sidebar | Right | Return to the last focused card |
 | Mixed provider | Down past channels | Reach match guides without opening a tab |
 | Sport | OK | Load fixtures in device local time |

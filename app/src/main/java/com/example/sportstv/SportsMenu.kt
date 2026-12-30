@@ -176,9 +176,6 @@ internal class SportsMenu(
             railAction(providerHeading, R.drawable.player_back)
             railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
-            rail.addView(chip("Back to video") { dismiss() }.also {
-                railAction(it, R.drawable.player_play)
-            }, -1, 46.px())
             rail.addView(chip("Exit") { onExit() }.also {
                 railAction(it, R.drawable.menu_exit)
             }, -1, 46.px())
