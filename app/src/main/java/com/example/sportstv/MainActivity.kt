@@ -218,14 +218,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (isTv) {
-                    showChannels()
-                    return
-                }
                 if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
                     video.hideController()
                     bar.visibility = View.GONE
                     video.requestFocus()
+                } else if (isTv) {
+                    showChannels()
                 } else moveTaskToBack(true)
             }
         })
@@ -494,6 +492,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Let the activity Back dispatcher handle Back before PlayerView sees the key.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 if (event.keyCode == KeyEvent.KEYCODE_INFO) showMenu(1) else showChannels()
