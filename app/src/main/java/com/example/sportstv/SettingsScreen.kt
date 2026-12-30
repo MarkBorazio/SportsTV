@@ -16,7 +16,8 @@ import java.util.Locale
 
 /** Shared, remote- and touch-friendly appearance settings. */
 @androidx.media3.common.util.UnstableApi
-internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
+internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
+    if (host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) 0 else R.style.PhoneSettings) {
     private val initial = accent
     val changed get() = accent != initial
     private val tv = host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
@@ -37,6 +38,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
     override fun onStart() {
         super.onStart()
         window?.apply {
+            if (!tv) enablePhoneEdgeToEdge()
             setBackgroundDrawableResource(android.R.color.black)
             setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -47,7 +49,10 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
 
     private fun render() {
         val oldScroll = if (::scroll.isInitialized) scroll.scrollY else 0
-        val outer = FrameLayout(host).apply { setBackgroundColor(0xff101319.toInt()) }
+        val outer = FrameLayout(host).apply {
+            setBackgroundColor(0xff101319.toInt())
+            if (!tv) applyPhoneSafeArea()
+        }
         scroll = ScrollView(host).apply { isFillViewport = true }
         val content = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL

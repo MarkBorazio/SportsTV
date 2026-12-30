@@ -1,6 +1,5 @@
 package com.example.sportstv
 
-import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -54,8 +53,9 @@ internal fun Context.caption(value: String, size: Int, color: Int, bold: Boolean
         gravity = Gravity.CENTER_VERTICAL
     }
 
+@androidx.media3.common.util.UnstableApi
 internal class SportsMenu(
-    private val host: Activity,
+    private val host: MainActivity,
     private val worker: ExecutorService,
     private var current: String,
     private var playingMatch: String?,
@@ -63,8 +63,9 @@ internal class SportsMenu(
     private val onExit: () -> Unit,
     private val onSettings: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
-) : Dialog(host, android.R.style.Theme_Material_NoActionBar) {
-    var onPanelWidthChanged: (Int) -> Unit = {}
+) : Dialog(host, if (host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK))
+    android.R.style.Theme_Material_NoActionBar else R.style.PhoneBrowse) {
+    var onPanelLayoutChanged: (Int, Boolean) -> Unit = { _, _ -> }
     private var playingProvider = Provider.forUrl(current)
     private var selectedProvider: Provider? = null
     private var lastProvider: Provider? = null
@@ -144,6 +145,7 @@ internal class SportsMenu(
     init {
         val root = FrameLayout(host)
         root.setOnClickListener { dismiss() }
+        if (!tv) root.applyPhoneSafeArea { if (isShowing) resize(host.resources.configuration) }
         panel.orientation = LinearLayout.VERTICAL
         panel.isClickable = true
         val head = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -159,9 +161,14 @@ internal class SportsMenu(
         wordmark.addView(brand)
         wordmark.addView(host.caption(" TV", 22, accentText).apply { typeface = brand.typeface })
         head.addView(wordmark, LinearLayout.LayoutParams(0, 48.px(), 1f))
-        head.addView(chip("Settings") { dismiss(); onSettings() }.apply {
+        head.addView(android.widget.ImageButton(host).apply {
             contentDescription = "Settings"
-        }, 78.px(), 48.px())
+            setImageResource(R.drawable.menu_settings)
+            imageTintList = accentButtonColors(muted)
+            background = host.surface(Color.TRANSPARENT)
+            setPadding(12.px(), 12.px(), 12.px(), 12.px())
+            setOnClickListener { dismiss(); onSettings() }
+        }, 48.px(), 48.px())
         head.addView(refreshButton, 48.px(), 48.px())
         head.addView(chip("×") { dismiss() }.apply {
             contentDescription = "Close"
@@ -227,6 +234,7 @@ internal class SportsMenu(
         resize(host.resources.configuration)
         setContentView(root)
         window?.apply {
+            if (!tv) enablePhoneEdgeToEdge()
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setDimAmount(0f)
             setLayout(-1, -1)
@@ -239,7 +247,7 @@ internal class SportsMenu(
         if (tv) {
             panel.setBackgroundColor(ink)
             panel.layoutParams = FrameLayout.LayoutParams(-1, -1)
-            onPanelWidthChanged(0)
+            onPanelLayoutChanged(0, false)
             return
         }
         val wide = config.screenWidthDp > config.screenHeightDp
@@ -248,9 +256,9 @@ internal class SportsMenu(
         val margin = if (compact) 12 else 20
         panel.setPadding(margin.px(), (if (compact) 4 else 16).px(), margin.px(), 8.px())
         val width = if (wide) minOf(430, config.screenWidthDp * 3 / 4).px() else -1
-        onPanelWidthChanged(width.coerceAtLeast(0))
+        onPanelLayoutChanged(width.coerceAtLeast(0), !wide)
         panel.layoutParams = FrameLayout.LayoutParams(width, -1, Gravity.END).apply {
-            if (!wide) topMargin = (config.screenHeightDp / 10).px()
+            if (!wide) topMargin = host.portraitVideoHeight()
         }
     }
 

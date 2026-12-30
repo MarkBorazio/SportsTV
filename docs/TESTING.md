@@ -230,3 +230,5 @@ On 27 December 2026, the eleven new broadcaster playlists advanced their media s
 For RGB picker checks, tap each D-pad direction and verify a single value change of one. Hold a direction and verify accelerated repeats. Check the blue default on upgrade and persistence of a later custom selection.
 
 With video playing on TV, repeatedly move Left and Right across Play, Rewind and Forward without activating them. Check that focus stays on the intended control and the overlay remains stable.
+
+For phone Browse layout changes, select a playing stream through Browse and capture portrait Browse with the video visible above it. Check the hamburger, full-screen Settings, and safe areas with a simulated cutout. Rotate with Browse open and closed and verify the entire video frame remains visible. Restore emulator rotation and cutout settings afterward.

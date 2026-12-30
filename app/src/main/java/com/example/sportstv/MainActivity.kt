@@ -28,6 +28,9 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     internal lateinit var video: PlayerView
         private set
+    private lateinit var playerRoot: FrameLayout
+    private var menuWidth = 0
+    private var portraitMenu = false
     private lateinit var bar: LinearLayout
     private lateinit var playbackPanel: LinearLayout
     private var pipUi = false
@@ -132,8 +135,26 @@ class MainActivity : AppCompatActivity() {
         }
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
+        if (!isTv) window.enablePhoneEdgeToEdge()
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        video = layoutInflater.inflate(R.layout.player_view, root, false) as PlayerView
+        playerRoot = root
+        if (!isTv) root.applyPhoneSafeArea {
+            if (!pipUi) {
+                applyVideoLayout()
+                menu?.takeIf { it.isShowing }?.resize(resources.configuration)
+            }
+        }
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (l != ol || t != ot || r != or || b != ob) {
+                root.post {
+                    if (!pipUi) {
+                        applyVideoLayout()
+                        menu?.takeIf { it.isShowing }?.resize(resources.configuration)
+                    }
+                }
+            }
+        }
+        video = layoutInflater.inflate(if (isTv) R.layout.player_view else R.layout.player_view_phone, root, false) as PlayerView
         video.apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
@@ -155,8 +176,8 @@ class MainActivity : AppCompatActivity() {
         }
         title.setPadding(0, 0, dp(8), 0)
         val channelButton = ImageButton(this).apply {
-            contentDescription = "Back to providers"
-            setImageResource(R.drawable.player_back)
+            contentDescription = if (isTv) "Back to providers" else "Browse"
+            setImageResource(if (isTv) R.drawable.player_back else R.drawable.menu_browse)
             imageTintList = accentButtonColors(Color.BLACK)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             fun highlighted() = rounded(accent, 24).apply { setStroke(dp(2), Color.WHITE) }
@@ -228,10 +249,29 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun resizeVideo(panelWidth: Int) {
+    /** Height available to the portrait player above Browse, inside the safe area. */
+    internal fun portraitVideoHeight(): Int {
+        if (!::playerRoot.isInitialized) return 0
+        val width = (playerRoot.width - playerRoot.paddingLeft - playerRoot.paddingRight).coerceAtLeast(0)
+        val height = (playerRoot.height - playerRoot.paddingTop - playerRoot.paddingBottom).coerceAtLeast(0)
+        return minOf(width * 9 / 16, height * 42 / 100)
+    }
+
+    private fun resizeVideo(panelWidth: Int, portrait: Boolean = false) {
+        menuWidth = panelWidth
+        portraitMenu = portrait
+        applyVideoLayout()
+    }
+
+    private fun applyVideoLayout() {
+        if (!::video.isInitialized) return
         val params = video.layoutParams as FrameLayout.LayoutParams
-        if (params.marginEnd != panelWidth) {
-            params.marginEnd = panelWidth
+        val height = if (portraitMenu && !pipUi) portraitVideoHeight() else -1
+        if (params.marginEnd != menuWidth || params.height != height) {
+            params.marginEnd = menuWidth
+            params.width = -1
+            params.height = height
+            params.gravity = Gravity.TOP or Gravity.START
             video.layoutParams = params
         }
     }
@@ -249,7 +289,7 @@ class MainActivity : AppCompatActivity() {
         menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit, ::showSettings) { url, name, match ->
             select(url, name, match)
         }.also {
-            it.onPanelWidthChanged = ::resizeVideo
+            it.onPanelLayoutChanged = { width, portrait -> resizeVideo(width, portrait) }
             it.setOnDismissListener {
                 resizeVideo(0)
                 if (failed || player == null) {
@@ -524,12 +564,14 @@ class MainActivity : AppCompatActivity() {
         pipUi = inPip
         if (!::video.isInitialized || !::playbackPanel.isInitialized) return
         if (inPip) {
+            playerRoot.setPadding(0, 0, 0, 0)
             resizeVideo(0)
             video.hideController()
             video.useController = false
             bar.visibility = View.GONE
             playbackPanel.visibility = View.GONE
         } else {
+            if (!isTv) androidx.core.view.ViewCompat.requestApplyInsets(playerRoot)
             playbackPanel.visibility = View.VISIBLE
             video.useController = !failed && menu?.isShowing != true
             if (failed || player == null) bar.visibility = View.VISIBLE
@@ -653,6 +695,8 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            (if (!isTv) View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0)
     }
 }
