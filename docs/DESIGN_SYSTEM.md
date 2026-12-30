@@ -20,6 +20,8 @@ Review the launcher icon and TV banner together when branding changes. Inspect b
 
 On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. TV cards share a charcoal gradient from #292E37 to #191D24. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
 
+Align TV sidebar action icons and labels to the same left inset. Use a door and arrow for Exit and retain the focused action’s lime fill.
+
 Show a pulsing red dot at the top right of the playing tile. Omit tile numbers and navigation arrows. Keep horizontal stops aligned with whole cards and reserve equal side margins. Move vertically to the closest visible card in the adjacent row. Use short scroll transitions. On phones and TV, show an inline spinner and “Checking availability…” only while a channel check is pending.
 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.

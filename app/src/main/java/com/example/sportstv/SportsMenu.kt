@@ -3,6 +3,7 @@ package com.example.sportstv
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -124,6 +125,20 @@ internal class SportsMenu(
             setOnClickListener { click() }
         }
 
+    private fun railAction(view: TextView, icon: Int) {
+        view.apply {
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(10.px(), 0, 4.px(), 0)
+            compoundDrawablePadding = 10.px()
+            val drawable = host.getDrawable(icon)?.mutate()
+            drawable?.setTintList(ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                intArrayOf(ink, muted)
+            ))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
+        }
+    }
+
     init {
         val root = FrameLayout(host)
         root.setOnClickListener { dismiss() }
@@ -156,11 +171,17 @@ internal class SportsMenu(
             rail.addView(wordmark, -1, 64.px())
             rail.addView(providerHeading, -1, 46.px())
             rail.addView(View(host), LinearLayout.LayoutParams(-1, 0, 1f))
-            refreshButton.text = "↻   Refresh"
+            refreshButton.text = "Refresh"
             refreshButton.textSize = 15f
+            railAction(providerHeading, R.drawable.player_back)
+            railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
-            rail.addView(chip("▶   Back to video") { dismiss() }, -1, 46.px())
-            rail.addView(chip("Exit") { onExit() }, -1, 46.px())
+            rail.addView(chip("Back to video") { dismiss() }.also {
+                railAction(it, R.drawable.player_play)
+            }, -1, 46.px())
+            rail.addView(chip("Exit") { onExit() }.also {
+                railAction(it, R.drawable.menu_exit)
+            }, -1, 46.px())
             panel.addView(rail, 176.px(), -1)
         } else {
             panel.addView(head)
@@ -428,7 +449,7 @@ internal class SportsMenu(
         wordmark.visibility = if (tv || provider == null) View.VISIBLE else View.GONE
         val detail = page != null || sport != null
         val backLabel = if (page != null && sport != null) sport else provider?.title
-        providerHeading.text = if (tv) "‹   Back" else "‹   ${backLabel.orEmpty()}"
+        providerHeading.text = if (tv) "Back" else "‹   ${backLabel.orEmpty()}"
         providerHeading.contentDescription = if (tv) "Back" else if (detail) "Back to $backLabel" else "Back to Providers"
         val available = buildList {
             if (!provider?.channels.isNullOrEmpty()) add(Tab.CHANNELS)

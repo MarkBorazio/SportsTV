@@ -541,12 +541,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode) {
-            super.onStop()
-            return
-        }
         started = false
         remember()
+        // PiP remains visible while paused. A stop means the window is no longer
+        // visible, including when the user dismisses it.
+        if (Build.VERSION.SDK_INT >= 26 && (pipUi || isInPictureInPictureMode)) {
+            autoplay = false
+        }
         if (player == null || player !== cast.connected) release()
         super.onStop()
     }

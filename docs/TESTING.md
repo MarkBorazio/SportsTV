@@ -1,5 +1,7 @@
 # Testing Sports TV
 
+For phone PiP changes, background an actively playing stream, expand the PiP window, then enter PiP again and close it. Verify that no Sports TV audio playback remains after closing. For TV sidebar changes, use the remote to focus Exit and open its confirmation. Cancel should receive initial focus.
+
 Follow the [emulator policy](../AGENTS.md#emulator-policy). Run relevant emulator checks by default unless the user asks to skip them. Select the emulator explicitly for connected tests. Physical TV testing still requires an explicit request for the current task. Local builds, JVM tests and lint can run independently.
 
 Run from the repository root. Use the checked-in Gradle wrapper. The following shell setup uses Android Studio on macOS. Adjust paths for other installations.

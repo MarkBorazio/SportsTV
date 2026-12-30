@@ -12,7 +12,7 @@ One Kotlin app module targets Android phones and TV. The manifest exposes the sa
 
 ## Lifecycle
 
-Rotation and size changes resize the existing PlayerView and any visible menu without restarting playback. On phones, active local playback can enter Android picture-in-picture when the app is backgrounded. Hide the overlay in PiP and retain the player until the activity stops outside PiP or is destroyed. On other stops, keep an active Cast session. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
+Rotation and size changes resize the existing PlayerView and any visible menu without restarting playback. On phones, active local playback can enter Android picture-in-picture when the app is backgrounded. Hide the overlay in PiP and keep playing while the window is visible. On stop, release local playback even if Android still reports PiP mode. Dismissing PiP leaves playback paused on the next launch. Keep an active Cast session on other stops. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
 
 Keep parsing in the [provider layer](STREAM_PROVIDERS.md). Keep UI, focus and lifecycle work on the main thread. The player and guide have independent request lifetimes.
 
