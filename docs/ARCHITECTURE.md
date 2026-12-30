@@ -2,7 +2,7 @@
 
 One Kotlin app module targets Android phones and TV. The manifest exposes the same activity through the standard and Leanback launchers. Touch is optional. See [build settings](../app/build.gradle.kts) for SDK and Media3 versions.
 
-SportsApplication loads the persisted accent before views are created. Settings saves changes locally and recreates the activity when the screen closes to apply the theme across the player and Browse. AccentTheme calculates contrasting foregrounds and readable accent text.
+SportsApplication loads the persisted accent before views are created. Settings saves changes locally and restyles the player controls and Browse in place when the screen closes, keeping the active player attached. AccentTheme calculates contrasting foregrounds and readable accent text.
 
 ## From selection to playback
 

@@ -40,7 +40,7 @@ Playback controls use separate top and bottom gradients. Place the back-to-provi
 
 On phones, keep the playback overlay visible while casting. Tapping the player or waiting for the controls timeout must not hide it. Browse and dialogs still take precedence.
 
-Open Settings from the player header or Browse. Show the installed version and build, accent presets and a custom RGB picker with hex entry and three sliders. Persist the selected color. Use black or white foregrounds according to contrast on accent fills. Lighten accent text on dark surfaces when necessary for readability. Apply the accent to focus gradients, controls, selection and decorative pitch markings.
+Open Settings from Browse. Show the installed version and build, a grid of accent presets and a custom RGB picker with a hex preview and three sliders labeled with decimal and hexadecimal values. Persist the selected color. Use black or white foregrounds according to contrast on accent fills. Lighten accent text on dark surfaces when necessary for readability. Apply the accent to focus gradients, controls, selection and decorative pitch markings.
 
 Playback speed is always visible. Show audio and subtitle selectors only when their respective types have more than one supported track. Each selector opens its own dialog with Back to the left of the title. Keep controller transitions immediate on TV to avoid partial controls during dismissal. The TV header pitch shows both penalty areas and goal areas.
 

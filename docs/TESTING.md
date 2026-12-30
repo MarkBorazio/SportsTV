@@ -1,6 +1,6 @@
 # Testing Sports TV
 
-Check Settings from the player and Browse on phone and TV. Select a dark and a light preset, enter a custom hex value, adjust each RGB slider, and reopen the app to confirm persistence. Verify focused labels and icons remain readable and restore the default preset afterward.
+Check Settings from Browse on phone and TV and confirm it is absent from the player overlay. Select a dark and a light preset, adjust each RGB slider, and verify the decimal and hexadecimal labels and preview. Confirm playback continues without a player restart when returning to the stream. Reopen the app to confirm persistence, verify focus contrast and restore the default preset afterward.
 
 For phone PiP changes, background an actively playing stream, expand the PiP window, then enter PiP again and close it. Verify that no Sports TV audio playback remains after closing. For TV sidebar changes, use the remote to focus Exit and open its confirmation. Cancel should receive initial focus.
 

@@ -6,16 +6,13 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
-import android.text.Editable
-import android.text.InputFilter
-import android.text.InputType
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.widget.*
 import androidx.core.content.pm.PackageInfoCompat
+import java.util.Locale
 
 /** Shared, remote- and touch-friendly appearance settings. */
 @androidx.media3.common.util.UnstableApi
@@ -48,7 +45,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
         }
     }
 
-    private fun render(focusColor: Int? = null) {
+    private fun render() {
         val oldScroll = if (::scroll.isInitialized) scroll.scrollY else 0
         val outer = FrameLayout(host).apply { setBackgroundColor(0xff101319.toInt()) }
         scroll = ScrollView(host).apply { isFillViewport = true }
@@ -75,58 +72,68 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
         val info = host.packageManager.getPackageInfo(host.packageName, 0)
         content.addView(host.caption("Version ${info.versionName} · Build ${PackageInfoCompat.getLongVersionCode(info)}",
             15, 0xffa5adbb.toInt()).apply { setPadding(0, host.dp(12), 0, host.dp(20)) })
-        content.addView(host.caption("Accent color", 21, Color.WHITE, true))
-        content.addView(host.caption("Choose a preset or enter a custom RGB color.", 15, 0xffa5adbb.toInt()).apply {
-            setPadding(0, host.dp(4), 0, host.dp(12))
+        content.addView(host.caption("Accent color", 21, Color.WHITE, true).apply {
+            setPadding(0, 0, 0, host.dp(10))
         })
-        var focusTarget: View? = null
-        fun addChoice(label: String, value: Int, custom: Boolean = false) {
-            val selected = value == accent && (!custom || presets.none { it.second == accent })
-            val row = LinearLayout(host).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                isFocusable = true
-                background = host.surface(0xff252c35.toInt(), radius = 12)
-                setPadding(host.dp(12), 0, host.dp(12), 0)
-            }
-            val swatch = View(host).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(value)
-                    setStroke(host.dp(2), 0xffa5adbb.toInt())
+
+        val choices = presets + ("Custom" to accent)
+        val customSelected = presets.none { it.second == accent }
+        val columns = if (tv) 4 else 3
+        var selectedView: View? = null
+        choices.chunked(columns).forEachIndexed { rowIndex, items ->
+            val row = LinearLayout(host).apply { orientation = LinearLayout.HORIZONTAL }
+            items.forEachIndexed { column, (label, value) ->
+                val custom = rowIndex * columns + column == presets.size
+                val selected = if (custom) customSelected else value == accent
+                val tile = LinearLayout(host).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    isFocusable = true
+                    background = host.surface(0xff252c35.toInt(), radius = 12)
+                    contentDescription = if (selected) "$label, selected" else label
                 }
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                tile.addView(View(host).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(value)
+                        setStroke(host.dp(2), 0xffa5adbb.toInt())
+                    }
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, host.dp(26), host.dp(26))
+                tile.addView(host.caption(label + if (selected) " ✓" else "", if (tv) 17 else 15,
+                    Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER
+                    isDuplicateParentStateEnabled = true
+                    setTextColor(accentButtonColors(if (selected) accentText else Color.WHITE))
+                    setPadding(0, host.dp(4), 0, 0)
+                }, -1, -2)
+                tile.setOnClickListener {
+                    if (custom) customDialog()
+                    else choose(value)
+                }
+                row.addView(tile, LinearLayout.LayoutParams(0, host.dp(if (tv) 84 else 74), 1f).apply {
+                    setMargins(host.dp(3), host.dp(3), host.dp(3), host.dp(3))
+                })
+                if (selected) selectedView = tile
             }
-            row.addView(swatch, host.dp(30), host.dp(30))
-            val text = host.caption(label + if (selected) "  ✓" else "", 17, Color.WHITE, true).apply {
-                isDuplicateParentStateEnabled = true
-                setTextColor(accentButtonColors(if (selected) accentText else Color.WHITE))
-                setPadding(host.dp(14), 0, 0, 0)
+            repeat(columns - items.size) {
+                row.addView(Space(host), LinearLayout.LayoutParams(0, 1, 1f).apply {
+                    setMargins(host.dp(3), 0, host.dp(3), 0)
+                })
             }
-            row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
-            row.contentDescription = if (selected) "$label, selected" else label
-            row.setOnClickListener {
-                if (custom) customDialog()
-                else choose(value)
-            }
-            content.addView(row, LinearLayout.LayoutParams(-1, host.dp(48)).apply { bottomMargin = host.dp(5) })
-            if (selected) focusTarget = row
+            content.addView(row, -1, -2)
         }
-        presets.forEach { (name, value) -> addChoice(name, value) }
-        addChoice("Custom · ${AccentTheme.hex(accent)}", accent, custom = true)
         setContentView(outer)
-        val target = focusTarget
+        val target = selectedView
         scroll.post {
-            if (focusColor != null) {
-                scroll.scrollTo(0, oldScroll)
-                if (tv) target?.requestFocus()
-            } else if (tv) target?.requestFocus()
+            scroll.scrollTo(0, oldScroll)
+            if (tv) target?.requestFocus()
         }
     }
 
     private fun choose(color: Int) {
         AccentTheme.save(host, color)
-        render(focusColor = color)
+        render()
     }
 
     private fun customDialog() {
@@ -150,30 +157,16 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
             setPadding(host.dp(12), 0, 0, 0)
         })
         content.addView(header)
-        val preview = host.caption("", 16, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-        }
+        val preview = host.caption("", 16, Color.WHITE, true).apply { gravity = Gravity.CENTER }
         content.addView(preview, LinearLayout.LayoutParams(-1, host.dp(44)).apply {
             topMargin = host.dp(12); bottomMargin = host.dp(8)
         })
-        val hex = EditText(host).apply {
-            setSingleLine(true)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            filters = arrayOf(InputFilter.LengthFilter(7))
-            hint = "#RRGGBB"
-            setTextColor(Color.WHITE)
-            setHintTextColor(0xffa5adbb.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(accentText)
-            contentDescription = "Hex RGB color"
-            setText(AccentTheme.hex(accent))
-            setSelection(length())
-        }
-        content.addView(hex, -1, -2)
         var value = accent
-        var syncing = false
         val sliders = mutableListOf<SeekBar>()
         val labels = mutableListOf<TextView>()
         val names = listOf("Red", "Green", "Blue")
+        fun componentLabel(name: String, component: Int) =
+            "$name  $component (#${String.format(Locale.ROOT, "%02X", component)})"
         fun updatePreview() {
             preview.text = AccentTheme.hex(value)
             preview.background = host.rounded(value, 10).apply { setStroke(host.dp(1), 0xffa5adbb.toInt()) }
@@ -182,16 +175,12 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
         fun fromSliders() {
             value = (0xff shl 24) or (sliders[0].progress shl 16) or
                 (sliders[1].progress shl 8) or sliders[2].progress
-            syncing = true
-            hex.setText(AccentTheme.hex(value))
-            hex.setSelection(hex.length())
-            syncing = false
-            labels.forEachIndexed { i, label -> label.text = "${names[i]}  ${sliders[i].progress}" }
+            labels.forEachIndexed { i, label -> label.text = componentLabel(names[i], sliders[i].progress) }
             updatePreview()
         }
         names.forEachIndexed { i, name ->
             val component = (value ushr (16 - i * 8)) and 255
-            val label = host.caption("$name  $component", 15, Color.WHITE)
+            val label = host.caption(componentLabel(name, component), 15, Color.WHITE)
             labels.add(label)
             content.addView(label)
             val slider = SeekBar(host).apply {
@@ -207,7 +196,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
                 }
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        if (fromUser && !syncing) fromSliders()
+                        if (fromUser) fromSliders()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) {}
                     override fun onStopTrackingTouch(bar: SeekBar?) {}
@@ -216,42 +205,17 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
             sliders.add(slider)
             content.addView(slider, -1, host.dp(44))
         }
-        hex.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (syncing) return
-                val parsed = AccentTheme.parseHex(s?.toString().orEmpty()) ?: return
-                value = parsed
-                syncing = true
-                sliders.forEachIndexed { i, slider ->
-                    slider.progress = (value ushr (16 - i * 8)) and 255
-                    labels[i].text = "${names[i]}  ${slider.progress}"
-                }
-                syncing = false
-                updatePreview()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
         updatePreview()
-        content.addView(TextView(host).apply { visibility = View.GONE })
         val apply = host.caption("Apply color", 17, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             isFocusable = true
             background = host.surface(0xff252c35.toInt(), radius = 12)
             setTextColor(accentButtonColors(Color.WHITE))
-            setOnClickListener {
-                val parsed = AccentTheme.parseHex(hex.text.toString())
-                if (parsed == null) hex.error = "Enter six hexadecimal digits"
-                else {
-                    dialog.dismiss()
-                    choose(parsed)
-                }
-            }
+            setOnClickListener { dialog.dismiss(); choose(value) }
         }
         content.addView(apply, LinearLayout.LayoutParams(-1, host.dp(46)).apply { topMargin = host.dp(8) })
-        val scroller = ScrollView(host).apply { addView(content) }
-        dialog.setContentView(scroller)
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        dialog.setContentView(ScrollView(host).apply { addView(content) })
+        dialog.setOnShowListener { if (tv) sliders.first().requestFocus() }
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)

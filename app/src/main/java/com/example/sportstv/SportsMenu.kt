@@ -173,19 +173,19 @@ internal class SportsMenu(
             rail.orientation = LinearLayout.VERTICAL
             rail.setBackgroundColor(0xff090b10.toInt())
             pad(rail, 14, 22)
-            rail.addView(wordmark, -1, 64.px())
             rail.addView(providerHeading, -1, 46.px())
+            rail.addView(wordmark, -1, 64.px())
             rail.addView(View(host), LinearLayout.LayoutParams(-1, 0, 1f))
             refreshButton.text = "Refresh"
             refreshButton.textSize = 15f
             railAction(providerHeading, R.drawable.player_back)
             railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
-            rail.addView(chip("Settings") { dismiss(); onSettings() }.also {
-                railAction(it, R.drawable.menu_settings)
-            }, -1, 46.px())
             rail.addView(chip("Back to live") { dismiss() }.also {
                 railAction(it, R.drawable.player_play)
+            }, -1, 46.px())
+            rail.addView(chip("Settings") { dismiss(); onSettings() }.also {
+                railAction(it, R.drawable.menu_settings)
             }, -1, 46.px())
             rail.addView(chip("Exit") { onExit() }.also {
                 railAction(it, R.drawable.menu_exit)

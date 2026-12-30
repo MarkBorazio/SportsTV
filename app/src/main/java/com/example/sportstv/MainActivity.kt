@@ -65,7 +65,6 @@ class MainActivity : AppCompatActivity() {
         text = label
         isAllCaps = false
         textSize = 16f
-        setTextColor(accentButtonColors(Color.BLACK))
         stateListAnimator = null
         setOnClickListener { run() }
         // Touch has no D-pad focus. Indicate the default action without consuming the first tap.
@@ -81,8 +80,13 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
+        styleFocusButton(this)
+    }
+
+    private fun styleFocusButton(button: Button) {
         fun highlighted() = rounded(accent, 24).apply { setStroke(dp(2), Color.WHITE) }
-        background = StateListDrawable().apply {
+        button.setTextColor(accentButtonColors(Color.BLACK))
+        button.background = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), highlighted())
             addState(intArrayOf(android.R.attr.state_activated), highlighted())
             addState(intArrayOf(android.R.attr.state_focused), highlighted())
@@ -168,14 +172,6 @@ class MainActivity : AppCompatActivity() {
         }
         bar.addView(channelButton, dp(48), dp(48))
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-        bar.addView(ImageButton(this).apply {
-            contentDescription = "Settings"
-            setImageResource(R.drawable.menu_settings)
-            imageTintList = accentButtonColors(Color.BLACK)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = surface(Color.WHITE, radius = 24)
-            setOnClickListener { showSettings() }
-        }, dp(48), dp(48))
         cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         playbackPanel = LinearLayout(this).apply {
@@ -277,9 +273,24 @@ class MainActivity : AppCompatActivity() {
     internal fun showSettings() {
         val screen = SettingsScreen(this)
         screen.setOnDismissListener {
-            if (screen.changed && !isFinishing && !isDestroyed) recreate()
+            if (!isFinishing && !isDestroyed) {
+                if (screen.changed) refreshAppearance()
+                menu = null
+                showMenu(0)
+            }
         }
         screen.show()
+    }
+
+    /** Restyle controls in place. Keep the PlayerView and its player attached. */
+    private fun refreshAppearance() {
+        val back = bar.getChildAt(0) as ImageButton
+        back.imageTintList = accentButtonColors(Color.BLACK)
+        back.background = surface(Color.WHITE, radius = 24)
+        spinner.indeterminateTintList = android.content.res.ColorStateList.valueOf(accent)
+        styleFocusButton(retry)
+        styleFocusButton(alternatives)
+        playerControls.install()
     }
 
     internal fun select(url: String, name: String?, match: Channel?) {

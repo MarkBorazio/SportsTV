@@ -23,4 +23,4 @@ On TV, verify the first and last cards and rows after scrolling both ways. Check
 
 Check that Back hides visible TV controls first, then opens the saved menu on the next press. On phones, Back hides visible controls first, then backgrounds the app. Verify the TV sidebar Exit confirmation starts on Cancel. Check the provider path, inline availability spinner and secondary error details.
 
-Check Settings from the player and Browse on phone and TV. Verify version and build, preset focus contrast, custom hex entry, RGB sliders and persistence after relaunch. Use a black accent to check focused text and outlines.
+Check Settings from Browse on phone and TV and confirm it is absent from the player overlay. Verify version and build, preset grid focus contrast, hex preview, RGB slider labels and persistence after relaunch. Confirm applying a color does not restart playback. Use a black accent to check focused text and outlines.
