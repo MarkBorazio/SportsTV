@@ -235,4 +235,6 @@ For phone Browse layout changes, select a playing stream through Browse and capt
 
 Check portrait Browse with three-button system navigation and gesture navigation. The navigation bar should appear only in portrait Browse. Close Browse and rotate to landscape to check that the player controls use the available bottom space. Verify compact speed, audio and subtitle buttons follow the same availability rules as landscape.
 
+With a simulated cutout, verify the video stays inside the safe area while Browse is open in both orientations. Check that landscape shows the whole frame. On a stream with selectable captions, verify they start off and can be enabled even when only one text track is available.
+
 With a simulated cutout, check that player scrims and the Browse background extend to the screen edges while controls stay clear of the cutout. Scroll to the last Browse row. In portrait Browse, tap the video and check compact play, seek and playback settings controls. Open the color picker and verify the background dims black.

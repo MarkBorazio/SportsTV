@@ -8,6 +8,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.hls.HlsDataSourceFactory
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -70,7 +71,10 @@ object Playback {
             HlsMediaSource.Factory(http).setExtractorFactory(DefaultHlsExtractorFactory(flags, true))
         } else DefaultMediaSourceFactory(context).setDataSourceFactory(http)
         factory.setLoadErrorHandlingPolicy(PlaybackLoadPolicy())
+        val tracks = DefaultTrackSelector(context).apply {
+            setParameters(buildUponParameters().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
+        }
         return ExoPlayer.Builder(context).setSeekBackIncrementMs(15_000).setSeekForwardIncrementMs(15_000)
-            .setMediaSourceFactory(factory).build()
+            .setTrackSelector(tracks).setMediaSourceFactory(factory).build()
     }
 }

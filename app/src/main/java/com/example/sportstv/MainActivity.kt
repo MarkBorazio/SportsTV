@@ -163,6 +163,7 @@ class MainActivity : AppCompatActivity() {
         }
         video = layoutInflater.inflate(if (isTv) R.layout.player_view else R.layout.player_view_phone, root, false) as PlayerView
         video.apply {
+            if (!isTv) resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
             setShowPreviousButton(false)
@@ -257,12 +258,12 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    /** Height of the edge-to-edge portrait player above Browse. */
+    /** Total portrait space above Browse, including the top safe inset. */
     internal fun portraitVideoHeight(): Int {
         if (!::playerRoot.isInitialized) return 0
-        val width = playerRoot.width.coerceAtLeast(0)
-        val height = playerRoot.height.coerceAtLeast(0)
-        return minOf(width * 9 / 16, height * 42 / 100)
+        val width = (playerRoot.width - phoneInsets.left - phoneInsets.right).coerceAtLeast(0)
+        val height = (playerRoot.height - phoneInsets.top - phoneInsets.bottom).coerceAtLeast(0)
+        return phoneInsets.top + minOf(width * 9 / 16, height * 42 / 100)
     }
 
     /** The video and gradients fill the window. Only interactive controls use insets. */
@@ -278,23 +279,22 @@ class MainActivity : AppCompatActivity() {
     private fun resizeVideo(panelWidth: Int, portrait: Boolean = false) {
         menuWidth = panelWidth
         portraitMenu = portrait
-        if (!isTv && ::video.isInitialized) {
-            video.resizeMode = if (panelWidth > 0 && !portrait)
-                AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-        }
         applyVideoLayout()
     }
 
     private fun applyVideoLayout() {
         if (!::video.isInitialized) return
-        val params = video.layoutParams as FrameLayout.LayoutParams
-        val height = if (portraitMenu && !pipUi) portraitVideoHeight() else -1
-        if (params.marginEnd != menuWidth || params.height != height) {
-            params.marginEnd = menuWidth
-            params.width = -1
-            params.height = height
-            params.gravity = Gravity.TOP or Gravity.START
-            video.layoutParams = params
+        val insetVideo = !isTv && !pipUi && (portraitMenu || menuWidth > 0)
+        val safe = if (insetVideo) phoneInsets else Insets.NONE
+        val height = if (portraitMenu && !pipUi) (portraitVideoHeight() - safe.top).coerceAtLeast(0) else -1
+        val right = menuWidth + safe.right
+        val bottom = if (portraitMenu && !pipUi) 0 else safe.bottom
+        val old = video.layoutParams as FrameLayout.LayoutParams
+        if (old.width != -1 || old.height != height || old.leftMargin != safe.left ||
+            old.topMargin != safe.top || old.rightMargin != right || old.bottomMargin != bottom) {
+            video.layoutParams = FrameLayout.LayoutParams(-1, height, Gravity.TOP or Gravity.LEFT).apply {
+                setMargins(safe.left, safe.top, right, bottom)
+            }
         }
     }
 

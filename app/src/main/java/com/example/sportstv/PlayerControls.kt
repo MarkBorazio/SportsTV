@@ -132,8 +132,9 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 (0 until group.length).count { group.isTrackSupported(it) }
             } ?: 0
             val button = video.findViewById<View>(id)
-            if (count <= 1 && button.hasFocus()) video.findViewById<View>(R.id.player_speed).requestFocus()
-            button.visibility = if (count > 1) View.VISIBLE else View.GONE
+            val available = count > if (type == C.TRACK_TYPE_TEXT) 0 else 1
+            if (!available && button.hasFocus()) video.findViewById<View>(R.id.player_speed).requestFocus()
+            button.visibility = if (available) View.VISIBLE else View.GONE
         }
         trackButton(R.id.player_audio, C.TRACK_TYPE_AUDIO)
         trackButton(R.id.player_subtitles, C.TRACK_TYPE_TEXT)
