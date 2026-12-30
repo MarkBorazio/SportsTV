@@ -27,6 +27,22 @@ The match page publishes the channel and embed parameters. The embed supplies th
 
 Two live matches decoded 30 frames each using the native HLS URL during the December 2026 check. Brave also showed advancing video for the South Africa–England match. Android playback remains unverified. The provider may change its format or restrict access.
 
+## Classic and archive sports
+
+The catalogue includes public linear streams that carry archive programming or repeat sports coverage. Programme schedules and geographic availability vary. These are live channels, so a particular classic game cannot be selected on demand.
+
+| Channels | Coverage |
+| --- | --- |
+| [TVS Classic Sports](https://www.prlog.org/13009569-tvs-classic-sports-network-celebrates-50-years-as-non-broadcast-television-network.html), TVS Boxing, [TVS Turbo](https://www.pr.com/press-release/851080), TVS Women Sports | Mixed archives including college basketball, NASL soccer, boxing and racing. TVS Bowling remains available separately. |
+| [7AFL](https://7plus.com.au/afl) | AFL coverage and discussion. Classic matches are not guaranteed at any particular time. |
+| [RugbyPass TV](https://www.world.rugby/media-zone/advisory/1001046?lang=en) | Rugby programmes and match coverage, including archive material. |
+| [NBA Channel](https://tubitv.com/live/400000116/nba-fast-channel), [NFL Channel](https://www.nfl.com/watch/nfl-channel-live), Top Rank Classics | Basketball, American football and boxing programming. |
+| [CBS Sports Golazo Network](https://www.paramountpressexpress.com/paramount-plus/releases/?view=101931-cbs-sports-golazo-network-a-first-of-its-kind-free-247-streaming-network-in-the-us-dedicated-to-global-soccer-to-launch-april-11), UEFA Champions League | Soccer coverage and match replays. The UEFA channel carries selected competition programming. |
+
+Public linear playlist addresses were discovered through the [IPTV-org sports directory](https://iptv-org.github.io/iptv/categories/sports.m3u) and a [public FAST channel index](https://gist.github.com/bbishop-ai/1f87ee1b73b83d7d8db8becf95b9ebb7). RugbyPass uses the [UK Pluto listing](https://publiciptv.com/channels/rugbypasstvuk). 7AFL was also listed in the [Australian stream directory](https://securitronlinux.com/radio-television-streams/nzau.php). The app opens the stable HTTPS playlist directly through Media3. Redirects are resolved at playback time. Artwork provenance is recorded in [card-artwork.txt](../app/src/main/assets/card-artwork.txt).
+
+The December 2026 checks decoded video from each new playlist locally. TVS Classic showed archival basketball. The sampled 7AFL and RugbyPass pictures were studio or discussion programming. All 11 channels also rendered advancing video on the Android 15 phone and Android 14 TV emulators. The TV clock initially caused certificate failures. The affected channels passed after correcting the clock. A short decode does not establish continuous playback or the availability of a particular match.
+
 ## Cricket coverage
 
 LiveTV’s published cricket category uses sport ID 41. JustinTV uses `guide/cricket`, MainSports uses `cricketstreams/live`, and VIPLeague uses `fixtures/cricket`. These guides resolve broadcast selections on demand through their existing native players. The latter three reported no cricket events during the December 2026 check.

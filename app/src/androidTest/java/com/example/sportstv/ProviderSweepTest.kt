@@ -128,7 +128,10 @@ class ProviderSweepTest {
                         }
                     }
                 }
-                if (scope == "direct") Provider.entries.filter { it.directCatalog }.forEach { site ->
+                val providerFilter = args.getString("providers")?.split(',')?.toSet()
+                if (scope == "direct") Provider.entries.filter {
+                    it.directCatalog && (providerFilter == null || it.name in providerFilter)
+                }.forEach { site ->
                     site.channels.forEach { check(it, it.name) }
                 }
                 if (scope == "all" || scope == "channels" || scope == "recheck") channels.forEach { check(it, it.name) }

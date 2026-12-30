@@ -29,6 +29,20 @@ class DirectProviderTest {
         }
     }
 
+    @Test fun classicSportsChannelsHaveNativeRoutesAndArtwork() {
+        val providers = listOf(Provider.TVSCLASSIC, Provider.TVSBOXING, Provider.TVSTURBO,
+            Provider.TVSWOMEN, Provider.AFLSEVEN, Provider.RUGBYPASS, Provider.NBACHANNEL,
+            Provider.NFLCHANNEL, Provider.TOPRANK, Provider.GOLAZO, Provider.UEFACL)
+        for (provider in providers) {
+            val channel = provider.channels.single()
+            assertEquals(provider, Provider.forUrl(channel.url))
+            assertEquals(channel.url, Sources.resolve(channel.url).url)
+            assertNotNull(CardArt.brand(provider))
+            assertNotNull(CardArt.sport(channel.sport))
+            assertTrue(channel.url.startsWith("https://"))
+        }
+    }
+
     @Test fun singleChannelProvidersCanOpenPlaybackDirectly() {
         assertEquals(Provider.WPT.channels.single(), Provider.WPT.singleChannel)
         assertNull(Provider.FOOTY.singleChannel)

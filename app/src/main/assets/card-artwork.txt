@@ -89,3 +89,13 @@ card_tsnocho.png https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/v
 card_unbeaten.png https://i.imgur.com/LmkNt3v.png
 card_cricketgold.png https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png
 card_crichdis.png https://crichd.is/static/marks/mark-192.png?v=tpsrd4
+card_tvsclassic.png https://i.imgur.com/auR0Mi6.png
+card_tvsboxing.png https://i.imgur.com/30ZoF75.png
+card_tvsturbo.png https://i.imgur.com/7zYIbU1.png
+card_tvswomen.png https://i.imgur.com/8hC4PfF.png
+card_nflchannel.png https://i.imgur.com/mPGtwAP.png
+card_nbachannel.png https://images.pluto.tv/channels/6792c30abc03978b9b8bb832/colorLogoPNG_1793984084091.png
+card_toprank.png https://images.pluto.tv/channels/64d160f53c785e0008df525e/colorLogoPNG.png
+card_rugbypass.png https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/US1000004YJ_20250714T223139SQUARE.png
+card_golazo.png https://images.pluto.tv/channels/63a0e33a45264d000850ed7e/colorLogoPNG_1731835813404.png
+card_uefacl.png https://images.pluto.tv/channels/65ea8b928145cb0008509426/colorLogoPNG.png

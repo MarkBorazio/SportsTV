@@ -68,6 +68,17 @@ internal object CardArt {
         Provider.TG4 -> R.drawable.card_tg4
         Provider.KABADDI -> R.drawable.card_kabaddi
         Provider.TVSBOWLING -> R.drawable.card_bowling
+        Provider.TVSCLASSIC -> R.drawable.card_tvsclassic
+        Provider.TVSBOXING -> R.drawable.card_tvsboxing
+        Provider.TVSTURBO -> R.drawable.card_tvsturbo
+        Provider.TVSWOMEN -> R.drawable.card_tvswomen
+        Provider.NBACHANNEL -> R.drawable.card_nbachannel
+        Provider.NFLCHANNEL -> R.drawable.card_nflchannel
+        Provider.TOPRANK -> R.drawable.card_toprank
+        Provider.RUGBYPASS -> R.drawable.card_rugbypass
+        Provider.AFLSEVEN -> R.drawable.card_afl
+        Provider.GOLAZO -> R.drawable.card_golazo
+        Provider.UEFACL -> R.drawable.card_uefacl
         Provider.PICKLEBALL -> R.drawable.card_pickleball
         Provider.STRONGMAN -> R.drawable.card_strongman
         Provider.FREESPORTS -> R.drawable.card_freesports

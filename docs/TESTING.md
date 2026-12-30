@@ -129,7 +129,7 @@ Use `-e scope channels`, `-e scope events` or a Provider enum name to narrow the
 
 Use `-e scope LIVELEAGUES` for all LiveLeagues listings. Add `-e samplePerSport yes` for a smoke test that loads each guide and checks only the first broadcast of the first non-future listing in each category. Report samples separately from full sweeps. Copy audit files before repeating the same scope.
 
-Use `-e scope direct` for the channel-only providers. After a full sweep use `-e scope recheck` to retry timeouts with a 65-second deadline. This reads the previous all.tsv on the same installation. Use the source label to match across runs because capture numbers are local to a run. Recheck only sees feeds still listed.
+Use `-e scope direct` for the channel-only providers. Add `-e providers TVSCLASSIC,NBACHANNEL` to restrict the run to those provider enum names. After a full sweep use `-e scope recheck` to retry timeouts with a 65-second deadline. This reads the previous all.tsv on the same installation. Use the source label to match across runs because capture numbers are local to a run. Recheck only sees feeds still listed.
 
 Join each scope’s results to its `-routes.tsv` by image filename. Count each unique image once. Each step describes a resolver operation and can occur even when playback fails. Background availability, guide and fixture listing requests are excluded. The first decoded video and final result use separate captures when playback starts.
 
