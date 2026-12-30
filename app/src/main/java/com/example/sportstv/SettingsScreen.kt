@@ -51,10 +51,11 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
         scroll = ScrollView(host).apply { isFillViewport = true }
         val content = LinearLayout(host).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(host.dp(20), host.dp(20), host.dp(20), host.dp(28))
+            val sidePadding = host.dp(if (tv) 48 else 20)
+            setPadding(sidePadding, host.dp(20), sidePadding, host.dp(28))
         }
         scroll.addView(content)
-        val width = minOf(host.resources.displayMetrics.widthPixels, host.dp(if (tv) 680 else 600))
+        val width = if (tv) -1 else minOf(host.resources.displayMetrics.widthPixels, host.dp(600))
         outer.addView(scroll, FrameLayout.LayoutParams(width, -1, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val header = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ImageButton(host).apply {
