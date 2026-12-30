@@ -20,12 +20,12 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
 import java.util.Locale
 
-/** TV transport actions and the playback settings dialog. */
+/** Shared transport actions and playback settings for touch and remote controls. */
 @androidx.media3.common.util.UnstableApi
-internal class TvPlayerControls(private val host: MainActivity, private val video: PlayerView) {
+internal class PlayerControls(private val host: MainActivity, private val video: PlayerView) {
     companion object {
         val transportIds = listOf(androidx.media3.ui.R.id.exo_play_pause,
-            R.id.tv_rewind_15, R.id.tv_forward_15, R.id.tv_settings)
+            R.id.player_rewind_15, R.id.player_forward_15, R.id.player_settings)
     }
 
     fun install() {
@@ -37,7 +37,7 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
                     addState(intArrayOf(android.R.attr.state_focused), highlighted())
                     addState(intArrayOf(android.R.attr.state_pressed), highlighted())
                     addState(intArrayOf(), host.rounded(Color.TRANSPARENT, 24).apply {
-                        if (id in listOf(R.id.tv_rewind_15, R.id.tv_forward_15))
+                        if (id in listOf(R.id.player_rewind_15, R.id.player_forward_15))
                             setStroke(host.dp(1), Color.WHITE)
                     })
                 }
@@ -60,16 +60,17 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
                 }
             }
         }
-        video.findViewById<View>(R.id.tv_rewind_15).setOnClickListener {
+        video.findViewById<View>(R.id.player_rewind_15).setOnClickListener {
             video.player?.takeIf { it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) }
                 ?.let { it.seekTo((it.currentPosition - 15_000).coerceAtLeast(0)) }
             video.showController()
         }
-        video.findViewById<View>(R.id.tv_forward_15).setOnClickListener {
-            video.player?.takeIf { it.isCommandAvailable(Player.COMMAND_SEEK_FORWARD) }?.seekForward()
+        video.findViewById<View>(R.id.player_forward_15).setOnClickListener {
+            video.player?.takeIf { it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) }
+                ?.let { it.seekTo(it.currentPosition + 15_000) }
             video.showController()
         }
-        video.findViewById<View>(R.id.tv_settings).setOnClickListener { settings() }
+        video.findViewById<View>(R.id.player_settings).setOnClickListener { settings() }
     }
 
     fun update() {
@@ -80,9 +81,9 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
                 alpha = if (enabled) 1f else .4f
             }
         }
-        enabled(R.id.tv_rewind_15, player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true)
-        enabled(R.id.tv_forward_15, player?.isCommandAvailable(Player.COMMAND_SEEK_FORWARD) == true)
-        enabled(R.id.tv_settings, player != null)
+        enabled(R.id.player_rewind_15, player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true)
+        enabled(R.id.player_forward_15, player?.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) == true)
+        enabled(R.id.player_settings, player != null)
     }
 
     private fun settings() {
@@ -94,7 +95,7 @@ internal class TvPlayerControls(private val host: MainActivity, private val vide
             video.controllerShowTimeoutMs = 5000
             if (video.isShown && video.useController) {
                 video.showController()
-                video.findViewById<View>(R.id.tv_settings).requestFocus()
+                video.findViewById<View>(R.id.player_settings).requestFocus()
             }
         }
         dialog.show()

@@ -6,6 +6,12 @@ import android.graphics.Color
 import android.graphics.drawable.StateListDrawable
 import androidx.activity.OnBackPressedCallback
 import android.app.Dialog
+import android.app.PictureInPictureParams
+import android.app.PictureInPictureUiState
+import android.graphics.Rect
+import android.os.Build
+import android.util.Rational
+import androidx.annotation.RequiresApi
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.*
@@ -22,6 +28,8 @@ class MainActivity : AppCompatActivity() {
     internal lateinit var video: PlayerView
         private set
     private lateinit var bar: LinearLayout
+    private lateinit var playbackPanel: LinearLayout
+    private var pipUi = false
     private lateinit var title: TextView
     private lateinit var status: TextView
     private lateinit var errorDetail: TextView
@@ -50,7 +58,7 @@ class MainActivity : AppCompatActivity() {
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
-    private val tvControls by lazy { TvPlayerControls(this, video) }
+    private val playerControls by lazy { PlayerControls(this, video) }
 
     private fun focusButton(label: String, primary: Boolean = false, run: () -> Unit) = Button(this).apply {
         text = label
@@ -120,32 +128,12 @@ class MainActivity : AppCompatActivity() {
         position = state?.getLong("position") ?: 0
         autoplay = state?.getBoolean("play") ?: true
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        video = layoutInflater.inflate(if (isTv) R.layout.player_view_tv else R.layout.player_view, root, false) as PlayerView
+        video = layoutInflater.inflate(R.layout.player_view, root, false) as PlayerView
         video.apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             setShowNextButton(false)
             setShowPreviousButton(false)
-            if (isTv) tvControls.install()
-            (if (isTv) listOf(androidx.media3.ui.R.id.exo_play_pause) else listOf(
-                androidx.media3.ui.R.id.exo_play_pause,
-                androidx.media3.ui.R.id.exo_rew,
-                androidx.media3.ui.R.id.exo_ffwd
-            )).forEach { id ->
-                findViewById<ImageButton>(id)?.apply {
-                    fun highlighted() = rounded(lime, 24).apply { setStroke(dp(2), Color.WHITE) }
-                    background = StateListDrawable().apply {
-                        addState(intArrayOf(android.R.attr.state_focused), highlighted())
-                        addState(intArrayOf(android.R.attr.state_pressed), highlighted())
-                        addState(intArrayOf(), rounded(Color.TRANSPARENT, 24))
-                    }
-                    setOnFocusChangeListener { _, focused ->
-                        setColorFilter(if (focused) Color.BLACK else Color.WHITE)
-                    }
-                    setColorFilter(Color.WHITE)
-                }
-            }
-            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_rew)?.setImageResource(R.drawable.player_rewind_5)
-            findViewById<ImageButton>(androidx.media3.ui.R.id.exo_ffwd)?.setImageResource(R.drawable.player_forward_15)
+            playerControls.install()
         }
         root.addView(video)
         bar = LinearLayout(this).apply {
@@ -180,10 +168,11 @@ class MainActivity : AppCompatActivity() {
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-        val panel = LinearLayout(this).apply {
+        playbackPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
+        val panel = playbackPanel
         spinner = ProgressBar(this).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(lime) }
         panel.addView(spinner)
         status = TextView(this).apply {
@@ -210,12 +199,14 @@ class MainActivity : AppCompatActivity() {
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
             bar.visibility = when {
-                menu?.isShowing == true -> View.GONE
+                pipUi || menu?.isShowing == true -> View.GONE
                 player == null || failed -> View.VISIBLE
                 else -> it
             }
         })
         setContentView(root)
+        video.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePipParams() }
+        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode) setPipUi(true)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
@@ -224,7 +215,7 @@ class MainActivity : AppCompatActivity() {
                     video.requestFocus()
                 } else if (isTv) {
                     showChannels()
-                } else moveTaskToBack(true)
+                } else if (!enterMobilePip()) moveTaskToBack(true)
             }
         })
     }
@@ -262,10 +253,12 @@ class MainActivity : AppCompatActivity() {
                     if (!video.isControllerFullyVisible) video.showController()
                     bar.visibility = View.VISIBLE
                 }
+                updatePipParams()
             }
             video.useController = false
             bar.visibility = View.GONE
             it.display(index, page)
+            updatePipParams()
         }
     }
 
@@ -337,10 +330,10 @@ class MainActivity : AppCompatActivity() {
         val engine = cast.connected ?: Playback.local(this, stream)
         status.text = if (engine is ExoPlayer) "" else "Casting"
         player = engine
-        video.useController = menu?.isShowing != true
+        video.useController = !pipUi && menu?.isShowing != true
         video.visibility = View.VISIBLE
         video.player = engine
-        if (isTv) tvControls.update()
+        playerControls.update()
         video.requestFocus()
         if (engine is ExoPlayer) {
             engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -349,7 +342,8 @@ class MainActivity : AppCompatActivity() {
         val callbacks = object : Player.Listener {
             private var playingRun = 0
             override fun onEvents(player: Player, events: Player.Events) {
-                if (isTv) tvControls.update()
+                playerControls.update()
+                updatePipParams()
             }
             override fun onRenderedFirstFrame() {
                 Availability.record(source, true)
@@ -422,6 +416,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun fail(message: String, detail: String?) {
         failed = true
+        updatePipParams()
         video.useController = false
         video.visibility = View.INVISIBLE
         bar.visibility = if (menu?.isShowing == true) View.GONE else View.VISIBLE
@@ -450,18 +445,89 @@ class MainActivity : AppCompatActivity() {
         (player as? ExoPlayer)?.release()
         player = null
         video.keepScreenOn = false
+        updatePipParams()
+    }
+
+    private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&
+        packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
+        player is ExoPlayer && player?.playWhenReady == true && !failed &&
+        player?.playbackState in listOf(Player.STATE_BUFFERING, Player.STATE_READY) &&
+        menu?.isShowing != true
+
+    @RequiresApi(26)
+    private fun pipParams(): PictureInPictureParams {
+        val size = player?.videoSize
+        val ratio = if (size != null && size.width > 0 && size.height > 0)
+            (size.width * size.pixelWidthHeightRatio / size.height).toDouble().coerceIn(1 / 2.39, 2.39)
+        else 16.0 / 9
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational((ratio * 1000).toInt(), 1000))
+        val bounds = Rect()
+        if (::video.isInitialized && video.getGlobalVisibleRect(bounds) && !bounds.isEmpty)
+            builder.setSourceRectHint(bounds)
+        if (Build.VERSION.SDK_INT >= 31) {
+            builder.setAutoEnterEnabled(pipEligible()).setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    private fun updatePipParams() {
+        if (Build.VERSION.SDK_INT >= 26 && !isTv && ::video.isInitialized &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
+            !isFinishing && !isDestroyed) {
+            runCatching { setPictureInPictureParams(pipParams()) }
+        }
+    }
+
+    private fun setPipUi(inPip: Boolean) {
+        pipUi = inPip
+        if (!::video.isInitialized || !::playbackPanel.isInitialized) return
+        if (inPip) {
+            resizeVideo(0)
+            video.hideController()
+            video.useController = false
+            bar.visibility = View.GONE
+            playbackPanel.visibility = View.GONE
+        } else {
+            playbackPanel.visibility = View.VISIBLE
+            video.useController = !failed && menu?.isShowing != true
+            if (failed || player == null) bar.visibility = View.VISIBLE
+        }
+    }
+
+    private fun enterMobilePip(): Boolean {
+        if (Build.VERSION.SDK_INT < 26 || !pipEligible()) return false
+        return runCatching { enterPictureInPictureMode(pipParams()) }.getOrDefault(false)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT in 26..30) enterMobilePip()
+    }
+
+    @RequiresApi(35)
+    override fun onPictureInPictureUiStateChanged(state: PictureInPictureUiState) {
+        super.onPictureInPictureUiStateChanged(state)
+        if (state.isTransitioningToPip) setPipUi(true)
+    }
+
+    @RequiresApi(26)
+    override fun onPictureInPictureModeChanged(inPip: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, config)
+        setPipUi(inPip)
+        updatePipParams()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // PlayerView resizes with its parent. Keep the same player and live window.
-        menu?.resize(newConfig)
+        menu?.takeIf { it.isShowing }?.resize(newConfig) ?: resizeVideo(0)
     }
 
     override fun onStart() {
         super.onStart()
         started = true
-        if (player == null || player !== cast.connected) start()
+        if (player == null || (cast.connected != null && player !== cast.connected)) start()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -475,6 +541,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode) {
+            super.onStop()
+            return
+        }
         started = false
         remember()
         if (player == null || player !== cast.connected) release()
@@ -502,24 +572,11 @@ class MainActivity : AppCompatActivity() {
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
             val focusedId = video.findFocus()?.id
-            val transportIds = if (isTv) TvPlayerControls.transportIds else listOf(
-                androidx.media3.ui.R.id.exo_play_pause, androidx.media3.ui.R.id.exo_rew,
-                androidx.media3.ui.R.id.exo_ffwd)
+            val transportIds = PlayerControls.transportIds
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
-                focusedId in transportIds) {
-                val progress = video.findViewById<View>(androidx.media3.ui.R.id.exo_progress)
-                if (progress?.isEnabled == true && progress.requestFocus()) return true
-            }
-            if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
-                (focusedId in transportIds || focusedId == androidx.media3.ui.R.id.exo_progress ||
-                    !video.isControllerFullyVisible)) {
+                (focusedId in transportIds || !video.isControllerFullyVisible)) {
                 video.showController()
                 bar.getChildAt(0).requestFocus()
-                return true
-            }
-            if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
-                focusedId == androidx.media3.ui.R.id.exo_progress) {
-                video.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause).requestFocus()
                 return true
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && bar.hasFocus()) {

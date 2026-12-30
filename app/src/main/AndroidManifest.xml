@@ -17,6 +17,7 @@
             android:value="androidx.media3.cast.DefaultCastOptionsProvider" />
         <activity
             android:name=".MainActivity"
+            android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true">
             <intent-filter>

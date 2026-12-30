@@ -12,7 +12,7 @@ Keep the video dominant. Browse uses a charcoal panel with a single lime accent.
 | Type | 22sp wordmark, 17sp rows, 14sp details, 15sp tabs |
 | Geometry | 14dp row corners, 48dp actions, 58dp minimum rows |
 
-Portrait uses a full-width sheet leaving the top tenth visible. Landscape phones use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use lime with a white outline, other actions use white. The bottom gradient extends behind the scrubber.
+Portrait uses a full-width sheet leaving the top tenth visible. Landscape phones use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use lime with a white outline, other actions use white. The bottom gradient extends behind the transport controls.
 
 Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap and keep the league and date subordinate. Use device-local 12-hour times with AM or PM. Omit the local time and channel feeds captions. Use bold red for Unavailable with a darker red on focused rows. Use one fixture layout for every sport. On TV, place the local time at the top right of the tile and center the left-aligned image, title and subtitle stack vertically. On phones, place the icon beside the title and subtitle. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
 
@@ -32,7 +32,7 @@ TV Browse tiles have a consistent height. Allow one image, up to two title lines
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
 
-Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place the scrubber above the left-aligned Play/Pause, rewind 5 seconds and forward 15 seconds actions. Keep the centre of the video clear and omit elapsed time from the overlay.
+Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place Play/Pause, rewind 15 seconds and forward 15 seconds on the left, with playback settings on the right. Phones and TV share these controls. Omit the scrub bar. Keep the centre of the video clear and omit elapsed time from the overlay.
 
 On Android TV, playback uses circular text labels for −15 and +15 seconds. Place Settings at the right end of the transport row. Settings offers playback speed, audio tracks and subtitles when the stream provides them. Keep controller transitions immediate on TV to avoid partial controls during dismissal. The TV header pitch shows both penalty areas and goal areas.
 

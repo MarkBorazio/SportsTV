@@ -82,7 +82,7 @@ The phone API 35 and TV API 34 runs agreed on all 41 entries. Both produced 18 f
 
 ## Rotation, menu and Cast
 
-- Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
+- On a phone, check the shared seek and settings controls, then rotate with Browse open and closed. Verify the closed player fills the landscape screen. Background playing video and confirm PiP continues, expand it, and check that paused playback does not enter PiP. On TV, verify the transport row and settings with the remote. Rotate during active playback, then rotate back while Browse is open. Check for one ExoPlayer initialization and no release until backgrounding. Confirm the entire frame remains visible beside the menu.
 - Open a provider, select a channel and reopen Browse. Focus Refresh with the D-pad, activate it and confirm focus returns to that channel after sorting. Check a fixture and the top-level Channels list separately.
 - On a phone with Play Services, open the Cast chooser. End-to-end handoff requires a receiver on the same network. Check play, pause, changing channels and disconnect on a real receiver before claiming Cast playback.
 

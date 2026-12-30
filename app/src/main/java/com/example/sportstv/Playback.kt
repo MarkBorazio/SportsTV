@@ -70,7 +70,7 @@ object Playback {
             HlsMediaSource.Factory(http).setExtractorFactory(DefaultHlsExtractorFactory(flags, true))
         } else DefaultMediaSourceFactory(context).setDataSourceFactory(http)
         factory.setLoadErrorHandlingPolicy(PlaybackLoadPolicy())
-        return ExoPlayer.Builder(context).setSeekBackIncrementMs(5_000).setSeekForwardIncrementMs(15_000)
+        return ExoPlayer.Builder(context).setSeekBackIncrementMs(15_000).setSeekForwardIncrementMs(15_000)
             .setMediaSourceFactory(factory).build()
     }
 }
