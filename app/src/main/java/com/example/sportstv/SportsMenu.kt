@@ -386,15 +386,22 @@ internal class SportsMenu(
         dot.contentDescription = "Now playing"
     }
 
+    private val tvSubtitleSources = java.util.WeakHashMap<TextView, ListingSource>()
+
+    private fun subtitleText(label: String, source: ListingSource?) =
+        listOfNotNull(label.takeIf { it.isNotBlank() }, source?.label).joinToString("\u00a0·\u00a0")
+
     private fun updateStatus(tile: View, item: Channel, label: String, fallback: String) {
         val badge = tile.findViewWithTag<TextView>(statusTag) ?: return
         val status = Availability.status(item)
-        val source = tile.findViewWithTag<TextView>(sourceTag)?.text?.toString()
+        val tvSource = if (tv) tvSubtitleSources[badge] else null
+        val source = tvSource?.label ?: tile.findViewWithTag<TextView>(sourceTag)?.text?.toString()
         if (tv && tile.hasFocus()) heroDetail.text = listOfNotNull(label.ifBlank { null }, source)
             .joinToString(" · ").ifBlank { fallback }
         tile.findViewWithTag<View>(checkingTag)?.visibility = View.GONE
-        badge.text = label
-        badge.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
+        val text = if (tv) subtitleText(label, tvSource) else label
+        badge.text = text
+        badge.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
         tile.findViewWithTag<View>(separatorTag)?.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
         badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
         badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
@@ -713,15 +720,17 @@ internal class SportsMenu(
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        val status = host.caption(description, if (tv) 12 else 14, if (unavailable) 0xffff7878.toInt() else muted).apply {
+        val status = host.caption(if (tv) subtitleText(description, source) else description,
+            if (tv) 12 else 14, if (unavailable) 0xffff7878.toInt() else muted).apply {
             if (unavailable) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
             maxLines = 2
-            if (source != null) maxWidth = (if (tv) 105 else 200).px()
+            if (!tv && source != null) maxWidth = 200.px()
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val hasStatus = (section == Tab.CHANNELS && playable) || showStatus
         if (hasStatus) status.tag = statusTag
-        val sourceLabel = source?.let {
+        if (tv && source != null) tvSubtitleSources[status] = source
+        val sourceLabel = source?.takeUnless { tv }?.let {
             host.caption(it.label, if (tv) 12 else 13, muted).apply {
                 tag = sourceTag
                 contentDescription = it.description
@@ -774,9 +783,11 @@ internal class SportsMenu(
             footer.addView(ProgressBar(host, null, android.R.attr.progressBarStyleSmall).apply { tag = checkingTag },
                 LinearLayout.LayoutParams(status.lineHeight, status.lineHeight).apply { marginEnd = 5.px() })
         }
-        if (description.isNotBlank() || hasStatus) {
-            status.visibility = if (description.isBlank()) View.GONE else View.VISIBLE
-            footer.addView(status)
+        val subtitle = if (tv) subtitleText(description, source) else description
+        if (subtitle.isNotBlank() || hasStatus) {
+            status.visibility = if (subtitle.isBlank()) View.GONE else View.VISIBLE
+            if (tv) footer.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
+            else footer.addView(status)
         }
         if (sourceLabel != null) {
             separator.visibility = if (description.isNotBlank()) View.VISIBLE else View.GONE
