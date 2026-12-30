@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import androidx.core.graphics.Insets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,6 +106,10 @@ internal class SportsMenu(
     private var keepHeader: View? = null
     private val scroll = ScrollView(host)
     private val tabs = LinearLayout(host)
+    private var phoneInsets = Insets.NONE
+    private val videoArea = FrameLayout(host)
+    private var videoOverlay: View? = null
+    private var phoneHead: View? = null
     @Volatile private var request = 0
     private var section = Tab.PROVIDERS
     private var sport: String? = null
@@ -145,7 +150,19 @@ internal class SportsMenu(
     init {
         val root = FrameLayout(host)
         root.setOnClickListener { dismiss() }
-        if (!tv) root.applyPhoneSafeArea { if (isShowing) resize(host.resources.configuration) }
+        if (!tv) {
+            root.observePhoneSafeArea { insets ->
+                if (phoneInsets != insets) {
+                    phoneInsets = insets
+                    if (isShowing) root.post { resize(host.resources.configuration) }
+                }
+            }
+            videoOverlay = host.menuVideoOverlay().also { overlay ->
+                videoArea.addView(overlay, FrameLayout.LayoutParams(-1, -1))
+                videoArea.setOnClickListener { host.showMenuVideoOverlay(overlay) }
+            }
+            root.addView(videoArea)
+        }
         panel.orientation = LinearLayout.VERTICAL
         panel.isClickable = true
         val head = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -199,6 +216,7 @@ internal class SportsMenu(
             }, -1, 46.px())
             panel.addView(rail, 176.px(), -1)
         } else {
+            phoneHead = head
             panel.addView(head)
             panel.addView(tabs, -1, 48.px())
         }
@@ -229,7 +247,10 @@ internal class SportsMenu(
             scroll.clipToPadding = false
             content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             panel.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
-        } else panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
+        } else {
+            scroll.clipToPadding = false
+            panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
+        }
         root.addView(panel)
         resize(host.resources.configuration)
         setContentView(root)
@@ -254,11 +275,21 @@ internal class SportsMenu(
         val compact = config.screenHeightDp < 440
         panel.background = host.rounded(ink, if (wide) 0 else 26)
         val margin = if (compact) 12 else 20
-        panel.setPadding(margin.px(), (if (compact) 4 else 16).px(), margin.px(), 8.px())
+        panel.setPadding(0, 0, 0, 0)
         val width = if (wide) minOf(430, config.screenWidthDp * 3 / 4).px() else -1
         onPanelLayoutChanged(width.coerceAtLeast(0), !wide)
-        panel.layoutParams = FrameLayout.LayoutParams(width, -1, Gravity.END).apply {
-            if (!wide) topMargin = host.portraitVideoHeight()
+        val left = if (wide) 0 else phoneInsets.left
+        val right = phoneInsets.right
+        phoneHead?.setPadding(margin.px() + left, (if (compact) 4 else 16).px() + if (wide) phoneInsets.top else 0,
+            margin.px() + right, 0)
+        tabs.setPadding(margin.px() + left, 0, margin.px() + right, 0)
+        scroll.setPadding(margin.px() + left, 0, margin.px() + right, 8.px() + phoneInsets.bottom)
+        val videoBottom = phoneInsets.top + host.portraitVideoHeight()
+        videoArea.visibility = if (wide) View.GONE else View.VISIBLE
+        videoArea.layoutParams = FrameLayout.LayoutParams(-1, videoBottom, Gravity.TOP)
+        videoOverlay?.let { host.insetMenuVideoOverlay(it, phoneInsets.left, phoneInsets.right) }
+        panel.layoutParams = FrameLayout.LayoutParams(if (wide) width + right else -1, -1, Gravity.END).apply {
+            if (!wide) topMargin = videoBottom
         }
     }
 

@@ -3,6 +3,7 @@ package com.example.sportstv
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.StateListDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
@@ -10,6 +11,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -31,6 +33,24 @@ internal class PlayerControls(private val host: MainActivity, private val video:
 
     private var showPause: Boolean? = null
     private var dialog: Dialog? = null
+    private var compact: MenuOverlay? = null
+
+    private fun toggle(player: Player) {
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) player.pause()
+        } else if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+            if (player.playbackState == Player.STATE_IDLE && player.isCommandAvailable(Player.COMMAND_PREPARE))
+                player.prepare()
+            if (player.playbackState == Player.STATE_ENDED &&
+                player.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)) player.seekToDefaultPosition()
+            player.play()
+        }
+    }
+
+    private fun seek(player: Player, offset: Long) {
+        if (player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+            player.seekTo((player.currentPosition + offset).coerceAtLeast(0))
+    }
 
     fun install() {
         video.setControllerAnimationEnabled(false)
@@ -67,25 +87,9 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 video.showController()
             }
         }
-        action(R.id.player_play_pause) { player ->
-            if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
-                if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) player.pause()
-            } else if (player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
-                if (player.playbackState == Player.STATE_IDLE && player.isCommandAvailable(Player.COMMAND_PREPARE))
-                    player.prepare()
-                if (player.playbackState == Player.STATE_ENDED &&
-                    player.isCommandAvailable(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)) player.seekToDefaultPosition()
-                player.play()
-            }
-        }
-        action(R.id.player_rewind_15) { player ->
-            if (player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
-                player.seekTo((player.currentPosition - 15_000).coerceAtLeast(0))
-        }
-        action(R.id.player_forward_15) { player ->
-            if (player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
-                player.seekTo(player.currentPosition + 15_000)
-        }
+        action(R.id.player_play_pause, ::toggle)
+        action(R.id.player_rewind_15) { seek(it, -15_000) }
+        action(R.id.player_forward_15) { seek(it, 15_000) }
         video.findViewById<View>(R.id.player_speed).setOnClickListener { open("Playback speed") }
         video.findViewById<View>(R.id.player_audio).setOnClickListener { open("Audio track") }
         video.findViewById<View>(R.id.player_subtitles).setOnClickListener { open("Subtitles") }
@@ -133,19 +137,123 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
         trackButton(R.id.player_audio, C.TRACK_TYPE_AUDIO)
         trackButton(R.id.player_subtitles, C.TRACK_TYPE_TEXT)
+        compact?.refresh()
+    }
+
+    /** Transport controls for the small portrait video above Browse. */
+    fun menuOverlay(): View = MenuOverlay().also { compact = it; it.refresh() }
+
+    private inner class MenuOverlay : FrameLayout(host) {
+        private val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
+        private val buttons = mutableMapOf<Int, View>()
+        private val timeout = Runnable { visibility = View.GONE }
+
+        init {
+            isClickable = true
+            visibility = View.GONE
+            fun shade(top: Boolean) = View(host).apply {
+                background = GradientDrawable(if (top) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP,
+                    intArrayOf(0xef0c1015.toInt(), 0x000c1015))
+            }
+            addView(shade(true), LayoutParams(-1, host.dp(52), Gravity.TOP))
+            addView(shade(false), LayoutParams(-1, host.dp(70), Gravity.BOTTOM))
+            addView(row, LayoutParams(-1, host.dp(48), Gravity.BOTTOM).apply {
+                leftMargin = host.dp(12); rightMargin = host.dp(12); bottomMargin = host.dp(4)
+            })
+            fun add(id: Int, label: String, icon: Int = 0, run: () -> Unit) {
+                val button = if (icon != 0) ImageButton(host).apply {
+                    setImageResource(icon)
+                    imageTintList = accentButtonColors(Color.BLACK)
+                    scaleType = android.widget.ImageView.ScaleType.CENTER
+                } else Button(host).apply {
+                    text = label
+                    isAllCaps = false
+                    textSize = 14f
+                    setTextColor(accentButtonColors(Color.BLACK))
+                }
+                button.apply {
+                    contentDescription = label
+                    background = host.surface(Color.WHITE, radius = 20)
+                    stateListAnimator = null
+                    setPadding(0, 0, 0, 0)
+                    setOnClickListener { run(); refresh(); keepVisible() }
+                }
+                buttons[id] = button
+                row.addView(button, LinearLayout.LayoutParams(host.dp(40), host.dp(40)).apply { marginEnd = host.dp(4) })
+            }
+            add(R.id.player_play_pause, "Pause", R.drawable.player_pause) { video.player?.let(::toggle) }
+            add(R.id.player_rewind_15, "−15") { video.player?.let { seek(it, -15_000) } }
+            add(R.id.player_forward_15, "+15") { video.player?.let { seek(it, 15_000) } }
+            row.addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
+            add(R.id.player_speed, "Playback settings", R.drawable.menu_settings) { open("Playback settings") }
+            setOnClickListener { visibility = View.GONE; removeCallbacks(timeout) }
+        }
+
+        fun keepVisible() {
+            visibility = View.VISIBLE
+            removeCallbacks(timeout)
+            postDelayed(timeout, 5000)
+        }
+
+        fun safeHorizontalInsets(left: Int, right: Int) {
+            (row.layoutParams as LayoutParams).apply {
+                leftMargin = host.dp(12) + left
+                rightMargin = host.dp(12) + right
+                row.layoutParams = this
+            }
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            compact = this
+            refresh()
+        }
+
+        fun refresh() {
+            val player = video.player
+            val pause = player?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } == true
+            (buttons[R.id.player_play_pause] as? ImageButton)?.apply {
+                setImageResource(if (pause) R.drawable.player_pause else R.drawable.player_play)
+                contentDescription = if (pause) "Pause" else "Play"
+            }
+            for (id in listOf(R.id.player_play_pause, R.id.player_rewind_15, R.id.player_forward_15, R.id.player_speed)) {
+                val source = video.findViewById<View>(id)
+                buttons[id]?.apply {
+                    visibility = View.VISIBLE
+                    isEnabled = source.isEnabled
+                    alpha = source.alpha
+                }
+            }
+        }
+
+        override fun onDetachedFromWindow() {
+            removeCallbacks(timeout)
+            if (compact === this) compact = null
+            super.onDetachedFromWindow()
+        }
+    }
+
+    fun showMenuOverlay(overlay: View) {
+        (overlay as? MenuOverlay)?.keepVisible()
+    }
+
+    fun insetMenuOverlay(overlay: View, left: Int, right: Int) {
+        (overlay as? MenuOverlay)?.safeHorizontalInsets(left, right)
     }
 
     private fun open(page: String) {
         val player = video.player ?: return
         if (dialog?.isShowing == true) return
-        video.showController()
-        video.controllerShowTimeoutMs = 0
+        if (!host.isBrowseShowing()) {
+            video.showController()
+            video.controllerShowTimeoutMs = 0
+        }
         val sheet = SettingsDialog(player, page)
         dialog = sheet
         sheet.setOnDismissListener {
             dialog = null
             host.updateControllerPolicy()
-            if (video.isShown && video.useController) {
+            if (!host.isBrowseShowing() && video.isShown && video.useController) {
                 video.showController()
                 val id = when (page) {
                     "Audio track" -> R.id.player_audio
@@ -217,6 +325,18 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 if (selected) button.post { button.requestFocus() }
             }
             when (page) {
+                "Playback settings" -> {
+                    val pages = mutableListOf("Playback speed")
+                    for ((label, type) in listOf("Audio track" to C.TRACK_TYPE_AUDIO, "Subtitles" to C.TRACK_TYPE_TEXT)) {
+                        val count = player.currentTracks.groups.filter { it.type == type }.sumOf { group ->
+                            (0 until group.length).count { group.isTrackSupported(it) }
+                        }
+                        if (count > 1) pages.add(label)
+                    }
+                    pages.forEach { destination ->
+                        option(destination) { video.post { open(destination) } }
+                    }
+                }
                 "Playback speed" -> speeds.forEach { speed ->
                     option(if (speed == 1f) "Normal" else speed.toString() + "×", player.playbackParameters.speed == speed) {
                         if (player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH)) player.setPlaybackSpeed(speed)

@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
     internal lateinit var video: PlayerView
         private set
     private lateinit var playerRoot: FrameLayout
+    private var edgeScrim: PhoneEdgeScrim? = null
     private var menuWidth = 0
     private var portraitMenu = false
     private lateinit var bar: LinearLayout
@@ -138,8 +139,13 @@ class MainActivity : AppCompatActivity() {
         if (!isTv) window.enablePhoneEdgeToEdge()
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         playerRoot = root
+        if (!isTv) {
+            edgeScrim = PhoneEdgeScrim({ dp(it) }) { root.paddingTop to root.paddingBottom }
+            root.background = edgeScrim
+        }
         if (!isTv) root.applyPhoneSafeArea {
             if (!pipUi) {
+                root.invalidate()
                 applyVideoLayout()
                 menu?.takeIf { it.isShowing }?.resize(resources.configuration)
             }
@@ -225,6 +231,9 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
+            edgeScrim?.setVisibleEdges(
+                !pipUi && menu?.isShowing != true && (it == View.VISIBLE || failed || player == null),
+                !pipUi && menu?.isShowing != true && it == View.VISIBLE && !failed && player != null)
             bar.visibility = when {
                 pipUi || menu?.isShowing == true -> View.GONE
                 player == null || failed -> View.VISIBLE
@@ -278,12 +287,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun showChannels() = showMenu(0)
 
+    internal fun isBrowseShowing() = menu?.isShowing == true
+
+    internal fun menuVideoOverlay(): View = playerControls.menuOverlay()
+    internal fun showMenuVideoOverlay(overlay: View) {
+        if (!failed && player != null) playerControls.showMenuOverlay(overlay)
+    }
+    internal fun insetMenuVideoOverlay(overlay: View, left: Int, right: Int) =
+        playerControls.insetMenuOverlay(overlay, left, right)
+
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return
         val previous = menu
         if (index == 0 && page == null && previous != null) {
             video.useController = false
             bar.visibility = View.GONE
+            edgeScrim?.setVisibleEdges(false, false)
             if (previous.reopenProviders(source, fixture?.url)) return
         }
         menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit, ::showSettings) { url, name, match ->
@@ -294,6 +313,7 @@ class MainActivity : AppCompatActivity() {
                 resizeVideo(0)
                 if (failed || player == null) {
                     bar.visibility = View.VISIBLE
+                    edgeScrim?.setVisibleEdges(true, false)
                     if (failed) retry.requestFocus()
                 } else {
                     video.useController = true
@@ -304,6 +324,7 @@ class MainActivity : AppCompatActivity() {
                 updatePipParams()
             }
             video.useController = false
+            edgeScrim?.setVisibleEdges(false, false)
             bar.visibility = View.GONE
             it.display(index, page)
             updatePipParams()
@@ -489,6 +510,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun fail(message: String, detail: String?) {
         failed = true
+        edgeScrim?.setVisibleEdges(menu?.isShowing != true && !pipUi, false)
         updatePipParams()
         video.useController = false
         video.visibility = View.INVISIBLE

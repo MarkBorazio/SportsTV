@@ -232,3 +232,5 @@ For RGB picker checks, tap each D-pad direction and verify a single value change
 With video playing on TV, repeatedly move Left and Right across Play, Rewind and Forward without activating them. Check that focus stays on the intended control and the overlay remains stable.
 
 For phone Browse layout changes, select a playing stream through Browse and capture portrait Browse with the video visible above it. Check the hamburger, full-screen Settings, and safe areas with a simulated cutout. Rotate with Browse open and closed and verify the entire video frame remains visible. Restore emulator rotation and cutout settings afterward.
+
+With a simulated cutout, check that player scrims and the Browse background extend to the screen edges while controls stay clear of the cutout. Scroll to the last Browse row. In portrait Browse, tap the video and check compact play, seek and playback settings controls. Open the color picker and verify the background dims black.

@@ -67,7 +67,8 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
             contentDescription = "Back"
             setImageResource(R.drawable.player_back)
             imageTintList = accentButtonColors(Color.BLACK)
-            background = host.surface(Color.WHITE, radius = 24)
+            background = if (tv) host.surface(Color.WHITE, radius = 24) else host.surface(Color.TRANSPARENT, radius = 8)
+            if (!tv) imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12))
             setOnClickListener { dismiss() }
         }, host.dp(48), host.dp(48))
@@ -226,7 +227,8 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.75f)
             setLayout(minOf(host.dp(440), host.resources.displayMetrics.widthPixels - host.dp(28)), -2)
         }
     }
