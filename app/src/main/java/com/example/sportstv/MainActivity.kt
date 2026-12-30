@@ -236,9 +236,9 @@ class MainActivity : AppCompatActivity() {
         if (index == 0 && page == null && previous != null) {
             video.useController = false
             bar.visibility = View.GONE
-            if (previous.reopenProviders(source)) return
+            if (previous.reopenProviders(source, fixture?.url)) return
         }
-        menu = SportsMenu(this, guideWorker, source, menuMemory, ::confirmExit) { url, name, match ->
+        menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit) { url, name, match ->
             select(url, name, match)
         }.also {
             it.onPanelWidthChanged = ::resizeVideo

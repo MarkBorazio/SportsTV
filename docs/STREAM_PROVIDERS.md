@@ -23,9 +23,11 @@ CricGo’s playsza.ru requests returned browser verification during the December
 
 [CricHD.is](https://crichd.is/) is a separate guide from the Playsza-based CricHD entry. Its home page publishes on-air matches and upcoming rows. The site also publishes score updates in `pulse.json`, but the app reads match titles, times and upcoming fixtures from the home page HTML. The app excludes results and resolves the match’s FreeCDN configuration when selected.
 
+Include both on-air and paused broadcasts in Live now when the site supplies a Watch link. This keeps rain delays and session breaks visible while the provider continues to list the broadcast.
+
 The match page publishes the channel and embed parameters. The embed supplies the CDN edge, playlist path and encoded key as literals. The small decoder in the referenced `newmips.js` removes one character at index 54. The app reads these values without executing scripts and keeps the resulting URL in memory. Refresh fetches a new configuration. Only the observed FreeCDN host and matching channel path are accepted.
 
-Two live matches decoded 30 frames each using the native HLS URL during the December 2026 check. Brave also showed advancing video for the South Africa–England match. Android playback remains unverified. The provider may change its format or restrict access.
+Two live matches decoded 30 frames each using the native HLS URL during the December 2026 check. Brave also showed advancing video for the South Africa–England match. The rain-delayed Australia–New Zealand broadcast played on Android phone and TV emulators on December 30. The provider may change its format or restrict access.
 
 ## Classic and archive sports
 

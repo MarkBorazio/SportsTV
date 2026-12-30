@@ -6,7 +6,7 @@ import java.net.URI
 internal object CricHdIs {
     const val home = "https://crichd.is/"
     private val path = Regex("""/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*""")
-    private val onAir = Regex("""(?is)<li\b[^>]*class="air is-air"[^>]*>.*?</li>""")
+    private val onAir = Regex("""(?is)<li\b[^>]*>.*?</li>""")
     private val scheduled = Regex("""(?is)<li\b[^>]*class="listing-row is-due"[^>]*>.*?</li>""")
     private val title = Regex("""(?is)<a\b[^>]*class="listing-what"[^>]*>(.*?)</a>""")
     private val note = Regex("""(?is)<span\b[^>]*class="(?:listing-note|air-what)"[^>]*>(.*?)</span>""")
@@ -28,7 +28,12 @@ internal object CricHdIs {
 
     internal fun fixtures(html: String, now: Long = System.currentTimeMillis()): List<Fixture> {
         val live = onAir.findAll(html).mapNotNull { row ->
-            val link = Markup.elements(row.value).firstOrNull { it.name == "a" && it.hasClass("air-go") }
+            val elements = Markup.elements(row.value).toList()
+            val container = elements.firstOrNull() ?: return@mapNotNull null
+            // Play stopped for rain, lunch or other breaks can still have a watch link.
+            if (!container.hasClass("air") ||
+                !(container.hasClass("is-air") || container.hasClass("is-pause"))) return@mapNotNull null
+            val link = elements.firstOrNull { it.name == "a" && it.hasClass("air-go") }
                 ?: return@mapNotNull null
             val url = home.dropLast(1) + (link.attrs["href"] ?: return@mapNotNull null)
             val name = link.attrs["aria-label"]?.removePrefix("Watch ") ?: return@mapNotNull null

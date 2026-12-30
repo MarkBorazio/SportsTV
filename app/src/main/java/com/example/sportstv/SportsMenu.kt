@@ -58,6 +58,7 @@ internal class SportsMenu(
     private val host: Activity,
     private val worker: ExecutorService,
     private var current: String,
+    private var playingMatch: String?,
     private val memory: Memory,
     private val onExit: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
@@ -176,6 +177,9 @@ internal class SportsMenu(
             railAction(providerHeading, R.drawable.player_back)
             railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
+            rail.addView(chip("Back to live") { dismiss() }.also {
+                railAction(it, R.drawable.player_play)
+            }, -1, 46.px())
             rail.addView(chip("Exit") { onExit() }.also {
                 railAction(it, R.drawable.menu_exit)
             }, -1, 46.px())
@@ -346,7 +350,9 @@ internal class SportsMenu(
                 }
             }
         }
-        focus(body.findViewWithTag((lastProvider ?: ordered.first()).title), 0)
+        val initialProvider = playingProvider ?: lastProvider ?: ordered.first()
+        focus(body.findViewWithTag(initialProvider.title), if (playingProvider == null) 0 else null,
+            preferTarget = playingProvider != null)
         checkProviders(singles)
     }
 
@@ -363,10 +369,11 @@ internal class SportsMenu(
     }
 
     /** Reuse the rendered provider screen for a quick return from playback. */
-    fun reopenProviders(currentUrl: String): Boolean {
+    fun reopenProviders(currentUrl: String, matchUrl: String?): Boolean {
         if (section != Tab.PROVIDERS || body.childCount == 0) return false
         val previous = playingProvider
         current = currentUrl
+        playingMatch = matchUrl
         playingProvider = Provider.forUrl(currentUrl)
         if (previous != playingProvider) {
             listOfNotNull(previous, playingProvider).forEach { provider ->
@@ -486,12 +493,12 @@ internal class SportsMenu(
         })
     }
 
-    private fun focus(target: View?, scrollY: Int? = null) {
+    private fun focus(target: View?, scrollY: Int? = null, preferTarget: Boolean = false) {
         val key = restoreKey
         restoreKey = null
         val header = keepHeader
         keepHeader = null
-        val saved = key?.let { body.findViewWithTag<View>(it) }
+        val saved = if (preferTarget) null else key?.let { body.findViewWithTag<View>(it) }
         val destination = saved ?: target
         (body as? TvShelf)?.pack()
         val offset = restoreOffset
@@ -547,7 +554,7 @@ internal class SportsMenu(
             }
         }
         val target = original.getOrNull(selectedIndex)?.let { body.findViewWithTag<View>(it.url) }
-        focus(target, if (selectedIndex == 0) 0 else null)
+        focus(target, if (selectedIndex == 0) 0 else null, preferTarget = original.any { it.url == current })
         val id = request
         Availability.check(items, { request == id }) { item ->
             host.runOnUiThread {
@@ -622,7 +629,9 @@ internal class SportsMenu(
             }
             fixtures.forEach { fixture ->
                 val description = listOfNotNull(fixture.league, times.date(fixture.startMillis)).joinToString(" · ")
-                row(fixture.title, description, time = fixture.startMillis?.let(times::time), icon = CardArt.sport(fixture.sport), key = fixture.url) {
+                row(fixture.title, description, time = fixture.startMillis?.let(times::time),
+                    selected = fixture.url == playingMatch || fixture.url == current,
+                    icon = CardArt.sport(fixture.sport), key = fixture.url) {
                     fixtureKey = fixture.url
                     fixtureScroll = scroll.scrollY
                     feeds(Channel(fixture.title, fixture.url))
@@ -634,7 +643,10 @@ internal class SportsMenu(
         section("UPCOMING", schedule.upcoming, "No upcoming events.")
         val first = (0 until body.childCount).map { body.getChildAt(it) }.firstOrNull { it.isFocusable }
         val previous = if (restore) fixtureKey?.let { body.findViewWithTag<View>(it) } else null
-        focus(previous ?: first, if (previous != null) fixtureScroll else 0)
+        val playing = playingMatch?.let { body.findViewWithTag<View>(it) } ?: body.findViewWithTag<View>(current)
+        val preferPlaying = !restore && playing != null
+        focus(if (preferPlaying) playing else previous ?: playing ?: first,
+            if (!preferPlaying && previous != null) fixtureScroll else null, preferTarget = preferPlaying)
         schedule.nextChange?.let { change ->
             val id = request
             val update = Runnable {
@@ -660,7 +672,8 @@ internal class SportsMenu(
         load({ provider.feeds(match.url, refresh, parent) }, { feeds(match, refresh = true) }) { items ->
             val offset = body.childCount
             items.forEach { item -> channel(item, match) }
-            focus(body.getChildAt(offset), 0)
+            val playing = body.findViewWithTag<View>(current)
+            focus(playing ?: body.getChildAt(offset), preferTarget = playing != null)
         }
     }
 

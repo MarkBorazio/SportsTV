@@ -22,6 +22,8 @@ On Leanback devices, use a full-screen browser with a persistent left sidebar, a
 
 Align TV sidebar action icons and labels to the same left inset. Use a door and arrow for Exit and retain the focused action’s lime fill.
 
+Show Back to live as a separate TV sidebar action. Highlight the currently selected channel or broadcast when its guide loads.
+
 Show a pulsing red dot at the top right of the playing tile. Omit tile numbers and navigation arrows. Keep horizontal stops aligned with whole cards and reserve equal side margins. Move vertically to the closest visible card in the adjacent row. Use short scroll transitions. On phones and TV, show an inline spinner and “Checking availability…” only while a channel check is pending.
 
 TV scroll views span the full browsing area. Put the 28dp horizontal insets on each horizontal scroll view and the vertical insets on its scrolling parent. Disable clipping to padding on both axes. Calculate card widths and scroll limits using the space inside the padding.

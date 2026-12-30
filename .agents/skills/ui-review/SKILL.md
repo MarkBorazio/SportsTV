@@ -17,7 +17,7 @@ Report each reproducible issue with device, state, input sequence, impact and su
 
 Verify the Providers root has no tabs. Test provider-specific channel and sports navigation, live and upcoming sections, the no-live message, local AM/PM labels and bold red Unavailable text with and without focus.
 
-Check TV movement along independent scrolling shelves, between rows and into the sidebar. Verify that TV Browse fills the display and Back from the Providers screen restores playback. Compare focus before and after availability labels appear. Confirm that a delayed guide cannot steal focus from Refresh or Close.
+Check TV movement along independent scrolling shelves, between rows and into the sidebar. Verify that TV Browse fills the display. Check that Back to live closes Browse from any guide level, and that Back returns to the previous level. Compare focus before and after availability labels appear. Confirm that a delayed guide cannot steal focus from Refresh or Close.
 
 On TV, verify the first and last cards and rows after scrolling both ways. Check the pulsing indicator, artwork, availability label, source label and neutral loading focus. Test Left during a slow guide request and confirm that Back stays focused when data arrives.
 
