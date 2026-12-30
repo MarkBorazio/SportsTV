@@ -573,6 +573,17 @@ class MainActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
             val focusedId = video.findFocus()?.id
             val transportIds = PlayerControls.transportIds
+            if (focusedId in transportIds &&
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                val visibleIds = transportIds.filter { video.findViewById<View>(it).let { view -> view.isShown && view.isEnabled } }
+                val index = visibleIds.indexOf(focusedId)
+                val next = index + if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else -1
+                if (index >= 0 && next in visibleIds.indices) {
+                    video.showController()
+                    video.findViewById<View>(visibleIds[next]).requestFocus()
+                }
+                return true
+            }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus() &&
                 (focusedId in transportIds || !video.isControllerFullyVisible)) {
                 video.showController()
@@ -581,7 +592,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && bar.hasFocus()) {
                 video.showController()
-                video.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause).requestFocus()
+                video.findViewById<View>(R.id.player_play_pause).requestFocus()
                 return true
             }
         }

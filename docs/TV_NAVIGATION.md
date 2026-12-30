@@ -30,4 +30,4 @@ Remote models may lack Info and Menu. Always verify the Up and OK path. Check th
 
 Each row scrolls independently. Up and Down follow the card’s visible position on the screen, including after horizontal scrolling. Returning from the sidebar still restores the last focused card.
 
-On TV, move right across the transport row to Settings. Open Playback speed, Audio track or Subtitles with OK. Back returns from a settings page to Settings, then closes the dialog. Up from the transport row focuses the back-to-providers action.
+On TV, move right across the transport row to Playback speed and any visible Audio track or Subtitles selectors. Open a selector with OK. Back closes its dialog. The dialog’s Back button sits to the left of its title. Up from the transport row focuses the back-to-providers action.
