@@ -3,6 +3,7 @@ package com.example.sportstv
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.StateListDrawable
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -16,6 +17,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.PlayerControlView
 import java.util.Locale
 
 /** Shared transport actions and playback settings for touch and remote controls. */
@@ -42,6 +44,8 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                     addState(intArrayOf(), host.rounded(Color.WHITE, 24))
                 }
                 stateListAnimator = null
+                foreground = null
+                if (Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false)
                 setPadding(0, 0, 0, 0)
                 when (this) {
                     is ImageButton -> {
@@ -86,6 +90,16 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         video.findViewById<View>(R.id.player_audio).setOnClickListener { open("Audio track") }
         video.findViewById<View>(R.id.player_subtitles).setOnClickListener { open("Subtitles") }
         update()
+    }
+
+    /** Extend the timeout without showing or rebuilding an already visible controller. */
+    fun keepVisibleForNavigation() {
+        if (!video.isControllerFullyVisible) {
+            video.showController()
+        } else {
+            video.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)
+                ?.setShowTimeoutMs(video.controllerShowTimeoutMs)
+        }
     }
 
     fun update() {

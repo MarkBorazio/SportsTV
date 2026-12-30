@@ -1,26 +1,26 @@
 # Design system
 
-Keep the video dominant. Browse uses a charcoal panel with a single lime accent. Reuse the helpers in [SportsMenu.kt](../app/src/main/java/com/example/sportstv/SportsMenu.kt) and the player header in [MainActivity.kt](../app/src/main/java/com/example/sportstv/MainActivity.kt).
+Keep the video dominant. Browse uses a charcoal panel with a configurable accent, blue by default. Reuse the helpers in [SportsMenu.kt](../app/src/main/java/com/example/sportstv/SportsMenu.kt) and the player header in [MainActivity.kt](../app/src/main/java/com/example/sportstv/MainActivity.kt).
 
 | Role | Value |
 | --- | --- |
 | Panel and focused text | #101319 |
 | Active tab background | #28332A |
 | Selected row background | #222F26 |
-| Focus, current feed and timing accents | #C3FA66 |
+| Focus, current feed and timing accents | #2364FF |
 | Primary and secondary text | White and #A5ADBB |
 | Type | 22sp wordmark, 17sp rows, 14sp details, 15sp tabs |
 | Geometry | 14dp row corners, 48dp actions, 58dp minimum rows |
 
-Portrait uses a full-width sheet leaving the top tenth visible. Landscape phones use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use lime with a white outline, other actions use white. The bottom gradient extends behind the transport controls.
+Portrait uses a full-width sheet leaving the top tenth visible. Landscape phones use a right panel up to 430dp wide. Compact heights below 440dp reduce padding. Reserve the width of the panel beside the player in landscape. The playback overlay shows just the channel name and controls. Keep the header visible while scrolling. Hide single tabs. Show one parent destination per page. Focused error actions use the accent with a white outline, other actions use white. The bottom gradient extends behind the transport controls.
 
-Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses a solid lime fill with dark text. Give fixtures room to wrap and keep the league and date subordinate. Use device-local 12-hour times with AM or PM. Omit the local time and channel feeds captions. Use bold red for Unavailable with a darker red on focused rows. Use one fixture layout for every sport. On TV, place the local time at the top right of the tile and center the left-aligned image, title and subtitle stack vertically. On phones, place the icon beside the title and subtitle. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
+Distinguish the persistent current selection from transient D-pad focus. Selected rows use a dark tint and marker. Focus uses the accent fill with a contrasting foreground. Give fixtures room to wrap and keep the league and date subordinate. Use device-local 12-hour times with AM or PM. Omit the local time and channel feeds captions. Use bold red for Unavailable with a darker red on focused rows. Use one fixture layout for every sport. On TV, place the local time at the top right of the tile and center the left-aligned image, title and subtitle stack vertically. On phones, place the icon beside the title and subtitle. Use readable errors with a recovery action. Keep technical exceptions out of viewer messages.
 
 Review the launcher icon and TV banner together when branding changes. Inspect both touch and [remote states](TV_NAVIGATION.md) before signing off.
 
-On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. TV cards share a charcoal gradient from #292E37 to #191D24. The focused card has a bright lime gradient and white outline. Phone menus keep their vertical list.
+On Leanback devices, use a full-screen browser with a persistent left sidebar, a provider / sport / fixture path above the focused title and independent horizontally scrolling card rows. Keep section labels full width. TV cards share a charcoal gradient from #292E37 to #191D24. The focused card has an accent gradient and white outline. Phone menus keep their vertical list.
 
-Align TV sidebar action icons and labels to the same left inset. Use a door and arrow for Exit and retain the focused action’s lime fill.
+Align TV sidebar action icons and labels to the same left inset. Use a door and arrow for Exit and retain the focused action’s accent fill.
 
 Show Back to live as a separate TV sidebar action. Highlight the currently selected channel or broadcast when its guide loads.
 
@@ -36,7 +36,7 @@ TV Browse tiles have a consistent height. Allow one image, up to two title lines
 
 Single-channel live TV providers show availability on the Providers screen. Show the inline checking indicator while probing, then Live, Unavailable or Availability unknown. Selecting the card opens the channel directly. Providers with multiple channels or sports retain their guide navigation.
 
-Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place Play/Pause, rewind 15 seconds and forward 15 seconds on the left. Place playback speed and available audio and subtitle selectors on the right. Phones and TV share 48dp circular controls with white backgrounds and black symbols. Focus uses lime with a white outline. Omit the scrub bar. Keep the centre of the video clear and omit elapsed time from the overlay.
+Playback controls use separate top and bottom gradients. Place the back-to-providers action before the stream title. Place Play/Pause, rewind 15 seconds and forward 15 seconds on the left. Place playback speed and available audio and subtitle selectors on the right. Phones and TV share 48dp circular controls with white backgrounds and black symbols. Focus uses the accent with a white outline. Omit the scrub bar. Keep the centre of the video clear and omit elapsed time from the overlay.
 
 On phones, keep the playback overlay visible while casting. Tapping the player or waiting for the controls timeout must not hide it. Browse and dialogs still take precedence.
 
@@ -45,3 +45,7 @@ On TV, Settings spans the full screen width with 48dp side padding. Phone Settin
 Playback speed is always visible. Show audio and subtitle selectors only when their respective types have more than one supported track. Each selector opens its own dialog with Back to the left of the title. Keep controller transitions immediate on TV to avoid partial controls during dismissal. The TV header pitch shows both penalty areas and goal areas.
 
 TV provider cards show the name below the artwork. Phone rows show the name beside the artwork. Both use a small muted HTML, API or Direct label underneath the name. When availability is known, show it before the source label, separated by a middle dot. On TV, availability and source form one subtitle that wraps naturally to two lines. Keep the checking spinner beside the subtitle. Omit channel counts and sport names from provider tiles. HTML means the app reads the listing from page markup, including JSON embedded in a page. API means the guide comes from a separate JSON endpoint. Direct means the channel catalogue contains a stream address. These labels describe how the app finds streams and do not indicate current availability.
+
+The default accent and launcher and TV banner branding use #2364FF. On the custom RGB picker, a D-pad tap changes one value by one. Holding a direction accelerates repeats after 900 ms. The first launch after the default changes applies the new blue once, and subsequent selections persist.
+
+During TV transport navigation, move focus directly between visible controls and extend the controller timeout without showing it again. Use the controls’ own focus outlines without an additional system highlight.

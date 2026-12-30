@@ -226,3 +226,7 @@ On 27 December 2026, the Melbourne City–Auckland TNT Sports 2 UK selection ret
 ## Additional live broadcasters
 
 On 27 December 2026, the eleven new broadcaster playlists advanced their media sequence over a 15-second interval and decoded locally with FFmpeg. The check covered the published linear feeds for ATG Live, TrillerTV 24/7, Fox Sports News, GLORY Kickboxing, PGA Tour, Racer Select, Sports First TV, SportsGrid, Trace Sport Stars, TSN The Ocho and Unbeaten. Programme schedules and regional access can change. Android playback and navigation remain unverified until an authorized device check.
+
+For RGB picker checks, tap each D-pad direction and verify a single value change of one. Hold a direction and verify accelerated repeats. Check the blue default on upgrade and persistence of a later custom selection.
+
+With video playing on TV, repeatedly move Left and Right across Play, Rewind and Forward without activating them. Check that focus stays on the intended control and the overlay remains stable.

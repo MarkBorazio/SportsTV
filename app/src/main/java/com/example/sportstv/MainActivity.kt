@@ -612,6 +612,12 @@ class MainActivity : AppCompatActivity() {
             }
             return true
         }
+        // Do not send the release of a transport navigation key through PlayerView.
+        if (event.action == KeyEvent.ACTION_UP && !failed && player != null &&
+            video.findFocus()?.id in PlayerControls.transportIds &&
+            (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
             val focusedId = video.findFocus()?.id
             val transportIds = PlayerControls.transportIds
@@ -621,7 +627,7 @@ class MainActivity : AppCompatActivity() {
                 val index = visibleIds.indexOf(focusedId)
                 val next = index + if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else -1
                 if (index >= 0 && next in visibleIds.indices) {
-                    video.showController()
+                    playerControls.keepVisibleForNavigation()
                     video.findViewById<View>(visibleIds[next]).requestFocus()
                 }
                 return true

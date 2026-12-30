@@ -22,7 +22,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
     private val tv = host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     private lateinit var scroll: ScrollView
     private val presets = listOf(
-        "Lime" to AccentTheme.DEFAULT, "Blue" to 0xff64a5ff.toInt(),
+        "Blue" to AccentTheme.DEFAULT, "Lime" to 0xffc3fa66.toInt(),
         "Cyan" to 0xff42d9d0.toInt(), "Violet" to 0xffb39aff.toInt(),
         "Pink" to 0xffff87bc.toInt(), "Coral" to 0xffff806e.toInt(),
         "Amber" to 0xffffc857.toInt(), "White" to Color.WHITE, "Black" to Color.BLACK
@@ -184,8 +184,9 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
             val label = host.caption(componentLabel(name, component), 15, Color.WHITE)
             labels.add(label)
             content.addView(label)
-            val slider = SeekBar(host).apply {
+            val slider = ColorSeekBar(host).apply {
                 max = 255
+                keyProgressIncrement = 1
                 progress = component
                 contentDescription = name
                 progressTintList = android.content.res.ColorStateList.valueOf(accentText)
@@ -197,7 +198,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host) {
                 }
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                        if (fromUser) fromSliders()
+                        fromSliders()
                     }
                     override fun onStartTrackingTouch(bar: SeekBar?) {}
                     override fun onStopTrackingTouch(bar: SeekBar?) {}

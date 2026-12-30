@@ -7,18 +7,29 @@ import kotlin.math.roundToInt
 
 /** Shared accent colors and contrast calculations for the phone and TV interfaces. */
 internal object AccentTheme {
-    const val DEFAULT = 0xffc3fa66.toInt()
+    const val DEFAULT = 0xff2364ff.toInt()
     private const val DARK = 0xff101319.toInt()
     private const val BLACK = 0xff000000.toInt()
     private const val WHITE = -1
     private const val PREFS = "appearance"
     private const val KEY = "accent"
+    private const val DEFAULT_VERSION = "default_version"
+    private const val CURRENT_DEFAULT_VERSION = 1
     var color: Int = DEFAULT
         private set
 
     fun load(context: Context) {
-        color = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, DEFAULT) or 0xff000000.toInt()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Apply the new default once to existing installations, then retain future choices.
+        val version = prefs.getInt(DEFAULT_VERSION, 0)
+        color = migratedColor(prefs.getInt(KEY, DEFAULT), version)
+        if (version < CURRENT_DEFAULT_VERSION) {
+            prefs.edit().putInt(KEY, color).putInt(DEFAULT_VERSION, CURRENT_DEFAULT_VERSION).apply()
+        }
     }
+
+    internal fun migratedColor(saved: Int, version: Int) =
+        if (version < CURRENT_DEFAULT_VERSION) DEFAULT else saved or 0xff000000.toInt()
 
     fun save(context: Context, value: Int) {
         color = value or 0xff000000.toInt()
