@@ -237,4 +237,6 @@ Check portrait Browse with three-button system navigation and gesture navigation
 
 With a simulated cutout, verify the video stays inside the safe area while Browse is open in both orientations. Check that landscape shows the whole frame. On a stream with selectable captions, verify they start off and can be enabled even when only one text track is available.
 
+With Browse open in landscape, tap the video and verify the compact controls appear without closing Browse. Use play and a playback selector, then verify the menu stays open after the controls time out.
+
 With a simulated cutout, check that player scrims and the Browse background extend to the screen edges while controls stay clear of the cutout. Scroll to the last Browse row. In portrait Browse, tap the video and check compact play, seek and playback settings controls. Open the color picker and verify the background dims black.

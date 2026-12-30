@@ -306,8 +306,8 @@ class MainActivity : AppCompatActivity() {
     internal fun showMenuVideoOverlay(overlay: View) {
         if (!failed && player != null) playerControls.showMenuOverlay(overlay)
     }
-    internal fun insetMenuVideoOverlay(overlay: View, left: Int, right: Int) =
-        playerControls.insetMenuOverlay(overlay, left, right)
+    internal fun insetMenuVideoOverlay(overlay: View, left: Int, right: Int, bottom: Int) =
+        playerControls.insetMenuOverlay(overlay, left, right, bottom)
 
     private fun showMenu(index: Int, page: Channel? = null) {
         if (menu?.isShowing == true) return

@@ -198,10 +198,11 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             postDelayed(timeout, 5000)
         }
 
-        fun safeHorizontalInsets(left: Int, right: Int) {
+        fun safeInsets(left: Int, right: Int, bottom: Int) {
             (row.layoutParams as LayoutParams).apply {
                 leftMargin = host.dp(12) + left
                 rightMargin = host.dp(12) + right
+                bottomMargin = host.dp(4) + bottom
                 row.layoutParams = this
             }
         }
@@ -241,8 +242,8 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         (overlay as? MenuOverlay)?.keepVisible()
     }
 
-    fun insetMenuOverlay(overlay: View, left: Int, right: Int) {
-        (overlay as? MenuOverlay)?.safeHorizontalInsets(left, right)
+    fun insetMenuOverlay(overlay: View, left: Int, right: Int, bottom: Int) {
+        (overlay as? MenuOverlay)?.safeInsets(left, right, bottom)
     }
 
     private fun open(page: String) {

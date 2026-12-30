@@ -289,9 +289,13 @@ internal class SportsMenu(
         tabs.setPadding(margin.px() + left, 0, margin.px() + right, 0)
         scroll.setPadding(margin.px() + left, 0, margin.px() + right, 8.px() + phoneInsets.bottom)
         val videoBottom = host.portraitVideoHeight()
-        videoArea.visibility = if (wide) View.GONE else View.VISIBLE
-        videoArea.layoutParams = FrameLayout.LayoutParams(-1, videoBottom, Gravity.TOP)
-        videoOverlay?.let { host.insetMenuVideoOverlay(it, phoneInsets.left, phoneInsets.right) }
+        videoArea.visibility = View.VISIBLE
+        videoArea.layoutParams = FrameLayout.LayoutParams(-1, if (wide) -1 else videoBottom, Gravity.TOP or Gravity.LEFT).apply {
+            if (wide) rightMargin = width + right
+        }
+        videoOverlay?.let {
+            host.insetMenuVideoOverlay(it, phoneInsets.left, if (wide) 0 else right, if (wide) phoneInsets.bottom else 0)
+        }
         panel.layoutParams = FrameLayout.LayoutParams(if (wide) width + right else -1, -1, Gravity.END).apply {
             if (!wide) topMargin = videoBottom
         }
