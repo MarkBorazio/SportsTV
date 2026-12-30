@@ -142,10 +142,9 @@ internal class PlayerControls(private val host: MainActivity, private val video:
     }
 
     /** Transport controls for the small portrait video above Browse. */
-    fun menuOverlay(onVisibilityChanged: (Boolean) -> Unit): View =
-        MenuOverlay(onVisibilityChanged).also { compact = it; it.refresh() }
+    fun menuOverlay(): View = MenuOverlay().also { compact = it; it.refresh() }
 
-    private inner class MenuOverlay(private val onVisibilityChanged: (Boolean) -> Unit) : FrameLayout(host) {
+    private inner class MenuOverlay : FrameLayout(host) {
         private val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         private val buttons = mutableMapOf<Int, View>()
         private val timeout = Runnable { hide() }
@@ -198,9 +197,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
 
         fun keepVisible() {
-            val wasVisible = visibility == View.VISIBLE
             visibility = View.VISIBLE
-            if (!wasVisible) onVisibilityChanged(true)
             removeCallbacks(timeout)
             postDelayed(timeout, 5000)
         }
@@ -214,7 +211,6 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             removeCallbacks(timeout)
             if (visibility == View.VISIBLE) {
                 visibility = View.GONE
-                onVisibilityChanged(false)
             }
         }
 

@@ -313,8 +313,7 @@ class MainActivity : AppCompatActivity() {
         browseInsets = insets
         applyVideoLayout()
     }
-    internal fun menuVideoOverlay(onVisibilityChanged: (Boolean) -> Unit): View =
-        playerControls.menuOverlay(onVisibilityChanged)
+    internal fun menuVideoOverlay(): View = playerControls.menuOverlay()
     internal fun showMenuVideoOverlay(overlay: View) {
         if (!failed && player != null) playerControls.showMenuOverlay(overlay)
     }
@@ -738,7 +737,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun showPhoneSystemBars(): Boolean = !isTv && !pipUi &&
         resources.configuration.let { it.screenWidthDp <= it.screenHeightDp } &&
-        (if (menu?.isShowing == true) menu?.videoControlsVisible == true else playerOverlayVisible && !failed)
+        (menu?.isShowing == true || playerOverlayVisible && !failed)
 
     private fun updatePhoneSystemBars() {
         if (!isTv) window.setPlayerSystemBarsVisible(showPhoneSystemBars())

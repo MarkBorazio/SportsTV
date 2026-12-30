@@ -19,7 +19,7 @@ internal fun Window.enablePhoneEdgeToEdge() {
     }
 }
 
-/** Show both system bars with the portrait player controls. */
+/** Show both system bars with portrait Browse or player controls. */
 @Suppress("DEPRECATION")
 internal fun Window.setPlayerSystemBarsVisible(visible: Boolean) {
     clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)

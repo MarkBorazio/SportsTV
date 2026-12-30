@@ -233,7 +233,7 @@ With video playing on TV, repeatedly move Left and Right across Play, Rewind and
 
 For phone Browse layout changes, select a playing stream through Browse and capture portrait Browse with the video visible above it. Check the hamburger, full-screen Settings, and safe areas with a simulated cutout. Rotate with Browse open and closed and verify the entire video frame remains visible. Restore emulator rotation and cutout settings afterward.
 
-Check portrait Browse with three-button system navigation and gesture navigation. The navigation bar should appear only in portrait Browse. Close Browse and rotate to landscape to check that the player controls use the available bottom space. Verify compact speed, audio and subtitle buttons follow the same availability rules as landscape.
+Check portrait Browse with three-button system navigation and gesture navigation. Both system bars should remain visible while Browse is open, including after controls time out. Close Browse and rotate to landscape to check that the player controls use the available bottom space. Verify compact speed, audio and subtitle buttons follow the same availability rules as landscape.
 
 With a simulated cutout, verify the video stays inside the safe area while Browse is open in both orientations. Check that landscape shows the whole frame. On a stream with selectable captions, verify they start off and can be enabled even when only one text track is available.
 
