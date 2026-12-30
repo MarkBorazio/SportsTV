@@ -42,8 +42,10 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
             setBackgroundDrawableResource(android.R.color.black)
             setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-            @Suppress("DEPRECATION")
-            decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
+            if (!tv) setPlayerSystemBarsVisible(false) else {
+                @Suppress("DEPRECATION")
+                decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
+            }
         }
     }
 

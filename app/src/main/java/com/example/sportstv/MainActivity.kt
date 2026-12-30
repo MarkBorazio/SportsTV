@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
         private set
     private lateinit var playerRoot: FrameLayout
     private var phoneInsets = Insets.NONE
+    private var browseInsets: Insets? = null
+    private var playerOverlayVisible = false
     private var menuWidth = 0
     private var portraitMenu = false
     private lateinit var bar: LinearLayout
@@ -234,6 +236,8 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
+            playerOverlayVisible = it == View.VISIBLE
+            updatePhoneSystemBars()
             bar.visibility = when {
                 pipUi || menu?.isShowing == true -> View.GONE
                 player == null || failed -> View.VISIBLE
@@ -261,9 +265,10 @@ class MainActivity : AppCompatActivity() {
     /** Total portrait space above Browse, including the top safe inset. */
     internal fun portraitVideoHeight(): Int {
         if (!::playerRoot.isInitialized) return 0
-        val width = (playerRoot.width - phoneInsets.left - phoneInsets.right).coerceAtLeast(0)
-        val height = (playerRoot.height - phoneInsets.top - phoneInsets.bottom).coerceAtLeast(0)
-        return phoneInsets.top + minOf(width * 9 / 16, height * 42 / 100)
+        val safe = browseInsets ?: phoneInsets
+        val width = (playerRoot.width - safe.left - safe.right).coerceAtLeast(0)
+        val height = (playerRoot.height - safe.top - safe.bottom).coerceAtLeast(0)
+        return safe.top + minOf(width * 9 / 16, height * 42 / 100)
     }
 
     /** The video and gradients fill the window. Only interactive controls use insets. */
@@ -285,7 +290,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyVideoLayout() {
         if (!::video.isInitialized) return
         val insetVideo = !isTv && !pipUi && (portraitMenu || menuWidth > 0)
-        val safe = if (insetVideo) phoneInsets else Insets.NONE
+        val safe = if (insetVideo) browseInsets ?: phoneInsets else Insets.NONE
         val height = if (portraitMenu && !pipUi) (portraitVideoHeight() - safe.top).coerceAtLeast(0) else -1
         val right = menuWidth + safe.right
         val bottom = if (portraitMenu && !pipUi) 0 else safe.bottom
@@ -301,8 +306,15 @@ class MainActivity : AppCompatActivity() {
     private fun showChannels() = showMenu(0)
 
     internal fun isBrowseShowing() = menu?.isShowing == true
+    internal fun isTvDevice() = isTv
 
-    internal fun menuVideoOverlay(): View = playerControls.menuOverlay()
+    internal fun updateBrowseInsets(insets: Insets?) {
+        if (browseInsets == insets) return
+        browseInsets = insets
+        applyVideoLayout()
+    }
+    internal fun menuVideoOverlay(onVisibilityChanged: (Boolean) -> Unit): View =
+        playerControls.menuOverlay(onVisibilityChanged)
     internal fun showMenuVideoOverlay(overlay: View) {
         if (!failed && player != null) playerControls.showMenuOverlay(overlay)
     }
@@ -322,6 +334,7 @@ class MainActivity : AppCompatActivity() {
         }.also {
             it.onPanelLayoutChanged = { width, portrait -> resizeVideo(width, portrait) }
             it.setOnDismissListener {
+                updateBrowseInsets(null)
                 resizeVideo(0)
                 if (failed || player == null) {
                     bar.visibility = View.VISIBLE
@@ -634,6 +647,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        updatePhoneSystemBars()
         // PlayerView resizes with its parent. Keep the same player and live window.
         menu?.takeIf { it.isShowing }?.resize(newConfig) ?: resizeVideo(0)
     }
@@ -722,12 +736,19 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    internal fun showPhoneSystemBars(): Boolean = !isTv && !pipUi &&
+        resources.configuration.let { it.screenWidthDp <= it.screenHeightDp } &&
+        (if (menu?.isShowing == true) menu?.videoControlsVisible == true else playerOverlayVisible && !failed)
+
+    private fun updatePhoneSystemBars() {
+        if (!isTv) window.setPlayerSystemBarsVisible(showPhoneSystemBars())
+    }
+
     @Suppress("DEPRECATION")
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            (if (!isTv) View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0)
+        if (!hasFocus) return
+        if (!isTv) updatePhoneSystemBars() else window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }
 }

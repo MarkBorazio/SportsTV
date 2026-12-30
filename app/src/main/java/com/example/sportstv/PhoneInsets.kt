@@ -19,16 +19,21 @@ internal fun Window.enablePhoneEdgeToEdge() {
     }
 }
 
-/** Browse shows the navigation bar only in portrait. The player stays immersive. */
+/** Show both system bars with the portrait player controls. */
 @Suppress("DEPRECATION")
-internal fun Window.setBrowseNavigationVisible(visible: Boolean) {
-    val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+internal fun Window.setPlayerSystemBarsVisible(visible: Boolean) {
+    clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+    val flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
         View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
         View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-        (if (visible) 0 else View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+        (if (visible) 0 else View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
     if (decorView.systemUiVisibility != flags) decorView.systemUiVisibility = flags
+    statusBarColor = 0xff101319.toInt()
     navigationBarColor = 0xff101319.toInt()
-    WindowCompat.getInsetsController(this, decorView).isAppearanceLightNavigationBars = false
+    WindowCompat.getInsetsController(this, decorView).apply {
+        isAppearanceLightStatusBars = false
+        isAppearanceLightNavigationBars = false
+    }
     if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = visible
 }
 

@@ -142,12 +142,13 @@ internal class PlayerControls(private val host: MainActivity, private val video:
     }
 
     /** Transport controls for the small portrait video above Browse. */
-    fun menuOverlay(): View = MenuOverlay().also { compact = it; it.refresh() }
+    fun menuOverlay(onVisibilityChanged: (Boolean) -> Unit): View =
+        MenuOverlay(onVisibilityChanged).also { compact = it; it.refresh() }
 
-    private inner class MenuOverlay : FrameLayout(host) {
+    private inner class MenuOverlay(private val onVisibilityChanged: (Boolean) -> Unit) : FrameLayout(host) {
         private val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         private val buttons = mutableMapOf<Int, View>()
-        private val timeout = Runnable { visibility = View.GONE }
+        private val timeout = Runnable { hide() }
 
         init {
             isClickable = true
@@ -177,7 +178,11 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                     background = host.surface(Color.WHITE, radius = 20)
                     stateListAnimator = null
                     setPadding(0, 0, 0, 0)
-                    setOnClickListener { run(); refresh(); keepVisible() }
+                    setOnClickListener {
+                        run()
+                        refresh()
+                        if (dialog?.isShowing == true) holdVisible() else keepVisible()
+                    }
                 }
                 buttons[id] = button
                 row.addView(button, LinearLayout.LayoutParams(host.dp(40), host.dp(40)).apply { marginEnd = host.dp(4) })
@@ -189,13 +194,28 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             add(R.id.player_speed, "Playback speed", R.drawable.player_speed) { open("Playback speed") }
             add(R.id.player_audio, "Audio track", R.drawable.player_audio) { open("Audio track") }
             add(R.id.player_subtitles, "Subtitles", R.drawable.player_subtitles) { open("Subtitles") }
-            setOnClickListener { visibility = View.GONE; removeCallbacks(timeout) }
+            setOnClickListener { hide() }
         }
 
         fun keepVisible() {
+            val wasVisible = visibility == View.VISIBLE
             visibility = View.VISIBLE
+            if (!wasVisible) onVisibilityChanged(true)
             removeCallbacks(timeout)
             postDelayed(timeout, 5000)
+        }
+
+        fun holdVisible() {
+            keepVisible()
+            removeCallbacks(timeout)
+        }
+
+        private fun hide() {
+            removeCallbacks(timeout)
+            if (visibility == View.VISIBLE) {
+                visibility = View.GONE
+                onVisibilityChanged(false)
+            }
         }
 
         fun safeInsets(left: Int, right: Int, bottom: Int) {
@@ -232,7 +252,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
 
         override fun onDetachedFromWindow() {
-            removeCallbacks(timeout)
+            hide()
             if (compact === this) compact = null
             super.onDetachedFromWindow()
         }
@@ -252,12 +272,13 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         if (!host.isBrowseShowing()) {
             video.showController()
             video.controllerShowTimeoutMs = 0
-        }
+        } else compact?.holdVisible()
         val sheet = SettingsDialog(player, page)
         dialog = sheet
         sheet.setOnDismissListener {
             dialog = null
             host.updateControllerPolicy()
+            if (host.isBrowseShowing()) compact?.keepVisible()
             if (!host.isBrowseShowing() && video.isShown && video.useController) {
                 video.showController()
                 val id = when (page) {
@@ -269,6 +290,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             }
         }
         sheet.show()
+        if (!host.isTvDevice()) sheet.window?.setPlayerSystemBarsVisible(host.showPhoneSystemBars())
         sheet.window?.setBackgroundDrawableResource(android.R.color.transparent)
         sheet.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         sheet.window?.setLayout(minOf(host.dp(420), host.resources.displayMetrics.widthPixels - host.dp(32)), -2)

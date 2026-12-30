@@ -109,6 +109,8 @@ internal class SportsMenu(
     private var phoneInsets = Insets.NONE
     private val videoArea = FrameLayout(host)
     private var videoOverlay: View? = null
+    var videoControlsVisible = false
+        private set
     private var phoneHead: View? = null
     @Volatile private var request = 0
     private var section = Tab.PROVIDERS
@@ -154,10 +156,17 @@ internal class SportsMenu(
             root.observePhoneSafeArea { insets ->
                 if (phoneInsets != insets) {
                     phoneInsets = insets
-                    if (isShowing) root.post { resize(host.resources.configuration) }
+                    if (isShowing) {
+                        host.updateBrowseInsets(insets)
+                        root.post { resize(host.resources.configuration) }
+                    }
                 }
             }
-            videoOverlay = host.menuVideoOverlay().also { overlay ->
+            videoOverlay = host.menuVideoOverlay { visible ->
+                videoControlsVisible = visible
+                val config = host.resources.configuration
+                window?.setPlayerSystemBarsVisible(visible && config.screenWidthDp <= config.screenHeightDp)
+            }.also { overlay ->
                 videoArea.addView(overlay, FrameLayout.LayoutParams(-1, -1))
                 videoArea.setOnClickListener { host.showMenuVideoOverlay(overlay) }
             }
@@ -259,7 +268,7 @@ internal class SportsMenu(
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setDimAmount(0f)
             setLayout(-1, -1)
-            if (!tv) setBrowseNavigationVisible(host.resources.configuration.let { it.screenWidthDp <= it.screenHeightDp })
+            if (!tv) setPlayerSystemBarsVisible(videoControlsVisible && host.resources.configuration.let { it.screenWidthDp <= it.screenHeightDp })
             else {
                 @Suppress("DEPRECATION")
                 decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
@@ -275,7 +284,7 @@ internal class SportsMenu(
             return
         }
         val wide = config.screenWidthDp > config.screenHeightDp
-        window?.setBrowseNavigationVisible(!wide)
+        window?.setPlayerSystemBarsVisible(videoControlsVisible && !wide)
         val compact = config.screenHeightDp < 440
         panel.background = host.rounded(ink, if (wide) 0 else 26)
         val margin = if (compact) 12 else 20
