@@ -185,7 +185,9 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             add(R.id.player_rewind_15, "−15") { video.player?.let { seek(it, -15_000) } }
             add(R.id.player_forward_15, "+15") { video.player?.let { seek(it, 15_000) } }
             row.addView(View(host), LinearLayout.LayoutParams(0, 1, 1f))
-            add(R.id.player_speed, "Playback settings", R.drawable.menu_settings) { open("Playback settings") }
+            add(R.id.player_speed, "Playback speed", R.drawable.player_speed) { open("Playback speed") }
+            add(R.id.player_audio, "Audio track", R.drawable.player_audio) { open("Audio track") }
+            add(R.id.player_subtitles, "Subtitles", R.drawable.player_subtitles) { open("Subtitles") }
             setOnClickListener { visibility = View.GONE; removeCallbacks(timeout) }
         }
 
@@ -216,10 +218,11 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 setImageResource(if (pause) R.drawable.player_pause else R.drawable.player_play)
                 contentDescription = if (pause) "Pause" else "Play"
             }
-            for (id in listOf(R.id.player_play_pause, R.id.player_rewind_15, R.id.player_forward_15, R.id.player_speed)) {
+            for (id in listOf(R.id.player_play_pause, R.id.player_rewind_15, R.id.player_forward_15, R.id.player_speed,
+                R.id.player_audio, R.id.player_subtitles)) {
                 val source = video.findViewById<View>(id)
                 buttons[id]?.apply {
-                    visibility = View.VISIBLE
+                    visibility = if (id == R.id.player_audio || id == R.id.player_subtitles) source.visibility else View.VISIBLE
                     isEnabled = source.isEnabled
                     alpha = source.alpha
                 }
@@ -325,18 +328,6 @@ internal class PlayerControls(private val host: MainActivity, private val video:
                 if (selected) button.post { button.requestFocus() }
             }
             when (page) {
-                "Playback settings" -> {
-                    val pages = mutableListOf("Playback speed")
-                    for ((label, type) in listOf("Audio track" to C.TRACK_TYPE_AUDIO, "Subtitles" to C.TRACK_TYPE_TEXT)) {
-                        val count = player.currentTracks.groups.filter { it.type == type }.sumOf { group ->
-                            (0 until group.length).count { group.isTrackSupported(it) }
-                        }
-                        if (count > 1) pages.add(label)
-                    }
-                    pages.forEach { destination ->
-                        option(destination) { video.post { open(destination) } }
-                    }
-                }
                 "Playback speed" -> speeds.forEach { speed ->
                     option(if (speed == 1f) "Normal" else speed.toString() + "×", player.playbackParameters.speed == speed) {
                         if (player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH)) player.setPlaybackSpeed(speed)

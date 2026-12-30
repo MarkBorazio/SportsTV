@@ -259,8 +259,11 @@ internal class SportsMenu(
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setDimAmount(0f)
             setLayout(-1, -1)
-            @Suppress("DEPRECATION")
-            decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
+            if (!tv) setBrowseNavigationVisible(host.resources.configuration.let { it.screenWidthDp <= it.screenHeightDp })
+            else {
+                @Suppress("DEPRECATION")
+                decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
+            }
         }
     }
 
@@ -272,6 +275,7 @@ internal class SportsMenu(
             return
         }
         val wide = config.screenWidthDp > config.screenHeightDp
+        window?.setBrowseNavigationVisible(!wide)
         val compact = config.screenHeightDp < 440
         panel.background = host.rounded(ink, if (wide) 0 else 26)
         val margin = if (compact) 12 else 20
@@ -284,7 +288,7 @@ internal class SportsMenu(
             margin.px() + right, 0)
         tabs.setPadding(margin.px() + left, 0, margin.px() + right, 0)
         scroll.setPadding(margin.px() + left, 0, margin.px() + right, 8.px() + phoneInsets.bottom)
-        val videoBottom = phoneInsets.top + host.portraitVideoHeight()
+        val videoBottom = host.portraitVideoHeight()
         videoArea.visibility = if (wide) View.GONE else View.VISIBLE
         videoArea.layoutParams = FrameLayout.LayoutParams(-1, videoBottom, Gravity.TOP)
         videoOverlay?.let { host.insetMenuVideoOverlay(it, phoneInsets.left, phoneInsets.right) }

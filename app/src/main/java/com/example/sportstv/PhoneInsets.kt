@@ -9,7 +9,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.graphics.Insets
 
-/** Keep phone content clear of cutouts, system bars and gesture areas in immersive mode. */
+/** Keep phone content clear of display cutouts and visible system bars. */
 internal fun Window.enablePhoneEdgeToEdge() {
     WindowCompat.setDecorFitsSystemWindows(this, false)
     if (Build.VERSION.SDK_INT >= 28) {
@@ -19,10 +19,22 @@ internal fun Window.enablePhoneEdgeToEdge() {
     }
 }
 
+/** Browse shows the navigation bar only in portrait. The player stays immersive. */
+@Suppress("DEPRECATION")
+internal fun Window.setBrowseNavigationVisible(visible: Boolean) {
+    val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+        (if (visible) 0 else View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
+    if (decorView.systemUiVisibility != flags) decorView.systemUiVisibility = flags
+    navigationBarColor = 0xff101319.toInt()
+    WindowCompat.getInsetsController(this, decorView).isAppearanceLightNavigationBars = false
+    if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = visible
+}
+
 internal fun View.observePhoneSafeArea(onChanged: (Insets) -> Unit) {
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-        val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
-            WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.mandatorySystemGestures())
+        val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         onChanged(safe)
         insets
     }

@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.StateListDrawable
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.Insets
 import android.app.Dialog
 import android.app.PictureInPictureParams
 import android.app.PictureInPictureUiState
@@ -21,6 +22,7 @@ import androidx.media3.cast.CastPlayer
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import java.net.URI
 import java.util.concurrent.Executors
 
@@ -29,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     internal lateinit var video: PlayerView
         private set
     private lateinit var playerRoot: FrameLayout
-    private var edgeScrim: PhoneEdgeScrim? = null
+    private var phoneInsets = Insets.NONE
     private var menuWidth = 0
     private var portraitMenu = false
     private lateinit var bar: LinearLayout
@@ -139,15 +141,14 @@ class MainActivity : AppCompatActivity() {
         if (!isTv) window.enablePhoneEdgeToEdge()
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         playerRoot = root
-        if (!isTv) {
-            edgeScrim = PhoneEdgeScrim({ dp(it) }) { root.paddingTop to root.paddingBottom }
-            root.background = edgeScrim
-        }
-        if (!isTv) root.applyPhoneSafeArea {
-            if (!pipUi) {
-                root.invalidate()
-                applyVideoLayout()
-                menu?.takeIf { it.isShowing }?.resize(resources.configuration)
+        if (!isTv) root.observePhoneSafeArea { insets ->
+            if (phoneInsets != insets) {
+                phoneInsets = insets
+                applyPlayerInsets()
+                if (!pipUi) {
+                    applyVideoLayout()
+                    menu?.takeIf { it.isShowing }?.resize(resources.configuration)
+                }
             }
         }
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
@@ -201,6 +202,7 @@ class MainActivity : AppCompatActivity() {
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         cast.button()?.let { bar.addView(it, dp(48), dp(48)) }
         root.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        if (!isTv) applyPlayerInsets()
         playbackPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -231,9 +233,6 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
-            edgeScrim?.setVisibleEdges(
-                !pipUi && menu?.isShowing != true && (it == View.VISIBLE || failed || player == null),
-                !pipUi && menu?.isShowing != true && it == View.VISIBLE && !failed && player != null)
             bar.visibility = when {
                 pipUi || menu?.isShowing == true -> View.GONE
                 player == null || failed -> View.VISIBLE
@@ -258,17 +257,31 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    /** Height available to the portrait player above Browse, inside the safe area. */
+    /** Height of the edge-to-edge portrait player above Browse. */
     internal fun portraitVideoHeight(): Int {
         if (!::playerRoot.isInitialized) return 0
-        val width = (playerRoot.width - playerRoot.paddingLeft - playerRoot.paddingRight).coerceAtLeast(0)
-        val height = (playerRoot.height - playerRoot.paddingTop - playerRoot.paddingBottom).coerceAtLeast(0)
+        val width = playerRoot.width.coerceAtLeast(0)
+        val height = playerRoot.height.coerceAtLeast(0)
         return minOf(width * 9 / 16, height * 42 / 100)
+    }
+
+    /** The video and gradients fill the window. Only interactive controls use insets. */
+    private fun applyPlayerInsets() {
+        if (isTv || !::bar.isInitialized || !::video.isInitialized || pipUi) return
+        val safe = phoneInsets
+        bar.setPadding(dp(24) + safe.left, dp(20) + safe.top, dp(24) + safe.right, dp(30))
+        val side = resources.getDimensionPixelSize(R.dimen.player_transport_inset)
+        video.findViewById<View>(androidx.media3.ui.R.id.exo_bottom_bar)?.setPadding(
+            side + safe.left, dp(36), side + safe.right, dp(16) + safe.bottom)
     }
 
     private fun resizeVideo(panelWidth: Int, portrait: Boolean = false) {
         menuWidth = panelWidth
         portraitMenu = portrait
+        if (!isTv && ::video.isInitialized) {
+            video.resizeMode = if (panelWidth > 0 && !portrait)
+                AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
         applyVideoLayout()
     }
 
@@ -302,7 +315,6 @@ class MainActivity : AppCompatActivity() {
         if (index == 0 && page == null && previous != null) {
             video.useController = false
             bar.visibility = View.GONE
-            edgeScrim?.setVisibleEdges(false, false)
             if (previous.reopenProviders(source, fixture?.url)) return
         }
         menu = SportsMenu(this, guideWorker, source, fixture?.url, menuMemory, ::confirmExit, ::showSettings) { url, name, match ->
@@ -313,7 +325,6 @@ class MainActivity : AppCompatActivity() {
                 resizeVideo(0)
                 if (failed || player == null) {
                     bar.visibility = View.VISIBLE
-                    edgeScrim?.setVisibleEdges(true, false)
                     if (failed) retry.requestFocus()
                 } else {
                     video.useController = true
@@ -324,7 +335,6 @@ class MainActivity : AppCompatActivity() {
                 updatePipParams()
             }
             video.useController = false
-            edgeScrim?.setVisibleEdges(false, false)
             bar.visibility = View.GONE
             it.display(index, page)
             updatePipParams()
@@ -510,7 +520,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun fail(message: String, detail: String?) {
         failed = true
-        edgeScrim?.setVisibleEdges(menu?.isShowing != true && !pipUi, false)
         updatePipParams()
         video.useController = false
         video.visibility = View.INVISIBLE
@@ -586,13 +595,13 @@ class MainActivity : AppCompatActivity() {
         pipUi = inPip
         if (!::video.isInitialized || !::playbackPanel.isInitialized) return
         if (inPip) {
-            playerRoot.setPadding(0, 0, 0, 0)
             resizeVideo(0)
             video.hideController()
             video.useController = false
             bar.visibility = View.GONE
             playbackPanel.visibility = View.GONE
         } else {
+            applyPlayerInsets()
             if (!isTv) androidx.core.view.ViewCompat.requestApplyInsets(playerRoot)
             playbackPanel.visibility = View.VISIBLE
             video.useController = !failed && menu?.isShowing != true
