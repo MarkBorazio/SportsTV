@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     private var refreshed = false
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
+    private lateinit var releaseUpdater: ReleaseUpdater
     private var settingsNavigation: SettingsNavigation? = null
     private var restoreBrowseAfterPip = false
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
@@ -129,6 +130,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        releaseUpdater = ReleaseUpdater(this)
         val prefs = getPreferences(0)
         // Discard legacy addresses entered manually, retaining provider selections.
         val saved = prefs.getString("url", null)
@@ -716,7 +718,15 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    internal fun checkForUpdates() = releaseUpdater.show()
+
+    override fun onResume() {
+        super.onResume()
+        if (::releaseUpdater.isInitialized) releaseUpdater.resume()
+    }
+
     override fun onDestroy() {
+        if (::releaseUpdater.isInitialized) releaseUpdater.close()
         menu?.setOnDismissListener(null)
         menu?.dismiss()
         settingsNavigation?.dismissDialog()

@@ -4,6 +4,8 @@ One Kotlin app module targets Android phones and TV. The manifest exposes the sa
 
 SportsApplication loads the persisted accent before views are created. Navigation 3 displays Settings over the player with a vertical slide in and out. The destination fills the available width on phones and TV. Settings saves changes locally and restyles the player controls and Browse in place when the screen closes, keeping the active player attached. AccentTheme calculates contrasting foregrounds and readable accent text.
 
+Settings also opens the GitHub release list through [ReleaseUpdater](../app/src/main/java/com/example/sportstv/ReleaseUpdater.kt). Downloads stay in the app cache. The updater checks the APK package, signing certificate and build number before opening the Android installer. See [signed APK updates](RELEASING.md) for signing and publication.
+
 ## From selection to playback
 
 1. [SportsMenu](../app/src/main/java/com/example/sportstv/SportsMenu.kt) displays providers immediately. Sports loads fixtures on the guide executor. Provider selects the listing, feed and resolver functions. Guide normalizes provider timestamps to epoch milliseconds. FixtureTimes formats both date and time using the same device zone. Browse opens directly to Providers. Single-channel live TV providers open playback directly from Providers and show availability there. Other providers own their channel lists and sports guides. A request counter prevents a late result from replacing a newer tab. Returning from a fixture restores the cached list, scroll offset and focus.

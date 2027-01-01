@@ -66,6 +66,16 @@ internal class SettingsScreen(private val host: MainActivity, private val onBack
         val info = host.packageManager.getPackageInfo(host.packageName, 0)
         content.addView(host.caption("Version ${info.versionName} · Build ${PackageInfoCompat.getLongVersionCode(info)}",
             15, 0xffa5adbb.toInt()).apply { setPadding(0, host.dp(12), 0, host.dp(20)) })
+        content.addView(host.caption("App updates", 21, Color.WHITE, true).apply {
+            setPadding(0, 0, 0, host.dp(10))
+        })
+        content.addView(host.caption("Check for updates", 17, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            isFocusable = true
+            background = host.surface(0xff252c35.toInt(), radius = 12)
+            setOnClickListener { host.checkForUpdates() }
+        }, -1, host.dp(48))
+        content.addView(View(host), -1, host.dp(20))
         content.addView(host.caption("Accent color", 21, Color.WHITE, true).apply {
             setPadding(0, 0, 0, host.dp(10))
         })

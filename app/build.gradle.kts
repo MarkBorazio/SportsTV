@@ -12,9 +12,20 @@ android {
         applicationId = "com.example.sportstv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
+        versionCode = providers.gradleProperty("buildNumber").orNull?.toIntOrNull() ?: 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    val signingPath = System.getenv("SPORTSTV_KEYSTORE_PATH")
+    if (signingPath != null) {
+        signingConfigs.create("distribution") {
+            storeFile = file(signingPath)
+            storePassword = System.getenv("SPORTSTV_STORE_PASSWORD")
+            keyAlias = System.getenv("SPORTSTV_KEY_ALIAS")
+            keyPassword = System.getenv("SPORTSTV_KEY_PASSWORD")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("distribution")
     }
 
     buildFeatures {
