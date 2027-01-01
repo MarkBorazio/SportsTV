@@ -1,3 +1,5 @@
+For Settings navigation changes, verify the full-width destination in phone portrait and landscape and on TV. Check Back returns to Browse. With actual video playing, background the phone from both Browse and Settings and confirm PiP contains video. Expand PiP and check the previous screen returns.
+
 # Testing Sports TV
 
 Check Settings from Browse on phone and TV and confirm it is absent from the player overlay. Select a dark and a light preset, adjust each RGB slider, and verify the decimal and hexadecimal labels and preview. Confirm playback continues without a player restart when returning to the stream. Reopen the app to confirm persistence, verify focus contrast and restore the default preset afterward.
@@ -240,3 +242,7 @@ With a simulated cutout, verify the video stays inside the safe area while Brows
 With Browse open in landscape, tap the video and verify the compact controls appear without closing Browse. Use play and a playback selector, then verify the menu stays open after the controls time out.
 
 With a simulated cutout, check that player scrims and the Browse background extend to the screen edges while controls stay clear of the cutout. Scroll to the last Browse row. In portrait Browse, tap the video and check compact play, seek and playback settings controls. Open the color picker and verify the background dims black.
+
+## Public debug APK downloads
+
+The Publish debug APK workflow runs when its workflow file changes on main or when manually dispatched. It creates a public prerelease with a downloadable APK. The runner signs the debug build with its own key, so it may not update an existing installation signed with another key. Production updates require a stable signing key managed outside the repository.

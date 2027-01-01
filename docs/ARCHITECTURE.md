@@ -2,7 +2,7 @@
 
 One Kotlin app module targets Android phones and TV. The manifest exposes the same activity through the standard and Leanback launchers. Touch is optional. See [build settings](../app/build.gradle.kts) for SDK and Media3 versions.
 
-SportsApplication loads the persisted accent before views are created. Settings saves changes locally and restyles the player controls and Browse in place when the screen closes, keeping the active player attached. AccentTheme calculates contrasting foregrounds and readable accent text.
+SportsApplication loads the persisted accent before views are created. Navigation 3 displays Settings over the player with a vertical slide in and out. The destination fills the available width on phones and TV. Settings saves changes locally and restyles the player controls and Browse in place when the screen closes, keeping the active player attached. AccentTheme calculates contrasting foregrounds and readable accent text.
 
 ## From selection to playback
 
@@ -14,7 +14,7 @@ SportsApplication loads the persisted accent before views are created. Settings 
 
 ## Lifecycle
 
-Rotation and size changes resize the existing PlayerView and any visible menu without restarting playback. On phones, active local playback can enter Android picture-in-picture when the app is backgrounded. Hide the overlay in PiP and keep playing while the window is visible. On stop, release local playback even if Android still reports PiP mode. Dismissing PiP leaves playback paused on the next launch. Keep an active Cast session on other stops. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
+Rotation and size changes resize the existing PlayerView and any visible menu without restarting playback. On phones, active local playback enters Android picture-in-picture when the app is backgrounded, including from Browse or Settings. Browse is restored when returning from PiP, and Settings remains open underneath it. Hide the overlay in PiP and keep playing while the window is visible. On stop, release local playback even if Android still reports PiP mode. Dismissing PiP leaves playback paused on the next launch. Keep an active Cast session on other stops. For local playback remember pause state and on-demand position, invalidate pending playback and release the player. Live streams restart at their default position. Saved instance state handles activity recreation. On destroy, dismiss the menu and shut down both executors. Late guide results must also check dialog and activity lifetime.
 
 Keep parsing in the [provider layer](STREAM_PROVIDERS.md). Keep UI, focus and lifecycle work on the main thread. The player and guide have independent request lifetimes.
 

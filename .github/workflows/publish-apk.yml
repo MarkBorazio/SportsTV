@@ -1,0 +1,37 @@
+name: Publish debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-apk.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Build debug APK
+        run: sh gradlew assembleDebug --quiet
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk sports-tv-debug.apk
+          tag="apk-${GITHUB_SHA}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" sports-tv-debug.apk \
+              --target "$GITHUB_SHA" --prerelease --title "Sports TV debug APK" \
+              --notes "Debug build from $GITHUB_SHA. Signed by the GitHub Actions runner. If Android reports a signature conflict, this APK cannot update an installation signed with a different key."
+          fi

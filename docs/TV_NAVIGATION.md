@@ -32,6 +32,6 @@ Each row scrolls independently. Up and Down follow the card’s visible position
 
 Back moves to the previous guide level. Back to live closes Browse from any level. When a guide finishes loading, focus the currently selected broadcast or channel if present, unless the user has moved focus to the sidebar.
 
-In Settings, move with the D-pad through the preset grid and Custom color. In the custom dialog, move to each RGB slider and use Left or Right to adjust it. Back dismisses the dialog.
+Settings opens and closes with a vertical slide. In Settings, move with the D-pad through the preset grid and Custom color. In the custom dialog, move to each RGB slider and use Left or Right to adjust it. Back dismisses the dialog.
 
 On TV, move right across the transport row to Playback speed and any visible Audio track or Subtitles selectors. Open a selector with OK. Back closes its dialog. The dialog’s Back button sits to the left of its title. Up from the transport row focuses the back-to-providers action.

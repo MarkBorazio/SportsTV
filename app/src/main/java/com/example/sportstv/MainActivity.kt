@@ -66,6 +66,8 @@ class MainActivity : AppCompatActivity() {
     private var refreshed = false
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
+    private var settingsNavigation: SettingsNavigation? = null
+    private var restoreBrowseAfterPip = false
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
     private val playerControls by lazy { PlayerControls(this, video) }
 
@@ -335,7 +337,10 @@ class MainActivity : AppCompatActivity() {
             it.setOnDismissListener {
                 updateBrowseInsets(null)
                 resizeVideo(0)
-                if (failed || player == null) {
+                if (settingsNavigation != null || pipUi) {
+                    video.useController = false
+                    bar.visibility = View.GONE
+                } else if (failed || player == null) {
                     bar.visibility = View.VISIBLE
                     if (failed) retry.requestFocus()
                 } else {
@@ -354,15 +359,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun showSettings() {
-        val screen = SettingsScreen(this)
-        screen.setOnDismissListener {
-            if (!isFinishing && !isDestroyed) {
-                if (screen.changed) refreshAppearance()
+        if (settingsNavigation != null) return
+        lateinit var navigation: SettingsNavigation
+        navigation = SettingsNavigation(this) {
+            if (settingsNavigation === navigation && !isFinishing && !isDestroyed) {
+                playerRoot.removeView(navigation.view)
+                navigation.view.disposeComposition()
+                settingsNavigation = null
+                if (navigation.changed) refreshAppearance()
                 menu = null
-                showMenu(0)
+                if (!pipUi) showMenu(0)
+                updatePipParams()
+                updatePhoneSystemBars()
             }
         }
-        screen.show()
+        settingsNavigation = navigation
+        video.useController = false
+        bar.visibility = View.GONE
+        playerRoot.addView(navigation.view, FrameLayout.LayoutParams(-1, -1))
+        updatePipParams()
+        updatePhoneSystemBars()
     }
 
     /** Restyle controls in place. Keep the PlayerView and its player attached. */
@@ -575,8 +591,7 @@ class MainActivity : AppCompatActivity() {
     private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&
         packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
         player is ExoPlayer && player?.playWhenReady == true && !failed &&
-        player?.playbackState in listOf(Player.STATE_BUFFERING, Player.STATE_READY) &&
-        menu?.isShowing != true
+        player?.playbackState in listOf(Player.STATE_BUFFERING, Player.STATE_READY)
 
     @RequiresApi(26)
     private fun pipParams(): PictureInPictureParams {
@@ -607,6 +622,15 @@ class MainActivity : AppCompatActivity() {
         pipUi = inPip
         if (!::video.isInitialized || !::playbackPanel.isInitialized) return
         if (inPip) {
+            settingsNavigation?.dismissDialog()
+            settingsNavigation?.view?.visibility = View.GONE
+            if (menu?.isShowing == true) {
+                restoreBrowseAfterPip = true
+                menu?.setOnDismissListener(null)
+                menu?.dismiss()
+                menu = null
+                updateBrowseInsets(null)
+            }
             resizeVideo(0)
             video.hideController()
             video.useController = false
@@ -616,8 +640,13 @@ class MainActivity : AppCompatActivity() {
             applyPlayerInsets()
             if (!isTv) androidx.core.view.ViewCompat.requestApplyInsets(playerRoot)
             playbackPanel.visibility = View.VISIBLE
-            video.useController = !failed && menu?.isShowing != true
-            if (failed || player == null) bar.visibility = View.VISIBLE
+            settingsNavigation?.view?.visibility = View.VISIBLE
+            video.useController = !failed && menu?.isShowing != true && settingsNavigation == null
+            if (settingsNavigation == null && (failed || player == null)) bar.visibility = View.VISIBLE
+            if (restoreBrowseAfterPip) {
+                restoreBrowseAfterPip = false
+                if (settingsNavigation == null && !isFinishing) showMenu(0)
+            }
         }
     }
 
@@ -628,7 +657,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT in 26..30) enterMobilePip()
+        if (Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode) enterMobilePip()
     }
 
     @RequiresApi(35)
@@ -682,6 +711,9 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         menu?.setOnDismissListener(null)
         menu?.dismiss()
+        settingsNavigation?.dismissDialog()
+        settingsNavigation?.view?.disposeComposition()
+        settingsNavigation = null
         release()
         cast.release()
         guideWorker.shutdownNow()
@@ -690,6 +722,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (settingsNavigation != null && !pipUi) return super.dispatchKeyEvent(event)
         // Let the activity Back dispatcher handle Back before PlayerView sees the key.
         if (event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_INFO) {
@@ -737,7 +770,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun showPhoneSystemBars(): Boolean = !isTv && !pipUi &&
         resources.configuration.let { it.screenWidthDp <= it.screenHeightDp } &&
-        (menu?.isShowing == true || playerOverlayVisible && !failed)
+        (menu?.isShowing == true || settingsNavigation != null || playerOverlayVisible && !failed)
 
     private fun updatePhoneSystemBars() {
         if (!isTv) window.setPlayerSystemBarsVisible(showPhoneSystemBars())

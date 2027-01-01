@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
-import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -16,8 +15,10 @@ import java.util.Locale
 
 /** Shared, remote- and touch-friendly appearance settings. */
 @androidx.media3.common.util.UnstableApi
-internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
-    if (host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) 0 else R.style.PhoneSettings) {
+internal class SettingsScreen(private val host: MainActivity, private val onBack: () -> Unit) {
+    private val container = FrameLayout(host).apply { isClickable = true }
+    private var activeDialog: Dialog? = null
+    fun dismissDialog() { activeDialog?.dismiss() }
     private val initial = accent
     val changed get() = accent != initial
     private val tv = host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
@@ -29,24 +30,9 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
         "Amber" to 0xffffc857.toInt(), "White" to Color.WHITE, "Black" to Color.BLACK
     )
 
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
-        requestWindowFeature(Window.FEATURE_NO_TITLE)
+    fun createView(): View {
         render()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        window?.apply {
-            if (!tv) enablePhoneEdgeToEdge()
-            setBackgroundDrawableResource(android.R.color.black)
-            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-            addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-            if (!tv) setPlayerSystemBarsVisible(false) else {
-                @Suppress("DEPRECATION")
-                decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
-            }
-        }
+        return container
     }
 
     private fun render() {
@@ -62,8 +48,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
             setPadding(sidePadding, host.dp(20), sidePadding, host.dp(28))
         }
         scroll.addView(content)
-        val width = if (tv) -1 else minOf(host.resources.displayMetrics.widthPixels, host.dp(600))
-        outer.addView(scroll, FrameLayout.LayoutParams(width, -1, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        outer.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         val header = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ImageButton(host).apply {
             contentDescription = "Back"
@@ -72,7 +57,7 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
             background = if (tv) host.surface(Color.WHITE, radius = 24) else host.surface(Color.TRANSPARENT, radius = 8)
             if (!tv) imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12))
-            setOnClickListener { dismiss() }
+            setOnClickListener { onBack() }
         }, host.dp(48), host.dp(48))
         header.addView(host.caption("Settings", 26, Color.WHITE, true).apply {
             setPadding(host.dp(14), 0, 0, 0)
@@ -132,7 +117,8 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
             }
             content.addView(row, -1, -2)
         }
-        setContentView(outer)
+        container.removeAllViews()
+        container.addView(outer, FrameLayout.LayoutParams(-1, -1))
         val target = selectedView
         scroll.post {
             scroll.scrollTo(0, oldScroll)
@@ -225,6 +211,8 @@ internal class SettingsScreen(private val host: MainActivity) : Dialog(host,
         }
         content.addView(apply, LinearLayout.LayoutParams(-1, host.dp(46)).apply { topMargin = host.dp(8) })
         dialog.setContentView(ScrollView(host).apply { addView(content) })
+        activeDialog = dialog
+        dialog.setOnDismissListener { if (activeDialog === dialog) activeDialog = null }
         dialog.setOnShowListener { if (tv) sliders.first().requestFocus() }
         dialog.show()
         dialog.window?.apply {

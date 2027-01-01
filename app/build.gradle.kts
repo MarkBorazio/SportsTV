@@ -1,11 +1,12 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.example.sportstv"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.sportstv"
@@ -14,6 +15,10 @@ android {
         versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
     }
 
     compileOptions {
@@ -26,6 +31,10 @@ android {
 }
 
 dependencies {
+    implementation("androidx.navigation3:navigation3-ui:1.0.0")
+    implementation("androidx.activity:activity-compose:1.12.1")
+    implementation("androidx.compose.ui:ui:1.10.0")
+    implementation("androidx.compose.animation:animation:1.10.0")
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.media3:media3-cast:1.8.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
