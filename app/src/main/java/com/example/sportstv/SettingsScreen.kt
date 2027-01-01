@@ -84,7 +84,7 @@ internal class SettingsScreen(private val host: MainActivity) {
             items.forEachIndexed { column, (label, value) ->
                 val custom = rowIndex * columns + column == presets.size
                 val selected = if (custom) customSelected else value == accent
-                val tile = LinearLayout(host).apply {
+                val tile = AccentLinearLayout(host).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     isFocusable = true
@@ -99,13 +99,15 @@ internal class SettingsScreen(private val host: MainActivity) {
                     }
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, host.dp(26), host.dp(26))
-                tile.addView(host.caption(label + if (selected) " ✓" else "", if (tv) 17 else 15,
-                    Color.WHITE, true).apply {
+                val labelView = host.caption(label + if (selected) " ✓" else "", if (tv) 17 else 15,
+                    if (selected) accentText else Color.WHITE, true).apply {
                     gravity = Gravity.CENTER
-                    isDuplicateParentStateEnabled = true
-                    setTextColor(accentButtonColors(if (selected) accentText else Color.WHITE))
                     setPadding(0, host.dp(4), 0, 0)
-                }, -1, -2)
+                }
+                tile.addView(labelView, -1, -2)
+                tile.onHighlightChanged = { highlighted ->
+                    labelView.setTextColor(if (highlighted) onAccent else if (selected) accentText else Color.WHITE)
+                }
                 tile.setOnClickListener {
                     if (custom) customDialog()
                     else choose(value)

@@ -2,6 +2,12 @@ package com.example.sportstv
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -15,7 +21,7 @@ internal object AccentTheme {
     private const val KEY = "accent"
     private const val DEFAULT_VERSION = "default_version"
     private const val CURRENT_DEFAULT_VERSION = 1
-    var color: Int = DEFAULT
+    var color by mutableIntStateOf(DEFAULT)
         private set
 
     fun load(context: Context) {
@@ -98,3 +104,34 @@ internal fun accentButtonColors(default: Int) = ColorStateList(
         intArrayOf(android.R.attr.state_activated), intArrayOf()),
     intArrayOf(onAccent, onAccent, onAccent, default)
 )
+
+/** Explicitly update nested labels when the surface itself gains focus or is pressed. */
+internal class AccentFrameLayout(context: Context) : FrameLayout(context) {
+    var onHighlightChanged: ((Boolean) -> Unit)? = null
+    private var highlighted = false
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        val next = isFocused || isPressed
+        if (next != highlighted) {
+            highlighted = next
+            onHighlightChanged?.invoke(next)
+        }
+    }
+
+    fun refreshForeground() = onHighlightChanged?.invoke(isFocused || isPressed)
+}
+
+internal class AccentLinearLayout(context: Context) : LinearLayout(context) {
+    var onHighlightChanged: ((Boolean) -> Unit)? = null
+    private var highlighted = false
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        val next = isFocused || isPressed
+        if (next != highlighted) {
+            highlighted = next
+            onHighlightChanged?.invoke(next)
+        }
+    }
+}

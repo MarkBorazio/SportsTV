@@ -175,6 +175,7 @@ internal class Pitch(context: Context) : View(context) {
     }
     override fun onDraw(canvas: Canvas) {
         if (width == 0 || height == 0) return
+        pen.color = (accent and 0x00ffffff) or 0x45000000
         val angle = Math.toRadians(12.0)
         val rotatedWidth = 105 * kotlin.math.cos(angle) + 68 * kotlin.math.sin(angle)
         val rotatedHeight = 105 * kotlin.math.sin(angle) + 68 * kotlin.math.cos(angle)
