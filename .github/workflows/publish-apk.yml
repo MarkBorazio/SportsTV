@@ -32,6 +32,6 @@ jobs:
           tag="apk-${GITHUB_SHA}"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" sports-tv-debug.apk \
-              --target "$GITHUB_SHA" --prerelease --title "Sports TV debug APK" \
+              --target "$GITHUB_SHA" --prerelease --title "Sports TV debug APK (${GITHUB_SHA:0:7})" \
               --notes "Debug build from $GITHUB_SHA. Signed by the GitHub Actions runner. If Android reports a signature conflict, this APK cannot update an installation signed with a different key."
           fi

@@ -246,3 +246,5 @@ With a simulated cutout, check that player scrims and the Browse background exte
 ## Public debug APK downloads
 
 The Publish debug APK workflow runs when its workflow file changes on main or when manually dispatched. It creates a public prerelease with a downloadable APK. The runner signs the debug build with its own key, so it may not update an existing installation signed with another key. Production updates require a stable signing key managed outside the repository.
+
+For the phone orientation control, tap it in portrait and landscape, with Browse closed and open. Verify the player and Browse resize without restarting playback. Confirm the control is absent on TV.

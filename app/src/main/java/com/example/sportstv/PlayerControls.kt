@@ -54,7 +54,16 @@ internal class PlayerControls(private val host: MainActivity, private val video:
 
     fun install() {
         video.setControllerAnimationEnabled(false)
-        transportIds.forEach { id ->
+        if (!host.isTvDevice()) {
+            val row = video.findViewById<LinearLayout>(androidx.media3.ui.R.id.exo_bottom_bar)
+            row.addView(ImageButton(host).apply {
+                id = R.id.player_orientation
+                setOnClickListener { host.togglePlayerOrientation(); updateOrientationButton(this) }
+            }, LinearLayout.LayoutParams(host.dp(48), host.dp(48)).apply { marginStart = host.dp(4) })
+            updateOrientationButton(row.findViewById(R.id.player_orientation))
+        }
+        val styledIds = transportIds + if (host.isTvDevice()) emptyList() else listOf(R.id.player_orientation)
+        styledIds.forEach { id ->
             video.findViewById<View>(id).apply {
                 fun highlighted() = host.rounded(accent, 24).apply { setStroke(host.dp(2), Color.WHITE) }
                 backgroundTintList = null
@@ -94,6 +103,18 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         video.findViewById<View>(R.id.player_audio).setOnClickListener { open("Audio track") }
         video.findViewById<View>(R.id.player_subtitles).setOnClickListener { open("Subtitles") }
         update()
+    }
+
+    private fun updateOrientationButton(button: ImageButton) {
+        val landscape = host.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        button.setImageResource(if (landscape) R.drawable.player_portrait else R.drawable.player_landscape)
+        button.contentDescription = if (landscape) "Enter portrait" else "Enter landscape"
+    }
+
+    fun updateOrientation() {
+        if (host.isTvDevice()) return
+        video.findViewById<ImageButton>(R.id.player_orientation)?.let(::updateOrientationButton)
+        compact?.refresh()
     }
 
     /** Extend the timeout without showing or rebuilding an already visible controller. */
@@ -193,6 +214,10 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             add(R.id.player_speed, "Playback speed", R.drawable.player_speed) { open("Playback speed") }
             add(R.id.player_audio, "Audio track", R.drawable.player_audio) { open("Audio track") }
             add(R.id.player_subtitles, "Subtitles", R.drawable.player_subtitles) { open("Subtitles") }
+            if (!host.isTvDevice()) {
+                add(R.id.player_orientation, "Enter landscape", R.drawable.player_landscape) { host.togglePlayerOrientation() }
+                updateOrientationButton(buttons.getValue(R.id.player_orientation) as ImageButton)
+            }
             setOnClickListener { hide() }
         }
 
@@ -230,6 +255,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
 
         fun refresh() {
+            (buttons[R.id.player_orientation] as? ImageButton)?.let(::updateOrientationButton)
             val player = video.player
             val pause = player?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } == true
             (buttons[R.id.player_play_pause] as? ImageButton)?.apply {

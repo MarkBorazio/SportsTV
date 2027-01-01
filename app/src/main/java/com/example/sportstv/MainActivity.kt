@@ -673,8 +673,16 @@ class MainActivity : AppCompatActivity() {
         updatePipParams()
     }
 
+    internal fun togglePlayerOrientation() {
+        if (isTv) return
+        requestedOrientation = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (::video.isInitialized) playerControls.updateOrientation()
         updatePhoneSystemBars()
         // PlayerView resizes with its parent. Keep the same player and live window.
         menu?.takeIf { it.isShowing }?.resize(newConfig) ?: resizeVideo(0)
