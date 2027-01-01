@@ -10,6 +10,9 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import androidx.core.graphics.Insets
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.navigationevent.setViewTreeNavigationEventDispatcherOwner
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -150,6 +153,11 @@ internal class SportsMenu(
     }
 
     init {
+        // Compose Settings shares this dialog window. Window recomposition looks up
+        // owners from the content root, before it reaches the ComposeView.
+        root.setViewTreeLifecycleOwner(host)
+        root.setViewTreeSavedStateRegistryOwner(host)
+        root.setViewTreeNavigationEventDispatcherOwner(host)
         root.setOnClickListener { if (settingsLayer == null) dismiss() }
         if (!tv) {
             root.observePhoneSafeArea { insets ->
