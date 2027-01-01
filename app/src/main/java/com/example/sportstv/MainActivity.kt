@@ -78,10 +78,10 @@ class MainActivity : AppCompatActivity() {
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
     private val playerControls by lazy { PlayerControls(this, video) }
     private val playerOrientation by lazy { PlayerOrientationController(this) }
-    private var phoneOverlay: PhonePlayerOverlay? = null
+    private var playerOverlay: PlayerOverlay? = null
 
-    internal fun holdPhoneOverlay(held: Boolean) = phoneOverlay?.setHeld(held)
-    internal fun keepPhoneOverlayVisible() = phoneOverlay?.keepVisible()
+    internal fun holdPlayerOverlay(held: Boolean) = playerOverlay?.setHeld(held)
+    internal fun keepPlayerOverlayVisible() = playerOverlay?.keepVisible()
 
     private fun focusButton(label: String, primary: Boolean = false, run: () -> Unit) = Button(this).apply {
         text = label
@@ -213,8 +213,8 @@ class MainActivity : AppCompatActivity() {
                 addState(intArrayOf(), rounded(Color.WHITE, 24))
             }
             setOnClickListener { showChannels() }
-            setOnFocusChangeListener { _, focused ->
-                updateControllerPolicy(keepVisible = focused)
+            setOnFocusChangeListener { _, _ ->
+                updateControllerPolicy()
             }
         }
         bar.addView(channelButton, dp(48), dp(48))
@@ -251,7 +251,7 @@ class MainActivity : AppCompatActivity() {
             topMargin = dp(12)
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-        if (!isTv) phoneOverlay = PhonePlayerOverlay(video, bar) { player is CastPlayer }
+        playerOverlay = PlayerOverlay(video, bar, isTv) { player is CastPlayer }
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
             playerOverlayVisible = it == View.VISIBLE
             updatePhoneSystemBars()
@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity() {
                 player == null || failed -> View.VISIBLE
                 else -> it
             }
-            phoneOverlay?.onVisibilityChanged(it == View.VISIBLE)
+            playerOverlay?.onVisibilityChanged(it == View.VISIBLE)
         })
         setContentView(root)
         video.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePipParams() }
@@ -270,11 +270,8 @@ class MainActivity : AppCompatActivity() {
                 if (player is CastPlayer && !isTv) {
                     moveTaskToBack(true)
                 } else if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
-                    if (phoneOverlay != null) phoneOverlay?.hide() else {
-                        video.hideController()
-                        bar.visibility = View.GONE
-                    }
-                    video.requestFocus()
+                    playerOverlay?.hide()
+                    if (!isTv) video.requestFocus()
                 } else if (isTv) {
                     showChannels()
                 } else if (!enterMobilePip()) moveTaskToBack(true)
@@ -502,7 +499,7 @@ class MainActivity : AppCompatActivity() {
             private var playingRun = 0
             override fun onEvents(player: Player, events: Player.Events) {
                 playerControls.update()
-                phoneOverlay?.refreshTimeout()
+                playerOverlay?.refreshTimeout()
                 updatePipParams()
             }
             override fun onRenderedFirstFrame() {
@@ -609,17 +606,12 @@ class MainActivity : AppCompatActivity() {
         updatePipParams()
     }
 
-    /** Cast has no local video surface to reveal, so keep its controls visible. */
-    internal fun updateControllerPolicy(keepVisible: Boolean = false) {
-        val casting = player is CastPlayer && !isTv
-        if (!isTv) {
-            video.controllerShowTimeoutMs = 0
-            video.setControllerHideOnTouch(false)
-            phoneOverlay?.refreshTimeout()
-        } else {
-            video.controllerShowTimeoutMs = if (casting || keepVisible) 0 else 5000
-            video.setControllerHideOnTouch(!casting)
-        }
+    /** Keep cast controls visible and refresh the shared overlay timeout. */
+    internal fun updateControllerPolicy() {
+        video.controllerShowTimeoutMs = 0
+        video.setControllerHideOnTouch(false)
+        // Focus changes can arrive before the parent has updated its focus state.
+        video.post { playerOverlay?.refreshTimeout() }
     }
 
     private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&
@@ -766,7 +758,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        phoneOverlay?.close()
+        playerOverlay?.close()
         if (::releaseUpdater.isInitialized) releaseUpdater.close()
         menu?.setOnDismissListener(null)
         menu?.dismiss()
@@ -797,6 +789,7 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN && !failed && player != null) {
+            if (isTv && video.isControllerFullyVisible) playerOverlay?.keepVisible()
             val focusedId = video.findFocus()?.id
             val transportIds = PlayerControls.transportIds
             if (focusedId in transportIds &&

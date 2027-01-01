@@ -19,7 +19,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.PlayerControlView
 import java.util.Locale
 
 /** Shared transport actions and playback settings for touch and remote controls. */
@@ -94,7 +93,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             video.findViewById<View>(id).setOnClickListener {
                 video.player?.let(run)
                 video.showController()
-                host.keepPhoneOverlayVisible()
+                host.keepPlayerOverlayVisible()
             }
         }
         action(R.id.player_play_pause, ::toggle)
@@ -123,8 +122,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         if (!video.isControllerFullyVisible) {
             video.showController()
         } else {
-            video.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)
-                ?.setShowTimeoutMs(video.controllerShowTimeoutMs)
+            host.keepPlayerOverlayVisible()
         }
     }
 
@@ -321,13 +319,13 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         if (!host.isBrowseShowing()) {
             video.showController()
             video.controllerShowTimeoutMs = 0
-            host.holdPhoneOverlay(true)
+            host.holdPlayerOverlay(true)
         } else compact?.holdVisible()
         val sheet = SettingsDialog(player, page)
         dialog = sheet
         sheet.setOnDismissListener {
             dialog = null
-            host.holdPhoneOverlay(false)
+            host.holdPlayerOverlay(false)
             host.updateControllerPolicy()
             if (host.isBrowseShowing()) compact?.keepVisible()
             if (!host.isBrowseShowing() && video.isShown && video.useController) {

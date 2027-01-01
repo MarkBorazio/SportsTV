@@ -7,11 +7,12 @@ import android.view.animation.DecelerateInterpolator
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 
-/** Animates the phone's top and bottom controls without changing the video surface. */
+/** Animates the top and bottom controls without changing the video surface. */
 @androidx.media3.common.util.UnstableApi
-internal class PhonePlayerOverlay(
+internal class PlayerOverlay(
     private val video: PlayerView,
     private val top: View,
+    private val tv: Boolean,
     private val casting: () -> Boolean
 ) {
     private val bottom = video.findViewById<View>(androidx.media3.ui.R.id.exo_bottom_bar)
@@ -23,19 +24,21 @@ internal class PhonePlayerOverlay(
     private val timeout = Runnable { hide() }
 
     init {
-        // Media3 still owns controller visibility. The phone owns its timeout and motion.
+        // Media3 owns visibility; this controller owns the timeout and edge motion.
         video.controllerShowTimeoutMs = 0
         video.setControllerHideOnTouch(false)
-        video.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) visibleOnDown = visible
-            false
-        }
-        video.setOnClickListener {
-            if (hiding) reveal()
-            else if (visibleOnDown && !casting() && !held) hide()
-            else {
-                if (!video.isControllerFullyVisible) video.showController()
-                refreshTimeout()
+        if (!tv) {
+            video.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) visibleOnDown = visible
+                false
+            }
+            video.setOnClickListener {
+                if (hiding) reveal()
+                else if (visibleOnDown && !casting() && !held) hide()
+                else {
+                    if (!video.isControllerFullyVisible) video.showController()
+                    refreshTimeout()
+                }
             }
         }
     }
@@ -79,7 +82,7 @@ internal class PhonePlayerOverlay(
     fun refreshTimeout() {
         video.removeCallbacks(timeout)
         val player = video.player
-        if (visible && !hiding && !held && !casting() &&
+        if (visible && !hiding && !held && !(tv && top.hasFocus()) && !casting() &&
             player?.playWhenReady == true && player.playbackState == Player.STATE_READY) {
             video.postDelayed(timeout, 5000)
         }
@@ -104,14 +107,19 @@ internal class PhonePlayerOverlay(
             .setInterpolator(AccelerateInterpolator()).start()
         bottom.animate().alpha(0f).translationY(distance).setDuration(180)
             .setInterpolator(AccelerateInterpolator()).withEndAction {
-                if (hiding) video.hideController()
+                if (hiding) {
+                    video.hideController()
+                    if (tv) video.requestFocus()
+                }
             }.start()
     }
 
     fun close() {
         video.removeCallbacks(timeout)
         reset()
-        video.setOnTouchListener(null)
-        video.setOnClickListener(null)
+        if (!tv) {
+            video.setOnTouchListener(null)
+            video.setOnClickListener(null)
+        }
     }
 }
