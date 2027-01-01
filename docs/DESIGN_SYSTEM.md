@@ -46,7 +46,7 @@ On phones, show a landscape or portrait toggle in the playback controls, includi
 
 Show the status and navigation bars throughout portrait Browse, even when the compact player controls are hidden. Outside Browse, show both bars in portrait while player controls are visible. Hide both in landscape. Inset controls and Browse content for visible system bars and display cutouts, and reclaim the space when the bars are hidden.
 
-Settings includes a Check for updates action that opens the GitHub release list. Show download progress and a confirmation before opening the Android installer.
+Settings includes a Check for updates action that opens the GitHub release list. Use a Material top app bar with a Back action and safe area padding. Show release actions for downloading an APK or installing an update, progress, and confirmation before opening the Android installer. Explain manual installation for older builds.
 
 Settings spans the full available width in both orientations, with 48dp side padding on TV. Open it from the cog in Browse with a vertical slide from the bottom. On phones, use a plain back arrow. Dim the background behind the custom color dialog with black. Show the installed version and build, a grid of accent presets and a custom RGB picker with a hex preview and three sliders labeled with decimal and hexadecimal values. Persist the selected color. Use black or white foregrounds according to contrast on accent fills. Lighten accent text on dark surfaces when necessary for readability. Apply the accent to focus gradients, controls, selection and decorative pitch markings.
 

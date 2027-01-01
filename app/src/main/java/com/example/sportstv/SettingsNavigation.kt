@@ -24,7 +24,7 @@ import kotlinx.coroutines.delay
 /** A transparent player destination with a full-width settings destination above it. */
 @androidx.media3.common.util.UnstableApi
 internal class SettingsNavigation(
-    host: MainActivity,
+    private val host: MainActivity,
     private val onFinished: () -> Unit
 ) {
     private sealed interface Route
@@ -32,7 +32,7 @@ internal class SettingsNavigation(
     private data object SettingsRoute : Route
 
     private val stack = mutableStateListOf<Route>(PlayerRoute)
-    private val screen = SettingsScreen(host, ::close)
+    private val screen = SettingsScreen(host)
     val changed get() = screen.changed
 
     val view = ComposeView(host).apply {
@@ -52,10 +52,7 @@ internal class SettingsNavigation(
                     entryProvider = entryProvider {
                         entry<PlayerRoute> { Box(Modifier.fillMaxSize()) }
                         entry<SettingsRoute> {
-                            AndroidView(
-                                factory = { screen.createView() },
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            SettingsPage(screen, host.updates, host.isTvDevice(), ::close)
                         }
                     }
                 )
@@ -71,11 +68,15 @@ internal class SettingsNavigation(
 
     private var closing by androidx.compose.runtime.mutableStateOf(false)
 
-    fun dismissDialog() = screen.dismissDialog()
+    fun dismissDialog() {
+        screen.dismissDialog()
+        host.updates.dismiss()
+    }
 
     fun close() {
         if (closing) return
         closing = true
+        host.updates.dismiss()
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 }

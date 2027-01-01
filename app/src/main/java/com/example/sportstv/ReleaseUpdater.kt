@@ -1,6 +1,5 @@
 package com.example.sportstv
 
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -9,10 +8,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import org.json.JSONArray
@@ -24,52 +23,60 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Downloads public GitHub releases and hands verified APKs to Android's installer. */
+internal data class UpdateRelease(
+    val title: String, val date: String, val build: Long?, val url: String, val size: Long, val digest: String?
+)
+
+internal sealed interface UpdateDialogState {
+    data class Loading(val title: String, val progress: Int? = null) : UpdateDialogState
+    data class Releases(val releases: List<UpdateRelease>) : UpdateDialogState
+    data class Actions(val release: UpdateRelease) : UpdateDialogState
+    data class Ready(val file: File, val build: Long) : UpdateDialogState
+    data class Notice(val title: String, val message: String, val saveFile: File? = null) : UpdateDialogState
+}
+
+/** Downloads public releases and hands verified APKs to Android's installer or document picker. */
 @Suppress("DEPRECATION")
 internal class ReleaseUpdater(private val host: MainActivity) {
-    private data class Release(
-        val title: String, val date: String, val url: String, val size: Long, val digest: String?
-    )
+    var state: UpdateDialogState? by mutableStateOf(null)
+        private set
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var task: Future<*>? = null
     private var cancelled = AtomicBoolean(false)
-    private var dialog: AlertDialog? = null
+    private var releases = emptyList<UpdateRelease>()
     private var pendingInstall: File? = null
+    private var pendingExport: File? = null
     private var closed = false
     private val directory get() = File(host.cacheDir, "updates")
 
     fun show() {
-        cancelTask()
+        stopTask()
         val cancel = cancelled
-        progress("Checking GitHub releases", cancel)
+        state = UpdateDialogState.Loading("Checking GitHub releases")
         task = worker.submit {
             try {
                 val releases = fetchReleases()
-                main.post {
-                    if (!active(cancel)) return@post
-                    dialog?.dismiss()
-                    if (releases.isEmpty()) {
-                        message("No signed APK releases are available yet. The repository owner must configure signing and publish a signed release.")
-                    } else {
-                        val labels = releases.mapIndexed { index, release ->
-                            "${if (index == 0) "Latest · " else ""}${release.title}\n${release.date}"
-                        }.toTypedArray()
-                        dialog = AlertDialog.Builder(host)
-                            .setTitle("GitHub releases")
-                            .setItems(labels) { _, index -> download(releases[index]) }
-                            .setNegativeButton("Cancel", null)
-                            .show()
-                    }
+                post(cancel) {
+                    this.releases = releases
+                    state = if (releases.isEmpty()) UpdateDialogState.Notice("No releases",
+                        "No signed APK releases are available yet.") else UpdateDialogState.Releases(releases)
                 }
             } catch (e: Exception) {
-                main.post { if (active(cancel)) message("Could not load releases. Check your connection and try again.") }
+                post(cancel) { state = UpdateDialogState.Notice("Could not load releases",
+                    "Check your connection and try again.") }
             }
         }
     }
 
-    private fun fetchReleases(): List<Release> {
+    fun installedBuild(): Long = BuildNumbers.display(PackageInfoCompat.getLongVersionCode(installedInfo()))
+
+    fun select(release: UpdateRelease) { state = UpdateDialogState.Actions(release) }
+
+    fun backToReleases() { state = UpdateDialogState.Releases(releases) }
+
+    private fun fetchReleases(): List<UpdateRelease> {
         val connection = connect("https://api.github.com/repos/MarkBorazio/SportsTV/releases?per_page=50")
         val data = try {
             connection.inputStream.bufferedReader().use { it.readText() }
@@ -85,16 +92,17 @@ internal class ReleaseUpdater(private val host: MainActivity) {
             val size = asset.optLong("size")
             if (!url.startsWith("https://github.com/MarkBorazio/SportsTV/releases/download/") ||
                 size !in 1..MAX_APK_BYTES) return@mapNotNull null
-            Release(item.optString("name").ifBlank { item.optString("tag_name") },
-                item.optString("published_at").take(10), url, size,
+            val build = BuildNumbers.release(item.optString("tag_name"))
+            UpdateRelease(build?.let { "Sports TV build $it" } ?: item.optString("name"),
+                item.optString("published_at").take(10), build, url, size,
                 asset.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"))
-        }
+        }.sortedWith(compareByDescending<UpdateRelease> { it.build ?: Long.MIN_VALUE })
     }
 
-    private fun download(release: Release) {
-        cancelTask()
+    fun download(release: UpdateRelease, forInstall: Boolean) {
+        stopTask()
         val cancel = cancelled
-        val bar = progress("Downloading ${release.title}", cancel)
+        state = UpdateDialogState.Loading("Downloading ${release.title}", 0)
         task = worker.submit {
             var temporary: File? = null
             try {
@@ -108,74 +116,122 @@ internal class ReleaseUpdater(private val host: MainActivity) {
                         part.outputStream().use { output ->
                             val buffer = ByteArray(64 * 1024)
                             var total = 0L
+                            var lastPercent = -1
                             while (true) {
                                 if (cancel.get() || Thread.currentThread().isInterrupted) return@submit
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 total += count
-                                require(total <= release.size) { "Unexpected download size" }
+                                require(total <= release.size) { "Unexpected download size." }
                                 output.write(buffer, 0, count)
                                 digest.update(buffer, 0, count)
                                 val percent = (total * 100 / release.size).toInt()
-                                main.post { if (active(cancel)) bar.progress = percent }
+                                if (percent != lastPercent) {
+                                    lastPercent = percent
+                                    post(cancel) { state = UpdateDialogState.Loading("Downloading ${release.title}", percent) }
+                                }
                             }
-                            require(total == release.size) { "Incomplete download" }
+                            require(total == release.size) { "Incomplete download." }
                         }
                     }
                 } finally { connection.disconnect() }
                 val hash = digest.digest().joinToString("") { "%02x".format(it) }
-                require(release.digest == null || hash.equals(release.digest, ignoreCase = true)) { "Invalid download" }
-                validateApk(part)
+                require(release.digest == null || hash.equals(release.digest, ignoreCase = true)) {
+                    "The downloaded APK failed its integrity check."
+                }
+                val archive = packageInfo(part)
+                require(archive.packageName == host.packageName) { "This APK belongs to a different app." }
+                val build = BuildNumbers.display(PackageInfoCompat.getLongVersionCode(archive))
                 val apk = File(directory, "sports-tv-$hash.apk")
-                check(part.renameTo(apk)) { "Could not save APK" }
-                main.post {
-                    if (!active(cancel)) return@post
-                    dialog?.dismiss()
-                    dialog = AlertDialog.Builder(host).setTitle("Ready to install")
-                        .setMessage("The APK matches this app's signing key. Android will ask you to confirm the update.")
-                        .setPositiveButton("Install") { _, _ -> install(apk) }
-                        .setNegativeButton("Cancel", null).show()
+                check(part.renameTo(apk)) { "Could not save the APK." }
+                post(cancel) {
+                    if (!forInstall) {
+                        export(apk)
+                    } else {
+                        val installed = installedInfo()
+                        val archiveCode = PackageInfoCompat.getLongVersionCode(archive)
+                        val installedCode = PackageInfoCompat.getLongVersionCode(installed)
+                        state = when {
+                            archiveCode < installedCode -> UpdateDialogState.Notice("Older build",
+                                "Android normally blocks downgrades. Download this APK, uninstall Sports TV, then install the older APK. Uninstalling removes local app data.", apk)
+                            archiveCode == installedCode -> UpdateDialogState.Notice("Already installed",
+                                "This build is already installed. You can still save the APK.", apk)
+                            signers(archive).isEmpty() || signers(archive) != signers(installed) ->
+                                UpdateDialogState.Notice("Different signing key",
+                                    "Android cannot install this over the current app. Save the APK, then uninstall and install it manually. Uninstalling removes local app data.", apk)
+                            else -> UpdateDialogState.Ready(apk, build)
+                        }
+                    }
                 }
             } catch (e: Exception) {
-                main.post {
-                    if (active(cancel)) {
-                        val detail = if (e is java.io.IOException) "Download failed. Check your connection and try again."
-                            else e.message ?: "Download failed. Please try again."
-                        message(detail)
-                    }
+                post(cancel) {
+                    val detail = if (e is java.io.IOException) "Download failed. Check your connection and try again."
+                        else e.message ?: "Download failed. Please try again."
+                    state = UpdateDialogState.Notice("Download failed", detail)
                 }
             } finally { temporary?.delete() }
         }
     }
 
-    private fun validateApk(file: File) {
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
-            else PackageManager.GET_SIGNATURES
-        val archive = host.packageManager.getPackageArchiveInfo(file.absolutePath, flags)
+    private fun flags() = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+        else PackageManager.GET_SIGNATURES
+
+    private fun packageInfo(file: File): PackageInfo =
+        host.packageManager.getPackageArchiveInfo(file.absolutePath, flags())
             ?: error("The downloaded file is not a valid APK.")
-        val installed = host.packageManager.getPackageInfo(host.packageName, flags)
-        require(archive.packageName == host.packageName) { "This APK belongs to a different app." }
-        require(signers(archive) == signers(installed) && signers(archive).isNotEmpty()) {
-            "The signing key differs. Install the first build signed with the new key manually after uninstalling the old app. Uninstalling removes app data."
-        }
-        require(PackageInfoCompat.getLongVersionCode(archive) > PackageInfoCompat.getLongVersionCode(installed)) {
-            "This release is the same build or older than the installed app."
-        }
-    }
+
+    private fun installedInfo() = host.packageManager.getPackageInfo(host.packageName, flags())
 
     private fun signers(info: PackageInfo): Set<String> {
         val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
         return signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
     }
 
-    private fun install(apk: File) {
+    fun export(file: File) {
+        pendingExport = file
+        state = null
+        val build = runCatching { BuildNumbers.display(PackageInfoCompat.getLongVersionCode(packageInfo(file))) }.getOrNull()
+        try {
+            host.chooseApkDestination("sports-tv-build-${build ?: "release"}.apk")
+        } catch (e: Exception) {
+            pendingExport = null
+            state = UpdateDialogState.Notice("Cannot save APK", "Android could not open the file picker.")
+        }
+    }
+
+    fun pendingExportName() = pendingExport?.name
+
+    fun restoreExport(name: String?) {
+        if (name != null && Regex("sports-tv-[a-f0-9]{64}\\.apk").matches(name))
+            pendingExport = File(directory, name).takeIf { it.isFile }
+    }
+
+    fun saveTo(uri: Uri?) {
+        val file = pendingExport
+        pendingExport = null
+        if (uri == null || file == null) return
+        stopTask()
+        val cancel = cancelled
+        state = UpdateDialogState.Loading("Saving APK")
+        task = worker.submit {
+            try {
+                val output = host.contentResolver.openOutputStream(uri) ?: error("Could not open the destination.")
+                output.use { target -> file.inputStream().use { it.copyTo(target) } }
+                post(cancel) { state = UpdateDialogState.Notice("APK saved", "The APK was saved to your chosen location.") }
+            } catch (e: Exception) {
+                post(cancel) { state = UpdateDialogState.Notice("Cannot save APK", "Choose another location and try again.") }
+            }
+        }
+    }
+
+    fun install(apk: File) {
         if (Build.VERSION.SDK_INT >= 26 && !host.packageManager.canRequestPackageInstalls()) {
             pendingInstall = apk
             try {
                 host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${host.packageName}")))
             } catch (e: Exception) {
                 pendingInstall = null
-                message("Android could not open the installation permission screen.")
+                state = UpdateDialogState.Notice("Installation unavailable", "Android could not open the installation permission screen.")
             }
             return
         }
@@ -183,7 +239,9 @@ internal class ReleaseUpdater(private val host: MainActivity) {
             val uri = FileProvider.getUriForFile(host, "${host.packageName}.updates", apk)
             host.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        } catch (e: Exception) { message("Android could not open the package installer.") }
+        } catch (e: Exception) {
+            state = UpdateDialogState.Notice("Installation unavailable", "Android could not open the package installer.", apk)
+        }
     }
 
     fun resume() {
@@ -211,7 +269,7 @@ internal class ReleaseUpdater(private val host: MainActivity) {
             if (status in 300..399) {
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
-                url = URL(url, location ?: error("Invalid redirect"))
+                url = URL(url, location ?: error("Invalid redirect."))
             } else {
                 if (status !in 200..299) {
                     connection.disconnect()
@@ -223,43 +281,28 @@ internal class ReleaseUpdater(private val host: MainActivity) {
         error("Too many redirects.")
     }
 
-    private fun progress(title: String, cancel: AtomicBoolean): ProgressBar {
-        dialog?.dismiss()
-        val bar = ProgressBar(host, null, android.R.attr.progressBarStyleHorizontal).apply {
-            isIndeterminate = title.startsWith("Checking")
-            max = 100
-        }
-        val box = LinearLayout(host).apply {
-            setPadding(host.dp(24), host.dp(20), host.dp(24), host.dp(12))
-            addView(bar, ViewGroup.LayoutParams(-1, -2))
-        }
-        dialog = AlertDialog.Builder(host).setTitle(title).setView(box)
-            .setNegativeButton("Cancel") { _, _ -> cancel.set(true) }
-            .setOnCancelListener { cancel.set(true) }.show()
-        return bar
+    private fun post(cancel: AtomicBoolean, action: () -> Unit) {
+        main.post { if (!closed && !cancel.get() && !host.isFinishing && !host.isDestroyed) action() }
     }
 
-    private fun message(text: String) {
-        dialog?.dismiss()
-        dialog = AlertDialog.Builder(host).setTitle("App updates").setMessage(text)
-            .setPositiveButton("OK", null).show()
-    }
-
-    private fun active(cancel: AtomicBoolean) = !closed && !cancel.get() && !host.isFinishing && !host.isDestroyed
-
-    private fun cancelTask() {
+    private fun stopTask() {
         cancelled.set(true)
         task?.cancel(true)
         cancelled = AtomicBoolean(false)
-        dialog?.dismiss()
+    }
+
+    fun dismiss() {
+        stopTask()
+        state = null
     }
 
     fun close() {
         closed = true
-        cancelTask()
+        dismiss()
         main.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         pendingInstall = null
+        pendingExport = null
     }
 
     companion object { private const val MAX_APK_BYTES = 250L * 1024 * 1024 }

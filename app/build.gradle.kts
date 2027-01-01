@@ -12,7 +12,7 @@ android {
         applicationId = "com.example.sportstv"
         minSdk = 23
         targetSdk = 35
-        versionCode = providers.gradleProperty("buildNumber").orNull?.toIntOrNull() ?: 2
+        versionCode = providers.gradleProperty("versionCodeOverride").orNull?.toIntOrNull() ?: 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -44,6 +44,7 @@ android {
 dependencies {
     implementation("androidx.navigation3:navigation3-ui:1.0.0")
     implementation("androidx.activity:activity-compose:1.12.1")
+    implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.ui:ui:1.10.0")
     implementation("androidx.compose.animation:animation:1.10.0")
     testImplementation("junit:junit:4.13.2")

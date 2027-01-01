@@ -4,7 +4,7 @@ One Kotlin app module targets Android phones and TV. The manifest exposes the sa
 
 SportsApplication loads the persisted accent before views are created. Navigation 3 displays Settings over the player with a vertical slide in and out. The destination fills the available width on phones and TV. Settings saves changes locally and restyles the player controls and Browse in place when the screen closes, keeping the active player attached. AccentTheme calculates contrasting foregrounds and readable accent text.
 
-Settings also opens the GitHub release list through [ReleaseUpdater](../app/src/main/java/com/example/sportstv/ReleaseUpdater.kt). Downloads stay in the app cache. The updater checks the APK package, signing certificate and build number before opening the Android installer. See [signed APK updates](RELEASING.md) for signing and publication.
+Settings also opens the GitHub release list through [ReleaseUpdater](../app/src/main/java/com/example/sportstv/ReleaseUpdater.kt). Downloads stay in the app cache. The updater offers a file picker for saving APKs and checks the APK package, signing certificate and build number before opening the Android installer. Older builds can be saved for manual installation after uninstalling. BuildNumbers maps the Android version code to the displayed sequential build number. See [signed APK updates](RELEASING.md) for signing and publication.
 
 ## From selection to playback
 

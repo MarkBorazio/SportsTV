@@ -15,7 +15,7 @@ import java.util.Locale
 
 /** Shared, remote- and touch-friendly appearance settings. */
 @androidx.media3.common.util.UnstableApi
-internal class SettingsScreen(private val host: MainActivity, private val onBack: () -> Unit) {
+internal class SettingsScreen(private val host: MainActivity) {
     private val container = FrameLayout(host).apply { isClickable = true }
     private var activeDialog: Dialog? = null
     fun dismissDialog() { activeDialog?.dismiss() }
@@ -39,7 +39,6 @@ internal class SettingsScreen(private val host: MainActivity, private val onBack
         val oldScroll = if (::scroll.isInitialized) scroll.scrollY else 0
         val outer = FrameLayout(host).apply {
             setBackgroundColor(0xff101319.toInt())
-            if (!tv) applyPhoneSafeArea()
         }
         scroll = ScrollView(host).apply { isFillViewport = true }
         val content = LinearLayout(host).apply {
@@ -49,23 +48,9 @@ internal class SettingsScreen(private val host: MainActivity, private val onBack
         }
         scroll.addView(content)
         outer.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-        val header = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ImageButton(host).apply {
-            contentDescription = "Back"
-            setImageResource(R.drawable.player_back)
-            imageTintList = accentButtonColors(Color.BLACK)
-            background = if (tv) host.surface(Color.WHITE, radius = 24) else host.surface(Color.TRANSPARENT, radius = 8)
-            if (!tv) imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-            setPadding(host.dp(12), host.dp(12), host.dp(12), host.dp(12))
-            setOnClickListener { onBack() }
-        }, host.dp(48), host.dp(48))
-        header.addView(host.caption("Settings", 26, Color.WHITE, true).apply {
-            setPadding(host.dp(14), 0, 0, 0)
-        })
-        content.addView(header, -1, host.dp(52))
         val info = host.packageManager.getPackageInfo(host.packageName, 0)
-        content.addView(host.caption("Version ${info.versionName} · Build ${PackageInfoCompat.getLongVersionCode(info)}",
-            15, 0xffa5adbb.toInt()).apply { setPadding(0, host.dp(12), 0, host.dp(20)) })
+        content.addView(host.caption("Version ${info.versionName} · Build ${BuildNumbers.display(PackageInfoCompat.getLongVersionCode(info))}",
+            15, 0xffa5adbb.toInt()).apply { setPadding(0, 0, 0, host.dp(20)) })
         content.addView(host.caption("App updates", 21, Color.WHITE, true).apply {
             setPadding(0, 0, 0, host.dp(10))
         })

@@ -15,3 +15,5 @@ If workflow dispatch is unavailable, a requested change to the workflow on main 
 
 
 For updates that install in place, use [Publish signed APK](../../../.github/workflows/publish-signed-apk.yml). Follow the [signing setup](../../../docs/RELEASING.md). Dispatch the signed workflow after its repository secrets are configured, then verify the release contains `sports-tv.apk`. The Settings updater lists these assets. Keep the signing key and passwords out of Git. Debug releases remain available for development.
+
+The signed workflow assigns the next sequential build number from published signed releases. Android version codes retain their offset for update compatibility.

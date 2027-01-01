@@ -67,6 +67,12 @@ class MainActivity : AppCompatActivity() {
     private val menuMemory = SportsMenu.Memory()
     private var menu: SportsMenu? = null
     private lateinit var releaseUpdater: ReleaseUpdater
+    internal val updates get() = releaseUpdater
+    private val saveApk = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")
+    ) { uri -> if (::releaseUpdater.isInitialized) releaseUpdater.saveTo(uri) }
+
+    internal fun chooseApkDestination(name: String) = saveApk.launch(name)
     private var settingsNavigation: SettingsNavigation? = null
     private var restoreBrowseAfterPip = false
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
@@ -131,6 +137,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         releaseUpdater = ReleaseUpdater(this)
+        releaseUpdater.restoreExport(state?.getString("pendingUpdateExport"))
         val prefs = getPreferences(0)
         // Discard legacy addresses entered manually, retaining provider selections.
         val saved = prefs.getString("url", null)
@@ -698,6 +705,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(out: Bundle) {
         remember()
+        out.putString("pendingUpdateExport", releaseUpdater.pendingExportName())
         out.putString("url", source.takeUnless(Sources::isStreamerPlaylist))
         out.putString("fixture", fixture?.url)
         out.putString("fixtureTitle", fixture?.name)
