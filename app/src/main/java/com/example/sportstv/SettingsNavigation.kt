@@ -16,6 +16,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -36,8 +39,12 @@ internal class SettingsNavigation(
     val changed get() = screen.changed
 
     val view = ComposeView(host).apply {
+        isClickable = true
+        setViewTreeLifecycleOwner(host)
+        setViewTreeSavedStateRegistryOwner(host)
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-            LaunchedEffect(Unit) { if (!closing) stack.add(SettingsRoute) }
+            LaunchedEffect(Unit) { if (!closing && stack.size == 1) stack.add(SettingsRoute) }
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides host) {
                 NavDisplay(
                     backStack = stack,

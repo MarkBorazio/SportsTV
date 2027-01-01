@@ -42,6 +42,7 @@ internal fun Context.surface(base: Int, focus: Int = accent, radius: Int = 14) =
         fun highlighted() = rounded(focus, radius).apply { setStroke(dp(2), Color.WHITE) }
         addState(intArrayOf(android.R.attr.state_pressed), highlighted())
         addState(intArrayOf(android.R.attr.state_focused), highlighted())
+        addState(intArrayOf(android.R.attr.state_activated), highlighted())
         addState(intArrayOf(), rounded(base, radius))
     }
 
@@ -93,6 +94,9 @@ internal class SportsMenu(
     enum class Tab(val title: String) {
         PROVIDERS("Providers"), CHANNELS("Channels"), SPORTS("Sports")
     }
+    private val root = FrameLayout(host)
+    private var settingsLayer: View? = null
+    private var focusBeforeSettings: View? = null
     private val panel = LinearLayout(host)
     private val tv = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
@@ -127,9 +131,7 @@ internal class SportsMenu(
             gravity = Gravity.CENTER
             isFocusable = true
             background = host.surface(if (selected) AccentTheme.tintedBackground(.14) else Color.TRANSPARENT)
-            setOnFocusChangeListener { _, focused ->
-                setTextColor(if (focused) onAccent else if (selected) accentText else muted)
-            }
+            setTextColor(accentButtonColors(if (selected) accentText else muted))
             setOnClickListener { click() }
         }
 
@@ -140,16 +142,15 @@ internal class SportsMenu(
             compoundDrawablePadding = 10.px()
             val drawable = host.getDrawable(icon)?.mutate()
             drawable?.setTintList(ColorStateList(
-                arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
-                intArrayOf(onAccent, muted)
+                arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                intArrayOf(onAccent, onAccent, muted)
             ))
             setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
         }
     }
 
     init {
-        val root = FrameLayout(host)
-        root.setOnClickListener { dismiss() }
+        root.setOnClickListener { if (settingsLayer == null) dismiss() }
         if (!tv) {
             root.observePhoneSafeArea { insets ->
                 if (phoneInsets != insets) {
@@ -187,7 +188,7 @@ internal class SportsMenu(
             imageTintList = accentButtonColors(muted)
             background = host.surface(Color.TRANSPARENT)
             setPadding(12.px(), 12.px(), 12.px(), 12.px())
-            setOnClickListener { dismiss(); onSettings() }
+            setOnClickListener { onSettings() }
         }, 48.px(), 48.px())
         head.addView(refreshButton, 48.px(), 48.px())
         head.addView(chip("×") { dismiss() }.apply {
@@ -200,8 +201,8 @@ internal class SportsMenu(
             rail.orientation = LinearLayout.VERTICAL
             rail.setBackgroundColor(0xff090b10.toInt())
             pad(rail, 14, 22)
-            rail.addView(providerHeading, -1, 46.px())
             rail.addView(wordmark, -1, 64.px())
+            rail.addView(providerHeading, -1, 46.px())
             rail.addView(View(host), LinearLayout.LayoutParams(-1, 0, 1f))
             refreshButton.text = "Refresh"
             refreshButton.textSize = 15f
@@ -211,7 +212,7 @@ internal class SportsMenu(
             rail.addView(chip("Back to live") { dismiss() }.also {
                 railAction(it, R.drawable.player_play)
             }, -1, 46.px())
-            rail.addView(chip("Settings") { dismiss(); onSettings() }.also {
+            rail.addView(chip("Settings") { onSettings() }.also {
                 railAction(it, R.drawable.menu_settings)
             }, -1, 46.px())
             rail.addView(chip("Exit") { onExit() }.also {
@@ -268,6 +269,55 @@ internal class SportsMenu(
                 decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
             }
         }
+    }
+
+    /** Keep the current guide attached while Settings covers the Browse window. */
+    fun attachSettings(view: View) {
+        if (settingsLayer === view) return
+        focusBeforeSettings = currentFocus
+        (view.parent as? ViewGroup)?.removeView(view)
+        settingsLayer = view
+        panel.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        panel.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        videoArea.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        videoArea.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        view.bringToFront()
+        if (tv) view.post { view.requestFocus() }
+    }
+
+    fun detachSettings(view: View, restoreFocus: Boolean = true): Boolean {
+        if (settingsLayer !== view) return false
+        root.removeView(view)
+        settingsLayer = null
+        panel.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        panel.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        videoArea.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        videoArea.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        val previous = focusBeforeSettings
+        focusBeforeSettings = null
+        if (restoreFocus && tv) previous?.takeIf { it.isAttachedToWindow }?.requestFocus()
+        return true
+    }
+
+    fun refreshAppearance() {
+        rememberMenu()
+        // Rebind the visible guide using the new accent and its saved position.
+        val back = providerHeading
+        if (tv) {
+            railAction(back, R.drawable.player_back)
+            railAction(refreshButton, R.drawable.menu_refresh)
+        }
+        for (index in 0 until rail.childCount) {
+            val action = rail.getChildAt(index) as? TextView ?: continue
+            when (action.text.toString()) {
+                "Back to live" -> railAction(action, R.drawable.player_play)
+                "Settings" -> railAction(action, R.drawable.menu_settings)
+                "Exit" -> railAction(action, R.drawable.menu_exit)
+            }
+        }
+        (wordmark.getChildAt(1) as? TextView)?.setTextColor(accentText)
+        restore()
     }
 
     fun resize(config: Configuration) {
@@ -440,7 +490,7 @@ internal class SportsMenu(
                 tile.background = if (tv) (body as TvShelf).tileBackground(playing)
                     else host.surface(if (playing) AccentTheme.tintedBackground(.10) else Color.TRANSPARENT)
                 tile.findViewWithTag<TextView>(tileNameTag)?.setTextColor(
-                    if (tile.hasFocus()) onAccent else if (playing) accentText else Color.WHITE)
+                    accentButtonColors(if (playing) accentText else Color.WHITE))
                 if (tv) {
                     tile.findViewWithTag<LinearLayout>(cornerTag)?.apply {
                         removeAllViews()
@@ -486,7 +536,7 @@ internal class SportsMenu(
         badge.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
         tile.findViewWithTag<View>(separatorTag)?.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
         badge.setTypeface(Typeface.DEFAULT, if (status == Availability.Status.OFFLINE) Typeface.BOLD else Typeface.NORMAL)
-        badge.setTextColor(statusColor(status == Availability.Status.OFFLINE, tile.hasFocus()))
+        badge.setTextColor(accentButtonColors(statusColor(status == Availability.Status.OFFLINE, false)))
     }
 
     private fun reset(tab: Tab) {
@@ -916,13 +966,19 @@ internal class SportsMenu(
                         source?.label).joinToString(" · ").ifBlank { selectedProvider?.title.orEmpty() }
                 }
             }
-            name.setTextColor(if (focused) onAccent else if (row.isSelected) accentText else Color.WHITE)
-            timeLabel?.setTextColor(if (focused) onAccent else accentText)
-            val offline = status.text == Availability.Status.OFFLINE.label
-            status.setTextColor(statusColor(offline, focused))
-            sourceLabel?.setTextColor(if (focused) onAccent else muted)
-            separator.setTextColor(if (focused) onAccent else muted)
         }
+        name.setTextColor(accentButtonColors(if (row.isSelected) accentText else Color.WHITE))
+        timeLabel?.setTextColor(accentButtonColors(accentText))
+        val offline = status.text == Availability.Status.OFFLINE.label || unavailable
+        status.setTextColor(accentButtonColors(statusColor(offline, false)))
+        sourceLabel?.setTextColor(accentButtonColors(muted))
+        separator.setTextColor(accentButtonColors(muted))
+        // Nested labels follow the row's focused and pressed accent fill.
+        fun inheritState(view: View) {
+            view.isDuplicateParentStateEnabled = true
+            if (view is ViewGroup) for (i in 0 until view.childCount) inheritState(view.getChildAt(i))
+        }
+        for (i in 0 until row.childCount) inheritState(row.getChildAt(i))
         row.setOnClickListener { anchor = row; click() }
         body.addView(row, -1, if (tv) tileHeight else -2)
     }
@@ -931,6 +987,7 @@ internal class SportsMenu(
     private var lastRow: View? = null
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (settingsLayer != null) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN) {
             val row = currentFocus
             val key = event.keyCode
@@ -988,6 +1045,10 @@ internal class SportsMenu(
 
     @Deprecated("Dialog back navigation")
     override fun onBackPressed() {
+        if (settingsLayer != null) {
+            host.closeSettingsFromBrowse()
+            return
+        }
         backToList()
     }
 }

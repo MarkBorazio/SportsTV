@@ -82,7 +82,6 @@ internal fun UpdateDialogs(updater: ReleaseUpdater, tv: Boolean) {
                                 }
                             }
                         }
-                        DialogAction("Close", onClick = updater::dismiss)
                     }
                     is UpdateDialogState.Actions -> {
                         DialogNote(state.release.date)
@@ -110,7 +109,6 @@ internal fun UpdateDialogs(updater: ReleaseUpdater, tv: Boolean) {
                         DialogNote(state.message)
                         if (state.saveFile != null) {
                             DialogAction("Download APK", Modifier.focusRequester(focus)) { updater.export(state.saveFile) }
-                            DialogAction("Close", onClick = updater::dismiss)
                         } else DialogAction("OK", Modifier.focusRequester(focus), onClick = updater::dismiss)
                     }
                 }

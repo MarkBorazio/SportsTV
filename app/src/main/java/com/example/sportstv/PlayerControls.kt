@@ -56,7 +56,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         video.setControllerAnimationEnabled(false)
         if (!host.isTvDevice()) {
             val row = video.findViewById<LinearLayout>(androidx.media3.ui.R.id.exo_bottom_bar)
-            row.addView(ImageButton(host).apply {
+            if (row.findViewById<View>(R.id.player_orientation) == null) row.addView(ImageButton(host).apply {
                 id = R.id.player_orientation
                 setOnClickListener { host.togglePlayerOrientation(); updateOrientationButton(this) }
             }, LinearLayout.LayoutParams(host.dp(48), host.dp(48)).apply { marginStart = host.dp(4) })

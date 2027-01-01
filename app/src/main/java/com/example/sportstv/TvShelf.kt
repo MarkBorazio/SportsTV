@@ -159,6 +159,7 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
             setStroke(context.dp(2), if (focused) Color.WHITE else if (selected) accent else 0x18ffffff)
         }
         return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), fill(true))
             addState(intArrayOf(android.R.attr.state_focused), fill(true))
             addState(intArrayOf(), fill(false))
         }

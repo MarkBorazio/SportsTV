@@ -381,22 +381,31 @@ class MainActivity : AppCompatActivity() {
         lateinit var navigation: SettingsNavigation
         navigation = SettingsNavigation(this) {
             if (settingsNavigation === navigation && !isFinishing && !isDestroyed) {
-                playerRoot.removeView(navigation.view)
+                if (menu?.detachSettings(navigation.view) != true)
+                    (navigation.view.parent as? ViewGroup)?.removeView(navigation.view)
                 navigation.view.disposeComposition()
                 settingsNavigation = null
-                if (navigation.changed) refreshAppearance()
-                menu = null
-                if (!pipUi) showMenu(0)
+                if (navigation.changed) {
+                    refreshAppearance()
+                    menu?.takeIf { it.isShowing }?.refreshAppearance()
+                }
                 updatePipParams()
                 updatePhoneSystemBars()
             }
         }
         settingsNavigation = navigation
-        video.useController = false
-        bar.visibility = View.GONE
-        playerRoot.addView(navigation.view, FrameLayout.LayoutParams(-1, -1))
+        if (menu?.isShowing == true) menu?.attachSettings(navigation.view)
+        else {
+            video.useController = false
+            bar.visibility = View.GONE
+            playerRoot.addView(navigation.view, FrameLayout.LayoutParams(-1, -1))
+        }
         updatePipParams()
         updatePhoneSystemBars()
+    }
+
+    internal fun closeSettingsFromBrowse() {
+        settingsNavigation?.close()
     }
 
     /** Restyle controls in place. Keep the PlayerView and its player attached. */
@@ -650,6 +659,10 @@ class MainActivity : AppCompatActivity() {
             settingsNavigation?.dismissDialog()
             settingsNavigation?.view?.visibility = View.GONE
             if (menu?.isShowing == true) {
+                settingsNavigation?.view?.let { view ->
+                    if (menu?.detachSettings(view, restoreFocus = false) == true)
+                        playerRoot.addView(view, FrameLayout.LayoutParams(-1, -1))
+                }
                 restoreBrowseAfterPip = true
                 menu?.setOnDismissListener(null)
                 menu?.dismiss()
@@ -665,12 +678,15 @@ class MainActivity : AppCompatActivity() {
             applyPlayerInsets()
             if (!isTv) androidx.core.view.ViewCompat.requestApplyInsets(playerRoot)
             playbackPanel.visibility = View.VISIBLE
-            settingsNavigation?.view?.visibility = View.VISIBLE
             video.useController = !failed && menu?.isShowing != true && settingsNavigation == null
             if (settingsNavigation == null && (failed || player == null)) bar.visibility = View.VISIBLE
             if (restoreBrowseAfterPip) {
                 restoreBrowseAfterPip = false
-                if (settingsNavigation == null && !isFinishing) showMenu(0)
+                if (!isFinishing) showMenu(0)
+            }
+            settingsNavigation?.view?.let { view ->
+                if (menu?.isShowing == true) menu?.attachSettings(view)
+                view.visibility = View.VISIBLE
             }
         }
     }

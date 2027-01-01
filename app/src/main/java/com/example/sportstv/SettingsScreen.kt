@@ -23,6 +23,9 @@ internal class SettingsScreen(private val host: MainActivity) {
     val changed get() = accent != initial
     private val tv = host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     private lateinit var scroll: ScrollView
+    private var updatesButton: TextView? = null
+    var onBackFromFirstAction: (() -> Boolean)? = null
+    fun focusFirstAction(): Boolean = updatesButton?.requestFocus() == true
     private val presets = listOf(
         "Blue" to AccentTheme.DEFAULT, "Lime" to 0xffc3fa66.toInt(),
         "Cyan" to 0xff42d9d0.toInt(), "Violet" to 0xffb39aff.toInt(),
@@ -35,7 +38,7 @@ internal class SettingsScreen(private val host: MainActivity) {
         return container
     }
 
-    private fun render() {
+    private fun render(focusSelection: Boolean = false) {
         val oldScroll = if (::scroll.isInitialized) scroll.scrollY else 0
         val outer = FrameLayout(host).apply {
             setBackgroundColor(0xff101319.toInt())
@@ -54,12 +57,19 @@ internal class SettingsScreen(private val host: MainActivity) {
         content.addView(host.caption("App updates", 21, Color.WHITE, true).apply {
             setPadding(0, 0, 0, host.dp(10))
         })
-        content.addView(host.caption("Check for updates", 17, Color.WHITE, true).apply {
+        val check = host.caption("Check for updates", 17, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             isFocusable = true
             background = host.surface(0xff252c35.toInt(), radius = 12)
+            setTextColor(accentButtonColors(Color.WHITE))
+            if (tv) setOnKeyListener { _, key, event ->
+                key == android.view.KeyEvent.KEYCODE_DPAD_UP &&
+                    event.action == android.view.KeyEvent.ACTION_DOWN && onBackFromFirstAction?.invoke() == true
+            }
             setOnClickListener { host.checkForUpdates() }
-        }, -1, host.dp(48))
+        }
+        updatesButton = check
+        content.addView(check, -1, host.dp(48))
         content.addView(View(host), -1, host.dp(20))
         content.addView(host.caption("Accent color", 21, Color.WHITE, true).apply {
             setPadding(0, 0, 0, host.dp(10))
@@ -117,13 +127,13 @@ internal class SettingsScreen(private val host: MainActivity) {
         val target = selectedView
         scroll.post {
             scroll.scrollTo(0, oldScroll)
-            if (tv) target?.requestFocus()
+            if (tv && focusSelection) target?.requestFocus()
         }
     }
 
     private fun choose(color: Int) {
         AccentTheme.save(host, color)
-        render()
+        render(focusSelection = true)
     }
 
     private fun customDialog() {
