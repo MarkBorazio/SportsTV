@@ -77,6 +77,11 @@ class MainActivity : AppCompatActivity() {
     private var restoreBrowseAfterPip = false
     private val isTv by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) }
     private val playerControls by lazy { PlayerControls(this, video) }
+    private val playerOrientation by lazy { PlayerOrientationController(this) }
+    private var phoneOverlay: PhonePlayerOverlay? = null
+
+    internal fun holdPhoneOverlay(held: Boolean) = phoneOverlay?.setHeld(held)
+    internal fun keepPhoneOverlayVisible() = phoneOverlay?.keepVisible()
 
     private fun focusButton(label: String, primary: Boolean = false, run: () -> Unit) = Button(this).apply {
         text = label
@@ -246,6 +251,7 @@ class MainActivity : AppCompatActivity() {
             topMargin = dp(12)
         })
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        if (!isTv) phoneOverlay = PhonePlayerOverlay(video, bar) { player is CastPlayer }
         video.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
             playerOverlayVisible = it == View.VISIBLE
             updatePhoneSystemBars()
@@ -254,6 +260,7 @@ class MainActivity : AppCompatActivity() {
                 player == null || failed -> View.VISIBLE
                 else -> it
             }
+            phoneOverlay?.onVisibilityChanged(it == View.VISIBLE)
         })
         setContentView(root)
         video.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePipParams() }
@@ -263,8 +270,10 @@ class MainActivity : AppCompatActivity() {
                 if (player is CastPlayer && !isTv) {
                     moveTaskToBack(true)
                 } else if (!failed && player != null && (video.isControllerFullyVisible || bar.isShown)) {
-                    video.hideController()
-                    bar.visibility = View.GONE
+                    if (phoneOverlay != null) phoneOverlay?.hide() else {
+                        video.hideController()
+                        bar.visibility = View.GONE
+                    }
                     video.requestFocus()
                 } else if (isTv) {
                     showChannels()
@@ -484,6 +493,7 @@ class MainActivity : AppCompatActivity() {
             private var playingRun = 0
             override fun onEvents(player: Player, events: Player.Events) {
                 playerControls.update()
+                phoneOverlay?.refreshTimeout()
                 updatePipParams()
             }
             override fun onRenderedFirstFrame() {
@@ -593,8 +603,14 @@ class MainActivity : AppCompatActivity() {
     /** Cast has no local video surface to reveal, so keep its controls visible. */
     internal fun updateControllerPolicy(keepVisible: Boolean = false) {
         val casting = player is CastPlayer && !isTv
-        video.controllerShowTimeoutMs = if (casting || keepVisible) 0 else 5000
-        video.setControllerHideOnTouch(!casting)
+        if (!isTv) {
+            video.controllerShowTimeoutMs = 0
+            video.setControllerHideOnTouch(false)
+            phoneOverlay?.refreshTimeout()
+        } else {
+            video.controllerShowTimeoutMs = if (casting || keepVisible) 0 else 5000
+            video.setControllerHideOnTouch(!casting)
+        }
     }
 
     private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&
@@ -683,14 +699,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun togglePlayerOrientation() {
-        if (isTv) return
-        requestedOrientation = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (!isTv) playerOrientation.toggle()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (!isTv) playerOrientation.configurationChanged()
         if (::video.isInitialized) playerControls.updateOrientation()
         updatePhoneSystemBars()
         // PlayerView resizes with its parent. Keep the same player and live window.
@@ -699,6 +713,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!isTv) playerOrientation.start()
         started = true
         if (player == null || (cast.connected != null && player !== cast.connected)) start()
     }
@@ -715,6 +730,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        if (!isTv) playerOrientation.stop()
         started = false
         remember()
         // PiP remains visible while paused. A stop means the window is no longer
@@ -734,6 +750,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        phoneOverlay?.close()
         if (::releaseUpdater.isInitialized) releaseUpdater.close()
         menu?.setOnDismissListener(null)
         menu?.dismiss()

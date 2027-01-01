@@ -7,17 +7,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 
-/** The same release picker and actions are available to touch and TV remotes. */
+/** Release actions use the same dark surfaces and focused rows as playback settings. */
 @Composable
 internal fun UpdateDialogs(updater: ReleaseUpdater, tv: Boolean) {
     val state = updater.state ?: return
@@ -28,77 +31,87 @@ internal fun UpdateDialogs(updater: ReleaseUpdater, tv: Boolean) {
             runCatching { focus.requestFocus() }
         }
     }
-    Dialog(
-        onDismissRequest = updater::dismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    val back = {
+        if (state is UpdateDialogState.Actions) updater.backToReleases() else updater.dismiss()
+    }
+    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.92f),
-            shape = RoundedCornerShape(28.dp),
-            color = Color(0xff181d25),
-            tonalElevation = 6.dp
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xff151a21)
         ) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(start = 22.dp, top = 16.dp, end = 22.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val title = when (state) {
+                    is UpdateDialogState.Loading -> state.title
+                    is UpdateDialogState.Releases -> "GitHub releases"
+                    is UpdateDialogState.Actions -> state.release.title
+                    is UpdateDialogState.Ready -> "Ready to install"
+                    is UpdateDialogState.Notice -> state.title
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    var focused by remember { mutableStateOf(false) }
+                    Surface(onClick = back, modifier = Modifier.size(48.dp).onFocusChanged { focused = it.isFocused },
+                        shape = RoundedCornerShape(50), color = if (focused) Color(accent) else Color.White,
+                        border = if (focused) BorderStroke(2.dp, Color.White) else null) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(R.drawable.player_back), "Back",
+                                tint = if (focused) Color(AccentTheme.foreground(accent)) else Color.Black,
+                                modifier = Modifier.size(24.dp))
+                        }
+                    }
+                    Text(title, color = Color.White, fontSize = 22.sp)
+                }
                 when (state) {
                     is UpdateDialogState.Loading -> {
-                        DialogHeading(state.title, "Please wait.")
-                        if (state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        DialogNote("Please wait.")
+                        if (state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(accentText))
                         else {
-                            LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
-                            Text("${state.progress}%", style = MaterialTheme.typography.bodyMedium)
+                            LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth(), color = Color(accentText))
+                            DialogNote("${state.progress}%")
                         }
-                        TextButton(onClick = updater::dismiss, modifier = Modifier.focusRequester(focus)) { Text("Cancel") }
+                        DialogAction("Cancel", Modifier.focusRequester(focus), onClick = updater::dismiss)
                     }
                     is UpdateDialogState.Releases -> {
-                        DialogHeading("GitHub releases", "Choose a build to download or install.")
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        DialogNote("Choose a build to download or install.")
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             itemsIndexed(state.releases) { index, release ->
-                                ReleaseRow(release, index == 0, if (index == 0) Modifier.focusRequester(focus) else Modifier) {
+                                DialogAction(release.title, if (index == 0) Modifier.focusRequester(focus) else Modifier,
+                                    listOfNotNull(if (index == 0) "Latest" else null, release.date.takeIf { it.isNotBlank() }).joinToString(" · ")) {
                                     updater.select(release)
                                 }
                             }
                         }
-                        TextButton(onClick = updater::dismiss) { Text("Close") }
+                        DialogAction("Close", onClick = updater::dismiss)
                     }
                     is UpdateDialogState.Actions -> {
-                        DialogHeading(state.release.title, state.release.date)
+                        DialogNote(state.release.date)
                         val build = state.release.build
                         val installed = updater.installedBuild()
                         when {
-                            build != null && build < installed -> Text(
-                                "Android normally blocks downgrades. Download this APK, uninstall Sports TV, then install the saved APK. Uninstalling removes local app data."
-                            )
-                            build != null && build == installed -> Text("This build is already installed. You can download a copy.")
+                            build != null && build < installed -> DialogNote("Android normally blocks downgrades. Download this APK, uninstall Sports TV, then install the saved APK. Uninstalling removes local app data.")
+                            build != null && build == installed -> DialogNote("This build is already installed. You can download a copy.")
                             else -> {
-                                Text("Install this build over Sports TV or download a copy of the APK.")
-                                Button(onClick = { updater.download(state.release, true) },
-                                    modifier = Modifier.fillMaxWidth().focusRequester(focus)) { Text("Install update") }
+                                DialogNote("Install this build over Sports TV or download a copy of the APK.")
+                                DialogAction("Install update", Modifier.focusRequester(focus)) { updater.download(state.release, true) }
                             }
                         }
-                        val saveFocus = if (build != null && build <= installed) Modifier.focusRequester(focus) else Modifier
-                        OutlinedButton(onClick = { updater.download(state.release, false) },
-                            modifier = Modifier.fillMaxWidth().then(saveFocus)) { Text("Download APK") }
-                        TextButton(onClick = updater::backToReleases) { Text("Back to releases") }
+                        DialogAction("Download APK", if (build != null && build <= installed) Modifier.focusRequester(focus) else Modifier) {
+                            updater.download(state.release, false)
+                        }
+                        DialogAction("Back to releases", onClick = updater::backToReleases)
                     }
                     is UpdateDialogState.Ready -> {
-                        DialogHeading("Ready to install", "Sports TV build ${state.build}")
-                        Text("Android will ask you to confirm the update.")
-                        Button(onClick = { updater.dismiss(); updater.install(state.file) },
-                            modifier = Modifier.focusRequester(focus)) { Text("Install") }
-                        TextButton(onClick = updater::dismiss) { Text("Cancel") }
+                        DialogNote("Sports TV build ${state.build}. Android will ask you to confirm the update.")
+                        DialogAction("Install", Modifier.focusRequester(focus)) { updater.dismiss(); updater.install(state.file) }
+                        DialogAction("Cancel", onClick = updater::dismiss)
                     }
                     is UpdateDialogState.Notice -> {
-                        DialogHeading(state.title, state.message)
+                        DialogNote(state.message)
                         if (state.saveFile != null) {
-                            Button(onClick = { updater.export(state.saveFile) },
-                                modifier = Modifier.focusRequester(focus)) { Text("Download APK") }
-                            TextButton(onClick = updater::dismiss) { Text("Close") }
-                        } else {
-                            TextButton(onClick = updater::dismiss, modifier = Modifier.focusRequester(focus)) { Text("OK") }
-                        }
+                            DialogAction("Download APK", Modifier.focusRequester(focus)) { updater.export(state.saveFile) }
+                            DialogAction("Close", onClick = updater::dismiss)
+                        } else DialogAction("OK", Modifier.focusRequester(focus), onClick = updater::dismiss)
                     }
                 }
             }
@@ -107,27 +120,21 @@ internal fun UpdateDialogs(updater: ReleaseUpdater, tv: Boolean) {
 }
 
 @Composable
-private fun DialogHeading(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0xffb9c1ce))
-    }
+private fun DialogNote(text: String) {
+    Text(text, color = Color(0xffb9c1ce), fontSize = 14.sp)
 }
 
 @Composable
-private fun ReleaseRow(release: UpdateRelease, latest: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun DialogAction(label: String, modifier: Modifier = Modifier, detail: String = "", onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xff252c35),
-        border = if (focused) BorderStroke(2.dp, Color.White) else null
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(release.title, color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text(listOfNotNull(if (latest) "Latest" else null, release.date.takeIf { it.isNotBlank() }).joinToString(" · "),
-                color = Color(0xffb9c1ce), style = MaterialTheme.typography.bodySmall)
+    Surface(onClick = onClick, modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        shape = RoundedCornerShape(14.dp), color = if (focused) Color(accent) else Color(0xff252c35),
+        border = if (focused) BorderStroke(2.dp, Color.White) else null) {
+        Column(Modifier.heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center) {
+            val foreground = if (focused) Color(AccentTheme.foreground(accent)) else Color.White
+            Text(label, color = foreground, fontSize = 16.sp)
+            if (detail.isNotBlank()) Text(detail, color = foreground, fontSize = 12.sp)
         }
     }
 }

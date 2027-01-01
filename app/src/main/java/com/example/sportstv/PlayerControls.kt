@@ -94,6 +94,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             video.findViewById<View>(id).setOnClickListener {
                 video.player?.let(run)
                 video.showController()
+                host.keepPhoneOverlayVisible()
             }
         }
         action(R.id.player_play_pause, ::toggle)
@@ -169,6 +170,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         private val row = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
         private val buttons = mutableMapOf<Int, View>()
         private val timeout = Runnable { hide() }
+        private var hiding = false
 
         init {
             isClickable = true
@@ -222,7 +224,18 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
 
         fun keepVisible() {
-            visibility = View.VISIBLE
+            animate().cancel()
+            row.animate().cancel()
+            if (visibility != View.VISIBLE) {
+                alpha = 0f
+                row.translationY = host.dp(32).toFloat()
+                visibility = View.VISIBLE
+            }
+            hiding = false
+            animate().alpha(1f).setDuration(220)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            row.animate().translationY(0f).setDuration(220)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             removeCallbacks(timeout)
             postDelayed(timeout, 5000)
         }
@@ -232,10 +245,24 @@ internal class PlayerControls(private val host: MainActivity, private val video:
             removeCallbacks(timeout)
         }
 
-        private fun hide() {
+        private fun hide(immediately: Boolean = false) {
             removeCallbacks(timeout)
-            if (visibility == View.VISIBLE) {
+            if (visibility != View.VISIBLE || hiding && !immediately) return
+            animate().cancel()
+            row.animate().cancel()
+            hiding = true
+            fun finish() {
                 visibility = View.GONE
+                alpha = 1f
+                row.translationY = 0f
+                hiding = false
+            }
+            if (immediately) finish() else {
+                row.animate().translationY(host.dp(32).toFloat()).setDuration(180)
+                    .setInterpolator(android.view.animation.AccelerateInterpolator()).start()
+                animate().alpha(0f).setDuration(180)
+                    .setInterpolator(android.view.animation.AccelerateInterpolator())
+                    .withEndAction { if (hiding) finish() }.start()
             }
         }
 
@@ -274,7 +301,7 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         }
 
         override fun onDetachedFromWindow() {
-            hide()
+            hide(immediately = true)
             if (compact === this) compact = null
             super.onDetachedFromWindow()
         }
@@ -294,11 +321,13 @@ internal class PlayerControls(private val host: MainActivity, private val video:
         if (!host.isBrowseShowing()) {
             video.showController()
             video.controllerShowTimeoutMs = 0
+            host.holdPhoneOverlay(true)
         } else compact?.holdVisible()
         val sheet = SettingsDialog(player, page)
         dialog = sheet
         sheet.setOnDismissListener {
             dialog = null
+            host.holdPhoneOverlay(false)
             host.updateControllerPolicy()
             if (host.isBrowseShowing()) compact?.keepVisible()
             if (!host.isBrowseShowing() && video.isShown && video.useController) {
