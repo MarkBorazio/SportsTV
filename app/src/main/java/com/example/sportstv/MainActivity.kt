@@ -213,9 +213,6 @@ class MainActivity : AppCompatActivity() {
                 addState(intArrayOf(), rounded(Color.WHITE, 24))
             }
             setOnClickListener { showChannels() }
-            setOnFocusChangeListener { _, _ ->
-                updateControllerPolicy()
-            }
         }
         bar.addView(channelButton, dp(48), dp(48))
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
@@ -499,7 +496,6 @@ class MainActivity : AppCompatActivity() {
             private var playingRun = 0
             override fun onEvents(player: Player, events: Player.Events) {
                 playerControls.update()
-                playerOverlay?.refreshTimeout()
                 updatePipParams()
             }
             override fun onRenderedFirstFrame() {
@@ -606,12 +602,9 @@ class MainActivity : AppCompatActivity() {
         updatePipParams()
     }
 
-    /** Keep cast controls visible and refresh the shared overlay timeout. */
+    /** Re-evaluate the timeout after playback or a transport dialog changes. */
     internal fun updateControllerPolicy() {
-        video.controllerShowTimeoutMs = 0
-        video.setControllerHideOnTouch(false)
-        // Focus changes can arrive before the parent has updated its focus state.
-        video.post { playerOverlay?.refreshTimeout() }
+        playerOverlay?.refreshTimeout()
     }
 
     private fun pipEligible(): Boolean = Build.VERSION.SDK_INT >= 26 && !isTv &&

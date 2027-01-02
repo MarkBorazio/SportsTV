@@ -27,9 +27,11 @@ internal class PlayerOrientationController(private val activity: Activity) {
     }
     private val sensor = object : OrientationEventListener(activity) {
         override fun onOrientationChanged(angle: Int) {
+            // Only hand off near a cardinal orientation. Diagonal and flat
+            // positions can fluctuate while the phone is being turned.
             val orientation = when (angle) {
-                in 45..135, in 225..315 -> Configuration.ORIENTATION_LANDSCAPE
-                in 0..44, in 136..224, in 316..359 -> Configuration.ORIENTATION_PORTRAIT
+                in 65..115, in 245..295 -> Configuration.ORIENTATION_LANDSCAPE
+                in 0..25, in 155..205, in 335..359 -> Configuration.ORIENTATION_PORTRAIT
                 else -> Configuration.ORIENTATION_UNDEFINED
             }
             if (orientation != physical) {
@@ -84,6 +86,7 @@ internal class PlayerOrientationController(private val activity: Activity) {
         observing = false
         sensor.disable()
         activity.contentResolver.unregisterContentObserver(rotationSetting)
+        physical = Configuration.ORIENTATION_UNDEFINED
     }
 
     private fun reconcile() {
@@ -91,8 +94,8 @@ internal class PlayerOrientationController(private val activity: Activity) {
         val desired = target ?: return
         if (started && physical == desired && activity.resources.configuration.orientation == desired &&
             autoRotateEnabled()) {
-            // Android's rotation sensor needs a stable orientation before the handoff.
-            handler.postDelayed(resumeSystemRotation, 700)
+            // Let Android settle before replacing the temporary orientation.
+            handler.postDelayed(resumeSystemRotation, 500)
         }
     }
 }

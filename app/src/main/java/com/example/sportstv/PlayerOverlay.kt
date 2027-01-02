@@ -4,7 +4,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 
 /** Animates the top and bottom controls without changing the video surface. */
@@ -81,9 +80,7 @@ internal class PlayerOverlay(
 
     fun refreshTimeout() {
         video.removeCallbacks(timeout)
-        val player = video.player
-        if (visible && !hiding && !held && !(tv && top.hasFocus()) && !casting() &&
-            player?.playWhenReady == true && player.playbackState == Player.STATE_READY) {
+        if (visible && !hiding && !held && !casting()) {
             video.postDelayed(timeout, 5000)
         }
     }
