@@ -59,3 +59,5 @@ TV provider cards show the name below the artwork. Phone rows show the name besi
 The default accent and launcher and TV banner branding use #2364FF. On the custom RGB picker, a D-pad tap changes one value by one. Holding a direction accelerates repeats after 900 ms. The first launch after the default changes applies the new blue once, and subsequent selections persist.
 
 During TV transport navigation, move focus directly between visible controls and extend the controller timeout without showing it again. Use the controls’ own focus outlines without an additional system highlight.
+
+Show Refresh on fixture and match feed screens. Hide it on bundled provider, channel and sports lists.

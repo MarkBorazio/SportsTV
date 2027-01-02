@@ -78,6 +78,7 @@ internal class SportsMenu(
     private val refreshButton = chip("↻") { refresh() }.apply {
         textSize = 24f
         contentDescription = "Refresh menu"
+        visibility = View.GONE
     }
     private val wordmark = LinearLayout(host).apply { gravity = Gravity.CENTER_VERTICAL }
     // Activity-local only. Never write a signed URL to disk.
@@ -465,6 +466,7 @@ internal class SportsMenu(
     }
 
     private fun refresh() {
+        if (section != Tab.SPORTS || (page == null && sport == null)) return
         rememberMenu()
         cached = emptyList()
         Availability.invalidate()
@@ -602,6 +604,8 @@ internal class SportsMenu(
         body.removeAllViews()
         scroll.scrollTo(0, 0)
         tabs.removeAllViews()
+        refreshButton.visibility = if (section == Tab.SPORTS && (page != null || sport != null))
+            View.VISIBLE else View.GONE
         val provider = selectedProvider
         providerHeading.visibility = if (!tv && provider == null) View.GONE else View.VISIBLE
         wordmark.visibility = if (tv || provider == null) View.VISIBLE else View.GONE
@@ -636,7 +640,7 @@ internal class SportsMenu(
 
     private fun activeTab(): View = when {
         tv -> providerHeading
-        selectedProvider == null -> refreshButton
+        selectedProvider == null -> (phoneHead as? ViewGroup)?.let { it.getChildAt(it.childCount - 1) } ?: providerHeading
         else -> tabs.findViewWithTag<View>(section) ?: providerHeading
     }
 

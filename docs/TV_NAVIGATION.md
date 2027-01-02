@@ -10,13 +10,13 @@
 | Cards | Left or Right | Move across the shelf |
 | Cards | Up or Down | Focus the visible card closest to the current horizontal position in the adjacent row |
 | First card | Left | Move to the sidebar |
-| Sidebar | Up or Down, then OK | Back is at the top. Refresh, Back to live, Settings and Exit are at the bottom |
+| Sidebar | Up or Down, then OK | Back is at the top. Back to live, Settings and Exit are at the bottom, with Refresh above them on fixture and feed screens |
 | Sidebar | Right | Return to the last focused card |
 | Mixed provider | Down past channels | Reach match guides without opening a tab |
 | Sport | OK | Load fixtures in device local time |
 | Fixture | OK | Show available native feeds |
 | Feed list | Back | Return to fixtures with position restored |
-| Header | Refresh | Reload and restore the same item if present |
+| Fixture or feed screen | Refresh | Reload the current provider request |
 | Single-channel live TV provider | OK | Open the stream directly from Providers |
 | Provider | Back | Return to Providers |
 | Top-level list | Back | Close Browse and restore controls |
