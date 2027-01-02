@@ -37,6 +37,7 @@ internal sealed interface UpdateDialogState {
 
 /** Downloads public releases and hands verified APKs to Android's installer or document picker. */
 @Suppress("DEPRECATION")
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class ReleaseUpdater(private val host: MainActivity) {
     var state: UpdateDialogState? by mutableStateOf(null)
         private set

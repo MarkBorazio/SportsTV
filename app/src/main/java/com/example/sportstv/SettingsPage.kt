@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun SettingsPage(screen: SettingsScreen, updater: ReleaseUpdater, tv: Boolean, onBack: () -> Unit) {
     var backFocused by remember { mutableStateOf(false) }
     val backFocus = remember { FocusRequester() }
@@ -57,10 +58,14 @@ internal fun SettingsPage(screen: SettingsScreen, updater: ReleaseUpdater, tv: B
                             .then(if (tv && backFocused) Modifier.background(Color(accent), CircleShape)
                                 .border(2.dp, Color.White, CircleShape) else Modifier)
                             .onPreviewKeyEvent { event ->
-                                if (tv && event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown) {
-                                    runCatching { contentFocus.requestFocus() }
-                                    screen.focusFirstAction()
-                                } else false
+                                if (!tv || event.key !in setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)) false
+                                else {
+                                    if (event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown) {
+                                        runCatching { contentFocus.requestFocus() }
+                                        screen.focusFirstAction()
+                                    }
+                                    true
+                                }
                             }) {
                             Icon(painterResource(R.drawable.player_back), contentDescription = "Back",
                                 tint = if (tv && backFocused) Color(AccentTheme.foreground(accent)) else Color.White)

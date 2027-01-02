@@ -24,6 +24,7 @@ internal class SettingsScreen(private val host: MainActivity) {
     private val tv = host.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     private lateinit var scroll: ScrollView
     private var updatesButton: TextView? = null
+    private var firstColor: View? = null
     var onBackFromFirstAction: (() -> Boolean)? = null
     fun focusFirstAction(): Boolean = updatesButton?.requestFocus() == true
     private val presets = listOf(
@@ -63,8 +64,20 @@ internal class SettingsScreen(private val host: MainActivity) {
             background = host.surface(0xff252c35.toInt(), radius = 12)
             setTextColor(accentButtonColors(Color.WHITE))
             if (tv) setOnKeyListener { _, key, event ->
-                key == android.view.KeyEvent.KEYCODE_DPAD_UP &&
-                    event.action == android.view.KeyEvent.ACTION_DOWN && onBackFromFirstAction?.invoke() == true
+                when (key) {
+                    android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                            when (key) {
+                                android.view.KeyEvent.KEYCODE_DPAD_UP -> onBackFromFirstAction?.invoke()
+                                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> firstColor?.requestFocus()
+                                else -> Unit
+                            }
+                        }
+                        true
+                    }
+                    else -> false
+                }
             }
             setOnClickListener { host.checkForUpdates() }
         }
@@ -99,6 +112,14 @@ internal class SettingsScreen(private val host: MainActivity) {
                     }
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, host.dp(26), host.dp(26))
+                if (rowIndex == 0 && column == 0) firstColor = tile
+                if (tv && rowIndex == 0) tile.setOnKeyListener { _, key, event ->
+                    if (key != android.view.KeyEvent.KEYCODE_DPAD_UP) false
+                    else {
+                        if (event.action == android.view.KeyEvent.ACTION_DOWN) check.requestFocus()
+                        true
+                    }
+                }
                 val labelView = host.caption(label + if (selected) " ✓" else "", if (tv) 17 else 15,
                     if (selected) accentText else Color.WHITE, true).apply {
                     gravity = Gravity.CENTER

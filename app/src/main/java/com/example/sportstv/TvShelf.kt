@@ -74,7 +74,7 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
         }
     }
 
-    fun move(card: View, key: Int, sidebar: View): Boolean {
+    fun move(card: View, key: Int, sidebar: View, bottomAction: View): Boolean {
         val line = card.parent as? LinearLayout ?: return false
         val y = rails.indexOf(line)
         if (y < 0) return false
@@ -84,7 +84,11 @@ internal class TvShelf(context: Context) : LinearLayout(context) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> line.getChildAt(x + 1)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                 val step = if (key == KeyEvent.KEYCODE_DPAD_UP) -1 else 1
-                val next = rails.getOrNull(y + step) ?: return true
+                val next = rails.getOrNull(y + step)
+                if (next == null) {
+                    (if (step < 0) sidebar else bottomAction).requestFocus()
+                    return true
+                }
                 // Compare positions on screen because each row can scroll independently.
                 horizontal?.end()
                 val currentViewport = line.parent as? HorizontalScrollView ?: return false

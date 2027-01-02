@@ -105,6 +105,7 @@ internal class SportsMenu(
     private val tv = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val rail = LinearLayout(host)
+    private lateinit var backToLiveButton: View
     private val heroTitle = host.caption("", 32, Color.WHITE, true)
     private val breadcrumb = host.caption("", 12, accentText, true).apply {
         maxLines = 1
@@ -221,6 +222,7 @@ internal class SportsMenu(
             railAction(refreshButton, R.drawable.menu_refresh)
             rail.addView(refreshButton, -1, 46.px())
             rail.addView(chip("Back to live") { dismiss() }.also {
+                backToLiveButton = it
                 railAction(it, R.drawable.player_play)
             }, -1, 46.px())
             rail.addView(chip("Settings") { onSettings() }.also {
@@ -1041,7 +1043,7 @@ internal class SportsMenu(
             val key = event.keyCode
             if (tv && row != null) {
                 if (row.parent === body && key == KeyEvent.KEYCODE_DPAD_LEFT) return providerHeading.requestFocus()
-                if (row.tag is String && (body as TvShelf).move(row, key, activeTab())) return true
+                if (row.tag is String && (body as TvShelf).move(row, key, activeTab(), backToLiveButton)) return true
                 if ((row.parent === rail || row.parent === tabs) && key == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     return anchor?.requestFocus() ?: false
                 }

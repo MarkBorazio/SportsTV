@@ -35,3 +35,5 @@ Back moves to the previous guide level. Back to live closes Browse from any leve
 Settings opens over the existing Browse screen and closes with a vertical slide. From Back, Down focuses Check for updates and Up returns to Back. In Settings, move with the D-pad through the preset grid and Custom color. In the custom dialog, move to each RGB slider and use Left or Right to adjust it. Back dismisses the dialog.
 
 On TV, move right across the transport row to Playback speed and any visible Audio track or Subtitles selectors. Open a selector with OK. Back closes its dialog. The dialog’s Back button sits to the left of its title. Up from the transport row focuses the back-to-providers action.
+
+At the top of a card shelf, Up focuses Back. At the bottom, Down focuses Back to live. In Settings, Back accepts only Down to Check for updates. Check for updates accepts Up to Back and Down to the accent grid. Left and Right leave both controls focused.
