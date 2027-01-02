@@ -21,7 +21,7 @@ adb devices -l
 
 Inspect the Gradle task output. NO-SOURCE means no tests ran. Review `app/build/reports/lint-results-debug.html` for warnings. If resource merging reports an internal incremental data error, repeat with the clean task before assembleDebug.
 
-For an explicitly requested physical TV installation, follow the [Android TV deployment skill](../.agents/skills/deploy-android-tv/SKILL.md).
+For a general ADB deployment, follow the [ADB deployment skill](../.agents/skills/deploy-adb/SKILL.md) to attempt both devices. For a TV-only installation, follow the [Android TV deployment skill](../.agents/skills/deploy-android-tv/SKILL.md).
 
 ## Devices
 

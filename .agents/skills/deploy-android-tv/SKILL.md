@@ -7,7 +7,7 @@ description: Connect to the owner's Android TV over ADB and install the Sports T
 
 Default ADB address: `192.168.1.179:5555`.
 
-Use this skill only for an explicit physical TV deployment request. Routine tests use an explicitly selected Android TV emulator. Follow [project instructions](../../../AGENTS.md).
+For general ADB deployment requests, use [deploy-adb](../deploy-adb/SKILL.md) to attempt both the TV and phone. Use this skill for an explicit TV-only deployment request. Routine tests use an explicitly selected Android TV emulator. Follow [project instructions](../../../AGENTS.md).
 
 1. Check the working tree and build the debug APK from the repository root with `sh gradlew assembleDebug`. Use the SDK and JDK environment in [Testing](../../../docs/TESTING.md).
 2. Set `target=192.168.1.179:5555` and run `adb connect "$target"`. Confirm `adb -s "$target" get-state` reports `device`. Check `adb -s "$target" shell pm list features` for `android.software.leanback` before installing. Never select an unqualified ADB target.

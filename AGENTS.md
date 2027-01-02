@@ -14,6 +14,7 @@ Sports TV is a native Android player for phones and Android TV. Start with [the 
 - Use [$add-channel](.agents/skills/add-channel/SKILL.md) for a new entry on a supported source and [$add-stream-provider](.agents/skills/add-stream-provider/SKILL.md) for a new site or format.
 - Use [$debug-stream](.agents/skills/debug-stream/SKILL.md) for missing or stale channels, guide loading problems, empty feed lists and playback faults. Trace the original website through to playing video even when the app fails before showing a player. Use [$ui-review](.agents/skills/ui-review/SKILL.md) for visual and navigation checks.
 - Use [$test-and-release](.agents/skills/test-and-release/SKILL.md) for builds, device checks and delivery.
+- Use [$deploy-adb](.agents/skills/deploy-adb/SKILL.md) for general ADB deployments to both the physical TV and phone.
 - Use [$deploy-android-tv](.agents/skills/deploy-android-tv/SKILL.md) for explicitly requested physical Android TV installations.
 - Use [$publish-github-release](.agents/skills/publish-github-release/SKILL.md) for requested GitHub Releases APK downloads.
 - Use [$release-version](.agents/skills/release-version/SKILL.md) to set the Android version and push its matching Git tag. Default to a minor SemVer bump. Ordinary pushes leave the version unchanged.
