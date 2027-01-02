@@ -37,3 +37,5 @@ Settings opens over the existing Browse screen and closes with a vertical slide.
 On TV, move right across the transport row to Playback speed and any visible Audio track or Subtitles selectors. Open a selector with OK. Back closes its dialog. The dialog’s Back button sits to the left of its title. Up from the transport row focuses the back-to-providers action.
 
 At the top of a card shelf, Up focuses Back. At the bottom, Down focuses Back to live. In Settings, Back accepts only Down to Check for updates. Check for updates accepts Up to Back and Down to the accent grid. Left and Right leave both controls focused.
+
+Browse fades and slides in and out. On phones it enters from the bottom in portrait and from the right in landscape. TV Browse fades and slides from the left.

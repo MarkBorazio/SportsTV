@@ -754,7 +754,7 @@ class MainActivity : AppCompatActivity() {
         playerOverlay?.close()
         if (::releaseUpdater.isInitialized) releaseUpdater.close()
         menu?.setOnDismissListener(null)
-        menu?.dismiss()
+        menu?.closeImmediately()
         settingsNavigation?.dismissDialog()
         settingsNavigation?.view?.disposeComposition()
         settingsNavigation = null

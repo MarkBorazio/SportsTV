@@ -10,6 +10,9 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import androidx.core.graphics.Insets
+import androidx.core.view.doOnPreDraw
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.navigationevent.setViewTreeNavigationEventDispatcherOwner
@@ -68,8 +71,7 @@ internal class SportsMenu(
     private val onExit: () -> Unit,
     private val onSettings: () -> Unit,
     private val select: (String, String?, Channel?) -> Unit
-) : Dialog(host, if (host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK))
-    android.R.style.Theme_Material_NoActionBar else R.style.PhoneBrowse) {
+) : Dialog(host, R.style.PhoneBrowse) {
     var onPanelLayoutChanged: (Int, Boolean) -> Unit = { _, _ -> }
     private var playingProvider = Provider.forUrl(current)
     private var selectedProvider: Provider? = null
@@ -102,6 +104,7 @@ internal class SportsMenu(
     private var settingsLayer: View? = null
     private var focusBeforeSettings: View? = null
     private val panel = LinearLayout(host)
+    private var closing = false
     private val tv = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val rail = LinearLayout(host)
@@ -275,6 +278,7 @@ internal class SportsMenu(
             if (!tv) enablePhoneEdgeToEdge()
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setDimAmount(0f)
+            setWindowAnimations(0)
             setLayout(-1, -1)
             if (!tv) setPlayerSystemBarsVisible(host.resources.configuration.let { it.screenWidthDp <= it.screenHeightDp })
             else {
@@ -405,9 +409,42 @@ internal class SportsMenu(
         }
     }
 
+    private fun browseOffset(): Pair<Float, Float> {
+        val wide = host.resources.configuration.let { it.screenWidthDp > it.screenHeightDp }
+        return when {
+            tv -> -host.dp(24).toFloat() to 0f
+            wide -> panel.width.toFloat() to 0f
+            else -> 0f to panel.height.toFloat()
+        }
+    }
+
+    private fun showAnimated() {
+        panel.animate().cancel()
+        closing = false
+        panel.alpha = 0f
+        panel.translationX = 0f
+        panel.translationY = 0f
+        show()
+        panel.doOnPreDraw {
+            if (!isShowing || closing) return@doOnPreDraw
+            val (x, y) = browseOffset()
+            panel.translationX = x
+            panel.translationY = y
+            panel.animate().alpha(1f).translationX(0f).translationY(0f)
+                .setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+        }
+    }
+
     fun display(index: Int, page: Channel? = null) {
         resize(host.resources.configuration)
-        show()
+        showAnimated()
+        // Let the first transition frame draw before constructing the catalogue.
+        panel.postOnAnimation {
+            panel.post { if (isShowing && !closing) displayContents(index, page) }
+        }
+    }
+
+    private fun displayContents(index: Int, page: Channel?) {
         if (page != null) {
             selectedProvider = Provider.forUrl(page.url)
             if (selectedProvider != null) return feeds(page, refresh = true)
@@ -553,7 +590,7 @@ internal class SportsMenu(
             }
         }
         resize(host.resources.configuration)
-        show()
+        showAnimated()
         scroll.post {
             if (isShowing) anchor?.takeIf { it.isAttachedToWindow }?.requestFocus()
         }
@@ -675,11 +712,31 @@ internal class SportsMenu(
     }
 
     override fun dismiss() {
+        if (closing) return
+        if (!isShowing || host.isFinishing || host.isDestroyed || host.isChangingConfigurations ||
+            !panel.isAttachedToWindow || panel.alpha == 0f) {
+            closeImmediately()
+            return
+        }
+        closing = true
+        panel.animate().cancel()
+        val (x, y) = browseOffset()
+        panel.animate().alpha(0f).translationX(x).translationY(y)
+            .setDuration(180).setInterpolator(AccelerateInterpolator())
+            .withEndAction { closeImmediately() }.start()
+    }
+
+    fun closeImmediately() {
+        panel.animate().cancel()
         if (isShowing) rememberMenu()
         scheduleUpdate?.let(body::removeCallbacks)
         scheduleUpdate = null
         request++
+        closing = false
         super.dismiss()
+        panel.alpha = 1f
+        panel.translationX = 0f
+        panel.translationY = 0f
     }
 
     private val checkingTag = Any()
