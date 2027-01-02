@@ -36,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private var playerOverlayVisible = false
     private var menuWidth = 0
     private var portraitMenu = false
+    private var browseProgress = 0f
+    private var navigationBarBacking: View? = null
     private lateinit var bar: LinearLayout
     private lateinit var playbackPanel: LinearLayout
     private var pipUi = false
@@ -162,6 +164,7 @@ class MainActivity : AppCompatActivity() {
         if (!isTv) root.observePhoneSafeArea { insets ->
             if (phoneInsets != insets) {
                 phoneInsets = insets
+                updateNavigationBarBacking()
                 applyPlayerInsets()
                 if (!pipUi) {
                     applyVideoLayout()
@@ -259,6 +262,12 @@ class MainActivity : AppCompatActivity() {
             }
             playerOverlay?.onVisibilityChanged(it == View.VISIBLE)
         })
+        if (!isTv) {
+            navigationBarBacking = View(this).apply {
+                setBackgroundColor(Color.BLACK)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }.also { root.addView(it, FrameLayout.LayoutParams(-1, 0, Gravity.BOTTOM)) }
+        }
         setContentView(root)
         video.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePipParams() }
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode) setPipUi(true)
@@ -298,6 +307,13 @@ class MainActivity : AppCompatActivity() {
     private fun resizeVideo(panelWidth: Int, portrait: Boolean = false) {
         menuWidth = panelWidth
         portraitMenu = portrait
+        if (!portrait && panelWidth == 0) browseProgress = 0f
+        applyVideoLayout()
+    }
+
+    private fun setBrowseProgress(progress: Float) {
+        if (isTv) return
+        browseProgress = progress.coerceIn(0f, 1f)
         applyVideoLayout()
     }
 
@@ -305,14 +321,22 @@ class MainActivity : AppCompatActivity() {
         if (!::video.isInitialized) return
         val insetVideo = !isTv && !pipUi && (portraitMenu || menuWidth > 0)
         val safe = if (insetVideo) browseInsets ?: phoneInsets else Insets.NONE
-        val height = if (portraitMenu && !pipUi) (portraitVideoHeight() - safe.top).coerceAtLeast(0) else -1
-        val right = menuWidth + safe.right
-        val bottom = if (portraitMenu && !pipUi) 0 else safe.bottom
+        val fraction = if (insetVideo) browseProgress else 0f
+        fun scaled(value: Int) = (value * fraction).toInt()
+        val targetHeight = (portraitVideoHeight() - safe.top).coerceAtLeast(0)
+        val height = if (portraitMenu && !pipUi && fraction > 0f) {
+            if (fraction >= 1f) targetHeight
+            else (playerRoot.height + (targetHeight - playerRoot.height) * fraction).toInt()
+        } else -1
+        val left = scaled(safe.left)
+        val top = scaled(safe.top)
+        val right = scaled(menuWidth + safe.right)
+        val bottom = if (portraitMenu) 0 else scaled(safe.bottom)
         val old = video.layoutParams as FrameLayout.LayoutParams
-        if (old.width != -1 || old.height != height || old.leftMargin != safe.left ||
-            old.topMargin != safe.top || old.rightMargin != right || old.bottomMargin != bottom) {
+        if (old.width != -1 || old.height != height || old.leftMargin != left ||
+            old.topMargin != top || old.rightMargin != right || old.bottomMargin != bottom) {
             video.layoutParams = FrameLayout.LayoutParams(-1, height, Gravity.TOP or Gravity.LEFT).apply {
-                setMargins(safe.left, safe.top, right, bottom)
+                setMargins(left, top, right, bottom)
             }
         }
     }
@@ -346,6 +370,7 @@ class MainActivity : AppCompatActivity() {
             select(url, name, match)
         }.also {
             it.onPanelLayoutChanged = { width, portrait -> resizeVideo(width, portrait) }
+            it.onPanelProgress = ::setBrowseProgress
             it.setOnDismissListener {
                 updateBrowseInsets(null)
                 resizeVideo(0)
@@ -650,7 +675,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 restoreBrowseAfterPip = true
                 menu?.setOnDismissListener(null)
-                menu?.dismiss()
+                menu?.closeImmediately()
                 menu = null
                 updateBrowseInsets(null)
             }
@@ -817,8 +842,21 @@ class MainActivity : AppCompatActivity() {
         resources.configuration.let { it.screenWidthDp <= it.screenHeightDp } &&
         (menu?.isShowing == true || settingsNavigation != null || playerOverlayVisible && !failed)
 
+    private fun updateNavigationBarBacking() {
+        val backing = navigationBarBacking ?: return
+        val height = if (showPhoneSystemBars()) phoneInsets.bottom else 0
+        val params = backing.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (params.height != height) {
+            params.height = height
+            backing.layoutParams = params
+        }
+    }
+
     private fun updatePhoneSystemBars() {
-        if (!isTv) window.setPlayerSystemBarsVisible(showPhoneSystemBars())
+        if (!isTv) {
+            window.setPlayerSystemBarsVisible(showPhoneSystemBars())
+            updateNavigationBarBacking()
+        }
     }
 
     @Suppress("DEPRECATION")

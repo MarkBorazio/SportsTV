@@ -73,6 +73,7 @@ internal class SportsMenu(
     private val select: (String, String?, Channel?) -> Unit
 ) : Dialog(host, R.style.PhoneBrowse) {
     var onPanelLayoutChanged: (Int, Boolean) -> Unit = { _, _ -> }
+    var onPanelProgress: (Float) -> Unit = {}
     private var playingProvider = Provider.forUrl(current)
     private var selectedProvider: Provider? = null
     private var lastProvider: Provider? = null
@@ -104,6 +105,10 @@ internal class SportsMenu(
     private var settingsLayer: View? = null
     private var focusBeforeSettings: View? = null
     private val panel = LinearLayout(host)
+    private val navigationBarBacking = View(host).apply {
+        setBackgroundColor(Color.BLACK)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
     private var closing = false
     private val tv = host.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
     private val body: ViewGroup = if (tv) TvShelf(host) else LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
@@ -272,6 +277,7 @@ internal class SportsMenu(
             panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 10.px() })
         }
         root.addView(panel)
+        if (!tv) root.addView(navigationBarBacking, FrameLayout.LayoutParams(-1, 0, Gravity.BOTTOM))
         resize(host.resources.configuration)
         setContentView(root)
         window?.apply {
@@ -300,6 +306,7 @@ internal class SportsMenu(
         videoArea.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
         view.bringToFront()
+        if (!tv) navigationBarBacking.bringToFront()
         if (tv) view.post { view.requestFocus() }
     }
 
@@ -385,7 +392,15 @@ internal class SportsMenu(
         val wide = config.screenWidthDp > config.screenHeightDp
         window?.setPlayerSystemBarsVisible(!wide)
         val compact = config.screenHeightDp < 440
-        panel.background = host.rounded(ink, if (wide) 0 else 26)
+        panel.setBackgroundColor(ink)
+        val barParams = navigationBarBacking.layoutParams as? FrameLayout.LayoutParams
+        if (barParams != null) {
+            val height = if (wide) 0 else phoneInsets.bottom
+            if (barParams.height != height) {
+                barParams.height = height
+                navigationBarBacking.layoutParams = barParams
+            }
+        }
         val margin = if (compact) 12 else 20
         panel.setPadding(0, 0, 0, 0)
         val width = if (wide) minOf(430, config.screenWidthDp * 3 / 4).px() else -1
@@ -422,6 +437,7 @@ internal class SportsMenu(
         panel.animate().cancel()
         closing = false
         panel.alpha = 0f
+        onPanelProgress(0f)
         panel.translationX = 0f
         panel.translationY = 0f
         show()
@@ -431,6 +447,7 @@ internal class SportsMenu(
             panel.translationX = x
             panel.translationY = y
             panel.animate().alpha(1f).translationX(0f).translationY(0f)
+                .setUpdateListener { onPanelProgress(panel.alpha) }
                 .setDuration(220).setInterpolator(DecelerateInterpolator()).start()
         }
     }
@@ -722,6 +739,7 @@ internal class SportsMenu(
         panel.animate().cancel()
         val (x, y) = browseOffset()
         panel.animate().alpha(0f).translationX(x).translationY(y)
+            .setUpdateListener { onPanelProgress(panel.alpha) }
             .setDuration(180).setInterpolator(AccelerateInterpolator())
             .withEndAction { closeImmediately() }.start()
     }
@@ -733,7 +751,9 @@ internal class SportsMenu(
         scheduleUpdate = null
         request++
         closing = false
+        onPanelProgress(0f)
         super.dismiss()
+        panel.animate().setUpdateListener(null)
         panel.alpha = 1f
         panel.translationX = 0f
         panel.translationY = 0f

@@ -1,5 +1,6 @@
 package com.example.sportstv
 
+import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.view.Window
@@ -28,13 +29,17 @@ internal fun Window.setPlayerSystemBarsVisible(visible: Boolean) {
         View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
         (if (visible) 0 else View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION)
     if (decorView.systemUiVisibility != flags) decorView.systemUiVisibility = flags
-    statusBarColor = 0xff101319.toInt()
-    navigationBarColor = 0xff101319.toInt()
+    statusBarColor = Color.BLACK
+    navigationBarColor = Color.BLACK
+    if (Build.VERSION.SDK_INT >= 28) navigationBarDividerColor = Color.BLACK
     WindowCompat.getInsetsController(this, decorView).apply {
         isAppearanceLightStatusBars = false
         isAppearanceLightNavigationBars = false
     }
-    if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = visible
+    if (Build.VERSION.SDK_INT >= 29) {
+        isNavigationBarContrastEnforced = false
+        isStatusBarContrastEnforced = false
+    }
 }
 
 internal fun View.observePhoneSafeArea(onChanged: (Insets) -> Unit) {
